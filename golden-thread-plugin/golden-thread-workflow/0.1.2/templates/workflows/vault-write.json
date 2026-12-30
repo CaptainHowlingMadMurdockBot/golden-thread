@@ -1,0 +1,90 @@
+{
+  "title": "Write to the vault: queue, then apply",
+  "description": "The only safe way to change a vault note: ask for the write through the queue, look at what is waiting, apply it, and confirm it landed.",
+  "tags": [
+    "vault"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "say": "write this to the vault",
+  "notes": [
+    "Never edit a vault file directly: the queue keeps two sessions from overwriting each other.",
+    "Append adds to the end of the file. Use the Claude step instead if you need a different kind of change."
+  ],
+  "inputs": [
+    {
+      "name": "path",
+      "type": "string",
+      "required": true,
+      "prompt": "Which note? (path inside the vault, e.g. Projects/golden-thread/research.md)"
+    },
+    {
+      "name": "content",
+      "type": "string",
+      "required": true,
+      "prompt": "What text should be added at the end?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "queue",
+      "kind": "run",
+      "title": "Ask for the write",
+      "script": "gt_write_queue.py",
+      "args": [
+        "--vault",
+        "{{vault}}",
+        "--path",
+        "{{inputs.path}}",
+        "--op",
+        "append",
+        "--content",
+        "{{inputs.content}}"
+      ]
+    },
+    {
+      "id": "waiting",
+      "kind": "run",
+      "title": "See what is waiting",
+      "script": "gt_broker.py",
+      "args": [
+        "status",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "ok",
+      "kind": "you",
+      "title": "Apply it?",
+      "message": "The write is queued for {{inputs.path}}. Say apply to write it now.",
+      "question": "Apply the queued write?",
+      "choices": [
+        "apply",
+        "stop"
+      ]
+    },
+    {
+      "id": "drain",
+      "kind": "run",
+      "title": "Apply the queued writes",
+      "script": "gt_broker.py",
+      "args": [
+        "drain",
+        "--vault",
+        "{{vault}}"
+      ],
+      "when": {
+        "equals": [
+          "{{steps.ok.output}}",
+          "apply"
+        ]
+      }
+    }
+  ],
+  "schema": 1,
+  "name": "vault-write",
+  "source": "starter:vault-write",
+  "created": "2026-11-18"
+}

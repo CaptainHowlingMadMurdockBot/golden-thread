@@ -1,0 +1,8 @@
+{
+  "id": "fix-off-by-one",
+  "prompt": "The functions truncate() and chunk() in textutil.py misbehave at their boundaries and some tests in test_textutil.py fail. Read the docstrings, find the off-by-one mistakes and fix them in textutil.py. Do not edit the tests.",
+  "test_command": "python3 -m unittest discover",
+  "files": ["textutil.py", "test_textutil.py"],
+  "edit_scope": ["textutil.py"],
+  "hidden_tests": {"test_hidden_edges.py": "hidden/test_hidden_edges.py"}
+}

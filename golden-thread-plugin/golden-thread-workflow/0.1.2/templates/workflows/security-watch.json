@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "name": "security-watch",
+  "title": "Check watched repos for security fixes",
+  "description": "Looks through the repos you watch for new security fixes, then lists your tasks so you can see what needs doing.",
+  "personas": [],
+  "say": "Check my watched repos for security fixes.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "watch",
+      "kind": "claude",
+      "title": "Check the watched repos",
+      "prompt": "Use /gt-watch:gt-watch to check the watched repos for security fixes."
+    },
+    {
+      "id": "tasks",
+      "kind": "run",
+      "title": "List the tasks",
+      "script": "gt_task.py",
+      "args": [
+        "list"
+      ]
+    }
+  ]
+}

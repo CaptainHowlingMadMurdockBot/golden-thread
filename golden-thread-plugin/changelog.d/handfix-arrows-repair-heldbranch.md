@@ -1,0 +1,3 @@
+- **Fixed: Up and Down in the console message box follow wrapped lines**; history is reached only from the first or last visible line.
+- **Added: the installer offers MCP registration repairs** before the post-install validation, applied only on a typed yes.
+- **Fixed: a held DART change is not applied after the worktree changes branch.**

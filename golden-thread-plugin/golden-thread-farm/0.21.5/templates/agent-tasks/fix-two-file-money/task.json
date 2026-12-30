@@ -1,0 +1,8 @@
+{
+  "id": "fix-two-file-money",
+  "prompt": "Prices and totals come out wrong: tests in test_cart.py fail. The cause is in more than one place: both money.py and cart.py contain a bug. Read the docstrings, find the bugs and fix them in money.py and cart.py. Do not edit the tests.",
+  "test_command": "python3 -m unittest discover",
+  "files": ["money.py", "cart.py", "test_cart.py"],
+  "edit_scope": ["money.py", "cart.py"],
+  "hidden_tests": {"test_hidden_edges.py": "hidden/test_hidden_edges.py"}
+}

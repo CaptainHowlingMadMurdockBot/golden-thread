@@ -1,0 +1,35 @@
+{
+  "provider": {
+    "name": "chatgpt",
+    "base": "https://api.openai.com/v1",
+    "shape": "openai",
+    "keyVar": null,
+    "tokenSource": "chatgpt-plan",
+    "exclude": {
+      "body": {},
+      "features": []
+    },
+    "issuer": "https://auth.openai.com"
+  },
+  "llm": [
+    {
+      "default": "gpt-6.2-sol",
+      "map": {
+        "haiku": "gpt-6.1-terra",
+        "sonnet": "gpt-6.1-sol",
+        "opus": "gpt-6.2-sol"
+      },
+      "owns": [
+        "gpt-*"
+      ],
+      "api": "responses",
+      "supports": {
+        "tools": true,
+        "maxTools": 128,
+        "parallelToolCalls": true,
+        "images": true,
+        "tokenParam": "max_completion_tokens"
+      }
+    }
+  ]
+}

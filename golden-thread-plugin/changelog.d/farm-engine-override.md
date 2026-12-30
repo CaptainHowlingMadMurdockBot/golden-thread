@@ -1,0 +1,1 @@
+- **gt-farm:** `farm_packet_submit` now takes an optional `engine` for this one request; a named engine outside DART's comparable set is held for the owner's approval, and a media mismatch is `wrong_media_type`.

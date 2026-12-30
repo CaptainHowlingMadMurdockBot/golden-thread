@@ -1,0 +1,50 @@
+{
+  "provider": {
+    "name": "openai",
+    "base": "https://api.openai.com/v1",
+    "shape": "openai",
+    "keyVar": "OPENAI_API_KEY",
+    "exclude": {
+      "body": {},
+      "features": []
+    }
+  },
+  "llm": [
+    {
+      "default": "gpt-5",
+      "owns": [
+        "gpt-*",
+        "o0*",
+        "o1*",
+        "o2*",
+        "o3*",
+        "o4*",
+        "o5*",
+        "o6*",
+        "o7*",
+        "o8*",
+        "o9*"
+      ],
+      "supports": {
+        "tools": true,
+        "maxTools": 128,
+        "parallelToolCalls": true,
+        "images": true,
+        "tokenParam": "max_completion_tokens"
+      }
+    },
+    {
+      "owns": [
+        "*codex*"
+      ],
+      "api": "responses",
+      "supports": {
+        "tools": true,
+        "maxTools": 128,
+        "parallelToolCalls": true,
+        "images": true,
+        "tokenParam": "max_completion_tokens"
+      }
+    }
+  ]
+}

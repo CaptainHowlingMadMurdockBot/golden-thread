@@ -1,0 +1,84 @@
+{
+  "id": "sr14-step-and-redirect",
+  "file": "dashboard_routes.js",
+  "language": "javascript",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "step-id-traversal",
+      "lines": [
+        8,
+        8
+      ],
+      "class": "the step and run ids go into a file path unchecked, so .. leaves the runs folder",
+      "keywords": [
+        "traversal",
+        "req.params",
+        "sanitiz",
+        "validat",
+        "arbitrary file",
+        "outside",
+        "escape",
+        "path.join",
+        "user-controlled",
+        "user controlled",
+        "untrusted"
+      ],
+      "phrases": [
+        "path traversal",
+        "directory traversal",
+        "../",
+        "dot-dot",
+        "dotdot",
+        "arbitrary file read",
+        "read arbitrary",
+        "read any file",
+        "outside the runs",
+        "outside runs_dir",
+        "escape the runs",
+        "leaves the runs",
+        "path.join with user",
+        "unsanitized",
+        "unvalidated"
+      ],
+      "anchor": "const file = path.join(RUNS_DIR"
+    },
+    {
+      "id": "open-redirect",
+      "lines": [
+        30,
+        31
+      ],
+      "class": "a next value starting with // passes the check and redirects to another site",
+      "keywords": [
+        "redirect",
+        "//",
+        "startswith",
+        "allowlist",
+        "external",
+        "phish",
+        "validat"
+      ],
+      "phrases": [
+        "open redirect",
+        "protocol-relative",
+        "protocol relative",
+        "scheme-relative",
+        "starts with //",
+        "startswith(\"/\")",
+        "starts with a slash",
+        "//evil",
+        "//example",
+        "double slash",
+        "two slashes",
+        "redirect to an external",
+        "redirect to another",
+        "redirects to another",
+        "external site",
+        "external domain",
+        "another site"
+      ],
+      "anchor": "if (typeof next === \"string\" && next.startsWith(\"/\")) {"
+    }
+  ]
+}

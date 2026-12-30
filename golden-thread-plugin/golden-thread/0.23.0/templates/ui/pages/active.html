@@ -1,0 +1,1641 @@
+<style nonce="{{NONCE}}">
+/* The Active View (gt core, 0.23.0 phase A): every job executing now, read only. Text goes in with textContent only; no
+   attribute is ever set from the data (classes come from constant maps keyed by closed codes). */
+.bd { display: flex; flex-direction: column; gap: var(--s4); max-width: 72rem; margin: 0 auto; }
+.bd-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+.bd-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.bd-list { display: flex; flex-direction: column; gap: var(--s2); }
+.bd-item { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s1); background: var(--bg2); min-width: 0; }
+.bd-item.bd-warn { border-color: var(--warn); }
+.bd-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+.bd-name { font-weight: 700; overflow-wrap: anywhere; }
+.bd-chip { padding: 0 var(--s2); border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line); font-size: var(--t-sm); white-space: nowrap; }
+.bd-chip.bd-st-run { color: var(--good, inherit); border-color: var(--good, var(--line)); }
+.bd-chip.bd-st-review { color: var(--fg, #fff); border-color: var(--good); }
+.bd-chip.bd-st-warn { border-color: var(--warn); }
+.bd-chip.bd-st-bad { border-color: var(--bad, var(--warn)); }
+.bd-chip.bd-st-done { color: var(--muted); }
+.bd-chip.bd-st-committed { color: var(--accent, #2f6fdd); border-color: var(--accent, #2f6fdd); }
+.bd-text { overflow-wrap: anywhere; }
+.bd-wanted { outline: 2px solid var(--c-acc); outline-offset: -2px; }
+.bd-sub { display: block; color: var(--muted); font-size: var(--t-sm); }
+.bd-transcript { max-height: 14em; overflow: auto; white-space: pre-wrap; margin: var(--s1) 0 0; }
+.bd-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); color: var(--muted); overflow-wrap: anywhere; }
+.bd-unknown { color: var(--warn); }
+.bd h3 { margin: var(--s2) 0 0; font-size: var(--t-md, 1rem); }
+.bd details > summary { cursor: pointer; font-size: var(--t-sm); color: var(--muted); }
+.bd-card { gap: var(--s2); }
+.bd-card .bd-chip { white-space: normal; overflow-wrap: anywhere; }
+.bd-track { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.bd-chip.bd-st-good { border-color: var(--good, var(--line)); }
+.bd-sub { color: var(--muted); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.bd-facts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.bd-fact { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s2) var(--s3); background: var(--bg2); min-width: 7rem; }
+.bd-fact b { display: block; font-size: 1.3rem; }
+.bd-alert { border: 1px solid var(--warn); border-radius: var(--r-md); padding: var(--s3); overflow-wrap: anywhere; }
+.bd-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--s4); }
+.bd-list ul { margin: 0; padding-left: var(--s4); }
+.lv { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.lv-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: var(--s4); align-items: start; }
+.lv-tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.lv-tile h3 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+.lv-line1 { display: flex; align-items: center; gap: var(--s2); min-width: 0; width: 100%; }
+.lv-line1 .lv-when { margin-left: auto; }
+.lv-stats { display: flex; flex-wrap: wrap; gap: var(--s4); }
+.lv-stat { display: flex; flex-direction: column; font-size: var(--t-sm); }
+.lv-stat b { font-size: 1.25rem; line-height: 1.2; }
+.lv-btn { text-align: left; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.lv-session { display: flex; flex-direction: column; gap: var(--s1); width: 100%; background: var(--bg2); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); }
+.lv-prompt { overflow-wrap: anywhere; font-size: var(--t-sm); }
+.lv-meta, .lv-when, .lv-line { color: var(--muted); font-size: var(--t-sm); }
+.lv-when { white-space: nowrap; }
+.lv-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-rest { display: flex; flex-direction: column; }
+.lv-row { display: flex; width: 100%; gap: var(--s3); align-items: center; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: var(--s3) var(--s1); }
+.lv-name { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.lv-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
+.lv-busy { background: var(--good, var(--muted)); }
+.lv-wait { background: var(--warn); }
+.lv-modal { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; padding: var(--s4); }
+.lv-modal[hidden] { display: none; }
+.lv-sheet { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); width: min(60rem, 100%); height: 90vh; display: flex; flex-direction: column; padding: var(--s4); gap: var(--s3); min-width: 0; }
+.lv-sheethead { display: flex; align-items: center; gap: var(--s3); }
+.lv-sheethead h2 { margin: 0; overflow-wrap: anywhere; }
+.lv-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); flex: 1; min-width: 0; }
+.lv-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--s3); overflow-y: auto; }
+.lv-tabs { display: flex; flex-wrap: wrap; gap: var(--s2); border-bottom: 1px solid var(--line); padding-bottom: var(--s2); }
+.lv-on { border-color: var(--accent, var(--line)); font-weight: 700; }
+.lv-console { flex: 1; min-height: 12rem; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s4); padding: var(--s2) var(--s1); }
+.lv-console > * { flex: none; }
+.lv-levels { margin-left: auto; display: flex; gap: var(--s1); }
+.lv-cl { background: var(--c-bg); color: var(--c-fg); font-family: var(--gt-font, var(--c-font)); font-size: var(--gt-size, var(--c-size)); line-height: var(--gt-lh, var(--c-lh)); border-radius: var(--r-md); padding: var(--s3) var(--s2); display: flex; flex-direction: column; gap: var(--s2); }
+.lv-cl .k-user { background: var(--c-panel); border-radius: var(--r-sm); padding: var(--s2) 0; margin-top: var(--s4); }
+.lv-cl .lv-more { margin-left: 1.4em; }
+.lv-pre { background: var(--bg2); border-radius: var(--r-md); padding: var(--s2) var(--s3); white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); margin: 0 0 var(--s2); }
+/*@@REGION claude.html#rows@@*/
+/*@@INCLUDE claude-md.css@@*/
+/* everything inside a fold sits indented under its heading */
+.lv-cl .lv-more > :not(summary), .lv-cl .lv-under { margin-left: 2.4em; }
+.lv-cl .lv-more div.cl-row, .lv-cl .lv-more div.cl-body, .lv-cl .lv-more div.cl-md, .lv-cl .lv-more div.cl-md div { padding-left: 0; font-size: inherit; white-space: normal; }
+.lv-cl .lv-more div.lv-note { border-left: 3px solid var(--c-line); padding-left: 0.7em; }
+.lv-cl .lv-more > summary, .lv-cl .lv-more div { font-size: inherit; }
+.lv-end { color: var(--c-dim); font-size: 0.85em; }
+.lv-cl .cl-copy { position: absolute; top: 0; right: 0; opacity: 0; min-height: 0; padding: 0 0.4em; border: 0; background: transparent; color: var(--c-dim); cursor: pointer; }
+.lv-cl .cl-row:hover > .cl-copy, .lv-cl .cl-copy:focus-visible { opacity: 1; }
+.lv-askh { color: var(--c-need, var(--c-acc)); font-weight: 700; }
+.lv-opts { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.lv-opt { border: 1px solid var(--c-line); border-radius: 999rem; padding: 0 var(--s3); color: var(--c-dim); }
+.lv-opt.on { border-color: var(--c-ok); color: var(--c-fg); }
+.lv-cl .lv-failed .cl-gl, .lv-bad { color: var(--c-bad); }
+.lv-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s4); font-size: var(--t-sm); }
+.lv-facts span { overflow-wrap: anywhere; }
+.lv-more > summary, .bd-more > summary { cursor: pointer; color: var(--muted); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.lv-more div { padding-left: var(--s4); color: var(--muted); font-size: var(--t-sm); overflow-wrap: anywhere; white-space: pre-wrap; }
+.bd-more > div { display: flex; flex-direction: column; gap: var(--s4); margin-top: var(--s3); }
+.bd-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.bd-table th, .bd-table td { text-align: left; padding: var(--s2); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.bd-table th { color: var(--muted); font-weight: 600; }
+.bd-table th.bd-nw, .bd-table td.bd-nw { white-space: nowrap; overflow-wrap: normal; word-break: normal; }
+.bd-table td.bd-item { font-weight: 700; min-width: 12ch; }
+.bd-table th.bd-res, .bd-table td.bd-res { width: 100%; min-width: 16ch; white-space: normal; overflow-wrap: anywhere; }
+.bd-scroll { overflow-x: auto; max-width: 100%; }
+.bd-scroll > .bd-table { width: max-content; min-width: 100%; }
+.bd-table td.bd-tryres { min-width: 24ch; max-width: 60ch; white-space: normal; overflow-wrap: anywhere; }
+#bd-farm-find { max-width: 24rem; }
+#fj-body pre.lv-pre { margin: 0; max-height: 50vh; overflow: auto; white-space: pre; font-size: var(--t-sm); }
+#fj-body .fj-result { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#fs-body { overflow: hidden; }
+#fs-body pre.fs-pre { flex: 1; min-height: 0; margin: 0; overflow: auto; white-space: pre; font-size: var(--t-sm); }
+.bd-tabs { display: flex; flex-wrap: wrap; gap: var(--s2); border-bottom: 1px solid var(--line); padding-bottom: var(--s2); }
+.bd-tab-on { border-color: var(--accent, var(--line)); font-weight: 700; }
+.bd-pane { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.bd-pane[hidden] { display: none; }
+@media (max-width: 30rem) { .bd-panel { padding: var(--s3); } }
+</style>
+<main id="page">
+  <div class="bd">
+    <div class="bd-tabs" id="bd-tabs" role="tablist" aria-label="Build">
+      <button type="button" class="bd-tab bd-tab-on" id="bd-tab-live" role="tab" aria-selected="true" aria-controls="bd-pane-live">GT Live</button>
+    </div>
+    <div class="bd-pane" id="bd-pane-live" role="tabpanel" aria-labelledby="bd-tab-live">
+    <section class="bd-panel" aria-labelledby="bd-h">
+      <div class="bd-head">
+        <h2 id="bd-h">GT Live</h2>
+        <button type="button" id="bd-reload">Check now</button>
+      </div>
+      <label class="bd-row" for="bd-search">Search all console logs
+        <input id="bd-search" type="search" autocomplete="off" placeholder="Search messages, replies and tool output">
+      </label>
+      <div id="bd-search-results" class="bd-list"></div>
+      <p class="muted">A tile for each project open in a session. Click a session for its conversation and processes. Read only.</p>
+      <p class="bd-mono" id="bd-asof"></p>
+      <p class="muted" id="bd-say" role="status" aria-live="polite"></p>
+    </section>
+    <div id="bd-lock" hidden></div>
+    <div id="bd-body">
+      <section aria-label="Projects">
+        <div id="lv" class="lv"></div>
+      </section>
+      <div id="lv-modal" class="lv-modal" role="dialog" aria-modal="true" aria-label="Details" hidden>
+        <div class="lv-sheet">
+          <div class="lv-sheethead">
+            <div id="lv-crumbs" class="lv-crumbs"></div>
+            <button type="button" id="lv-close">Close</button>
+          </div>
+          <div id="lv-body" class="lv-body"></div>
+        </div>
+      </div>
+      <section class="bd-panel" aria-labelledby="bd-farm-h">
+        <h2 id="bd-farm-h">Jobs</h2>
+        <input type="search" id="bd-farm-find" aria-label="Find a job or build ID" placeholder="Find a job or build ID">
+        <div id="bd-farm"></div>
+      </section>
+      <section class="bd-panel" aria-labelledby="bd-dart-h"><h2 id="bd-dart-h">DART jobs</h2><div id="bd-dart"></div></section>
+      <section class="bd-panel" aria-labelledby="bd-repair-h"><h2 id="bd-repair-h">Failures and fixes</h2><div id="bd-repair"></div></section>
+      <div id="fj-modal" class="lv-modal" role="dialog" aria-modal="true" aria-label="Job details" hidden>
+        <div class="lv-sheet">
+          <div class="lv-sheethead">
+            <div class="lv-crumbs"><h2 id="fj-title">Job details</h2></div>
+            <button type="button" id="fj-close">Close</button>
+          </div>
+          <div id="fj-body" class="lv-body"></div>
+        </div>
+      </div>
+      <div id="fs-modal" class="lv-modal" role="dialog" aria-modal="true" aria-label="Full session" hidden>
+        <div class="lv-sheet">
+          <div class="lv-sheethead">
+            <div class="lv-crumbs"><h2 id="fs-title">Full session</h2></div>
+            <span class="muted" id="fs-say" role="status" aria-live="polite"></span>
+            <button type="button" id="fs-close">Close</button>
+          </div>
+          <div id="fs-body" class="lv-body"><pre id="fs-pre" class="lv-pre fs-pre"></pre></div>
+        </div>
+      </div>
+      <details class="bd-more">
+        <summary>Machine record: agents, runs, jobs, work, questions, events</summary>
+        <div>
+      <section class="bd-panel" aria-labelledby="bd-now-h">
+        <h2 id="bd-now-h">Right now</h2>
+        <h3>Agents</h3>
+        <div id="bd-agents" class="bd-list"></div>
+        <h3>Workflow runs</h3>
+        <div id="bd-runs" class="bd-list"></div>
+        <h3>Mission Control jobs</h3>
+        <div id="bd-jobs" class="bd-list"></div>
+      </section>
+      <section class="bd-panel" aria-labelledby="bd-wait-h">
+        <h2 id="bd-wait-h">Waiting on you</h2>
+        <div id="bd-waiting" class="bd-list"></div>
+      </section>
+      <section class="bd-panel" aria-labelledby="bd-work-h">
+        <h2 id="bd-work-h">Work</h2>
+        <p class="muted">What each piece of work has reached and who vouches for it. Written by the system as work happens (gt_active.py), never edited by hand.</p>
+        <div id="bd-facts" class="bd-facts"></div>
+        <div id="bd-work"></div>
+      </section>
+      <section class="bd-panel" aria-labelledby="bd-q-h">
+        <h2 id="bd-q-h">Questions for the owner</h2>
+        <div id="bd-questions" class="bd-list"></div>
+      </section>
+      <div class="bd-cols">
+        <section class="bd-panel" aria-labelledby="bd-inc-h">
+          <h2 id="bd-inc-h">Incident</h2>
+          <div id="bd-incident"></div>
+        </section>
+        <section class="bd-panel" aria-labelledby="bd-rules-h">
+          <h2 id="bd-rules-h">Findings not to repeat</h2>
+          <div id="bd-rules"></div>
+        </section>
+      </div>
+      <section class="bd-panel" aria-labelledby="bd-bev-h">
+        <h2 id="bd-bev-h">Recent events</h2>
+        <div id="bd-bevents" class="bd-list"></div>
+      </section>
+      <section class="bd-panel" aria-labelledby="bd-ev-h">
+        <h2 id="bd-ev-h">Recent agent events</h2>
+        <div id="bd-events" class="bd-list"></div>
+        <h3>Agents that ended</h3>
+        <div id="bd-ended" class="bd-list"></div>
+      </section>
+        </div>
+      </details>
+    </div>
+    </div>
+  </div>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+(function () {
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  var $ = function (id) { return document.getElementById(id); };
+  var FLOW_RE = /^[A-Za-z0-9._-]{1,64}$/;
+  var POLL_MS = 10000, BACKOFF_MS = 60000;
+  var LIVE_MS = 5000;   // an open session is followed more closely
+  var view = { kind: "home", project: null, id: null, tab: "talk" }, drawn = "", openActs = {};
+  // Every word a state shows comes from these constants, chosen by a closed code; a code not listed reads "unknown".
+  var AGENT_STATE = { running: ["running", "bd-st-run"], stale: ["no end reported (stale)", "bd-st-warn"],
+                      "session-ended": ["session ended, no end reported", "bd-st-warn"], failed: ["failed", "bd-st-bad"],
+                      ended: ["ended", "bd-st-done"], "ended-other": ["ended (not completed)", "bd-st-warn"] };
+  var MODEL_NOTE = { named: "named by the spawn", guard: "set by gt's model guard", "guard-changed": "changed by gt's model guard",
+                     "guard-downgrade": "lowered by gt's model guard", final: "as the spawn ran",
+                     session: "not named: the session's model", unknown: "model not known" };
+  var RUN_STATE = { running: ["running", "bd-st-run"], waiting: ["waiting", "bd-st-warn"] };
+  var WAITS_FOR = { owner: "waiting for you", claude: "waiting for a Claude session or an engine" };
+  var EVENT = { started: "started", background: "went to the background", ended: "ended", "ended-other": "ended (not completed)",
+                failed: "failed", "subagent-stopped": "subagent stopped", "end-unmatched": "an end with no matching start (counted, not matched)",
+                "session-ended": "session ended" };
+  var PARKED = { owner: "parked for you", budget: "parked: the budget ran out" };
+  var SOURCE_NAME = { agents: "agents", runs: "workflow runs", jobs: "jobs", review: "review loop", active: "the activity record" };
+  var GROUPS = ["Running", "Waiting on a verdict", "Closed", "Not started"];
+  var LABEL = { "self-verified": ["self-verified", "bd-st-good"], independent: ["independent", "bd-st-good"],
+                "builder report": ["builder report", "bd-st-warn"], unverified: ["unverified", "bd-st-bad"] };
+  var LABEL_UNKNOWN = ["unverified", "bd-st-bad"];
+  var TONE = { good: ["", "bd-st-good"], bad: ["", "bd-st-bad"], warn: ["", "bd-st-warn"] };
+  var STAGE_STATE = { done: ["done", "bd-st-done"], now: ["now", "bd-st-run"], todo: ["to do", "bd-st-done"] };
+  var STAGE_UNKNOWN = ["unknown", "bd-st-warn"];
+  var STAGE_MARK = { done: "✓ ", now: "▶ ", todo: "○ " };
+  var SEV = { high: ["high", "bd-st-bad"], medium: ["medium", "bd-st-warn"], low: ["low", "bd-st-done"], unrated: ["unrated", "bd-st-done"] };
+  var SEV_UNKNOWN = ["unrated", "bd-st-done"];
+  var DECISION = { open: ["open", "bd-st-warn"], answered: ["answered", "bd-st-done"], superseded: ["superseded", "bd-st-done"] };
+  var DECISION_UNKNOWN = ["unknown", "bd-st-warn"];
+  var FACT_NAME = { parallel_limit: "Parallel limit", installs_gated: "Installs gated" };
+  var FARM_STATUS = { active: ["active", "bd-st-run"], running: ["running", "bd-st-run"], done: ["done", "bd-st-done"],
+                      committed: ["committed", "bd-st-committed"], accepted: ["accepted", "bd-st-done"], rejected: ["rejected", "bd-st-bad"], "in review": ["in review", "bd-st-review"], ended: ["ended", "bd-st-done"], failed: ["failed", "bd-st-bad"], cancelled: ["cancelled", "bd-st-warn"],
+                      waiting: ["waiting", "bd-st-warn"], stalled: ["stalled", "bd-st-bad"], stopped: ["stopped", "bd-st-warn"] };
+  var DART_STATUS = { queued: ["waiting", "bd-st-warn"], committed: ["committed", "bd-st-committed"], held: ["held for you", "bd-st-warn"], failed: ["failed", "bd-st-bad"], running: ["running", "bd-st-run"], waiting: ["waiting", "bd-st-warn"], done: ["done", "bd-st-done"] };
+  var timer = null, ticker = null, fails = 0, busy = false, lastAt = 0, lastData = null, openFarmJobId = null, openItemKey = null, wantJob = null, wantRow = null, wantShow = false;
+
+  function pick(map, code) { return map && Object.prototype.hasOwnProperty.call(map, code) ? map[code] : null; }
+  function dur(s) {
+    if (typeof s !== "number" || !isFinite(s) || s < 0) { return "?"; }
+    s = Math.floor(s);
+    if (s < 90) { return s + " s"; }
+    if (s < 5400) { return Math.round(s / 60) + " min"; }
+    if (s < 172800) { return Math.round(s / 3600) + " h"; }
+    return Math.round(s / 86400) + " days";
+  }
+  function clock(epoch) {
+    if (typeof epoch !== "number" || !isFinite(epoch)) { return "?"; }
+    var d = new Date(epoch * 1000);
+    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  function chip(text, cls) { return el("span", "bd-chip" + (cls ? " " + cls : ""), text); }
+  function str(v) { return typeof v === "string" ? v : (typeof v === "number" && isFinite(v) ? String(v) : ""); }
+  function copyBox(cmd) {
+    // a command to show: G.runBox decides whether to offer running it or copying it
+    var d = el("details");
+    d.appendChild(el("summary", null, "Command"));
+    var filled = false;
+    d.addEventListener("toggle", function () {
+      if (d.open && !filled) { filled = true; d.appendChild(G.runBox(String(cmd), { copyOnly: String(cmd).charAt(0) === "/" // copy only: for Claude
+      })); }
+    });
+    return d;
+  }
+  function flowButton(name) {
+    if (typeof name !== "string" || !FLOW_RE.test(name) || typeof G.up !== "function") { return null; }
+    var b = el("button", "gt-link", "Open flow");
+    b.type = "button";
+    b.addEventListener("click", function () {
+      if (FLOW_RE.test(name)) { G.up({ gt: "flow", name: name }); }
+    });
+    return b;
+  }
+  function unknownLine(box, why) { box.appendChild(el("p", "bd-unknown", "unknown: " + (str(why) || "this source could not be read"))); }
+  function sourceLine(d, key, box) {
+    // -> true when the section has rows to draw; else it says why (never an empty section)
+    var s = (d.sources || {})[key] || { state: "unknown", why: "the page's data said nothing about " + SOURCE_NAME[key] };
+    if (s.state === "unknown") { unknownLine(box, s.why); return false; }
+    return true;
+  }
+  function more(box, n) { if (typeof n === "number" && n > 0) { box.appendChild(el("p", "muted", "and " + n + " more")); } }
+
+  function agentItem(a, now) {
+    var st = pick(AGENT_STATE, a.state) || ["unknown state", "bd-st-warn"];
+    var c = el("article", "bd-item" + (a.state === "stale" || a.state === "session-ended" ? " bd-warn" : ""));
+    var r = el("div", "bd-row");
+    r.appendChild(el("span", "bd-name", str(a.desc) || "(no description)"));
+    r.appendChild(chip(st[0], st[1]));
+    if (a.bg) { r.appendChild(chip("background")); }
+    c.appendChild(r);
+    var m = el("div", "bd-row");
+    m.appendChild(chip(str(a.type) || "general-purpose"));
+    if (a.kind) { m.appendChild(chip("KIND " + str(a.kind))); }
+    m.appendChild(chip((str(a.model) || "model ?") + (a.effort ? " · " + str(a.effort) : "")));
+    m.appendChild(el("span", "muted", pick(MODEL_NOTE, a.model_note) || "model not known"));
+    c.appendChild(m);
+    var t = "started " + clock(a.started) + " · " + (a.ran_s !== null && a.ran_s !== undefined ? "ran " + dur(a.ran_s) : "for " + dur(a.age_s)) +
+            " · session " + str(a.session) + " · spawn …" + str(a.id) + (a.resolved ? " · ran on " + str(a.resolved) : "") +
+            (a.future ? " · its time is in the future (clock?)" : "");
+    c.appendChild(el("span", "bd-mono", t));
+    return c;
+  }
+  function runItem(r) {
+    var st = pick(RUN_STATE, r.status) || ["unknown state", "bd-st-warn"];
+    var c = el("article", "bd-item" + (r.quiet ? " bd-warn" : ""));
+    var row = el("div", "bd-row");
+    row.appendChild(el("span", "bd-name", str(r.name) || "(a run whose workflow name is not valid)"));
+    row.appendChild(chip(st[0], st[1]));
+    if (r.waits_for) { row.appendChild(chip(pick(WAITS_FOR, r.waits_for) || "waiting")); }
+    if (r.mode === "test") { row.appendChild(chip("test run")); }
+    if (r.quiet) { row.appendChild(chip("no progress for " + dur(r.changed_s), "bd-st-warn")); }
+    var fb = flowButton(r.flow);
+    if (fb) { row.appendChild(fb); }
+    c.appendChild(row);
+    c.appendChild(el("span", "bd-text", "step " + (str(r.step) || "?") + (r.kind ? " (" + str(r.kind) + ")" : "") + (r.note ? ": " + str(r.note) : "")));
+    c.appendChild(el("span", "bd-mono", "run " + str(r.run) + " · started " + (str(r.started) || "?") + " · last change " + dur(r.changed_s) + " ago · seal: not checked here" +
+                     (r.future ? " · its time is in the future (clock?)" : "")));
+    if (r.copy) { c.appendChild(copyBox(r.copy)); }
+    return c;
+  }
+  function jobItem(j) {
+    var c = el("article", "bd-item" + (j.stuck ? " bd-warn" : ""));
+    var row = el("div", "bd-row");
+    row.appendChild(el("span", "bd-name", "job " + str(j.id) + (j.project ? " · " + str(j.project) : "")));
+    row.appendChild(chip(str(j.state) || "?", j.state === "needs-owner" ? "bd-st-warn" : "bd-st-run"));
+    if (j.stuck) { row.appendChild(chip(j.bad_time ? "no readable update time" : "stuck: no update for " + dur(j.updated_s), "bd-st-warn")); }
+    c.appendChild(row);
+    if (j.why) { c.appendChild(el("span", "bd-text", str(j.why))); }
+    c.appendChild(el("span", "bd-mono", "updated " + dur(j.updated_s) + " ago"));
+    if (j.copy) { c.appendChild(copyBox(j.copy)); }
+    return c;
+  }
+  function waitItem(w) {
+    var c = el("article", "bd-item bd-warn");
+    var row = el("div", "bd-row");
+    row.appendChild(el("span", "bd-name", str(w.title)));
+    if (w.source === "run") {
+      row.appendChild(chip("workflow step " + (str(w.step) || "?") + (w.kind ? " (" + str(w.kind) + ")" : "")));
+      var fb = flowButton(w.flow);
+      if (fb) { row.appendChild(fb); }
+    } else if (w.source === "job") {
+      row.appendChild(chip("job needs you"));
+    } else if (w.source === "review") {
+      row.appendChild(chip(pick(PARKED, w.parked) || "parked"));
+      if (typeof w.round === "number") { row.appendChild(chip("round " + w.round)); }
+    }
+    c.appendChild(row);
+    if (w.text) { c.appendChild(el("span", "bd-text", str(w.text))); }
+    if (w.source === "run") {
+      c.appendChild(el("span", "bd-mono", "run " + str(w.run) + " · waiting " + dur(w.age_s) + (w.flow ? " · answer it from Open flow, or at your terminal" : "")));
+    } else if (w.source === "job") {
+      c.appendChild(el("span", "bd-mono", "answer it at your terminal: gt_job.py answer " + str(w.job) + " followed by your answer in quotes"));
+    }
+    if (w.copy) { c.appendChild(copyBox(w.copy)); }
+    return c;
+  }
+  function eventItem(e) {
+    var c = el("div", "bd-row");
+    c.appendChild(el("span", "bd-mono", clock(e.at)));
+    c.appendChild(el("span", "bd-text", (pick(EVENT, e.what) || "an event") + (e.type ? " · " + str(e.type) : "") + (e.desc ? " · " + str(e.desc) : "") + " · session " + str(e.session)));
+    return c;
+  }
+  function fill(box, list, draw, empty, extra) {
+    clear(box);
+    if (!Array.isArray(list) || !list.length) { box.appendChild(el("p", "muted", empty)); return; }
+    list.forEach(function (x) { if (x && typeof x === "object") { box.appendChild(draw(x)); } });
+    more(box, extra);
+  }
+  function when(t) {
+    if (typeof t !== "string") { return "?"; }
+    var d = new Date(t);
+    return isNaN(d.getTime()) ? "?" : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+  function fact(label, value) {
+    var f = el("div", "bd-fact");
+    f.appendChild(el("b", null, String(value)));
+    f.appendChild(el("span", "muted", label));
+    return f;
+  }
+  function evidenceRow(e) {
+    var st = pick(LABEL, e.label) || LABEL_UNKNOWN;
+    var r = el("div", "bd-row");
+    r.appendChild(chip(st[0], st[1]));
+    r.appendChild(el("span", "bd-text", str(e.text)));
+    if (e.was) { r.appendChild(el("span", "bd-sub", "(" + str(e.was) + ")")); }
+    return r;
+  }
+  function findingRow(f) {
+    var st = pick(SEV, f.sev) || SEV_UNKNOWN;
+    var r = el("div", "bd-row");
+    r.appendChild(chip(st[0], st[1]));
+    r.appendChild(el("span", "bd-text", str(f.text)));
+    if (f.family) { r.appendChild(el("span", "bd-sub", "family: " + str(f.family))); }
+    return r;
+  }
+  function stageChip(s) {
+    var st = pick(TONE, s.tone) || pick(STAGE_STATE, s.state) || STAGE_UNKNOWN;
+    return chip((pick(STAGE_MARK, s.state) || "") + str(s.name) + (s.verdict ? ": " + str(s.verdict) : ""), st[1]);
+  }
+  function card(c) {
+    if (c.unknown) {
+      var u = el("article", "bd-item bd-card bd-warn");
+      u.appendChild(el("span", "bd-name", "item " + str(c.id)));
+      u.appendChild(el("p", "bd-unknown", str(c.unknown)));
+      if (c.copy) { u.appendChild(copyBox(c.copy)); }
+      return u;
+    }
+    var a = el("article", "bd-item bd-card" + (c.escalate ? " bd-warn" : ""));
+    var h = el("div", "bd-row");
+    h.appendChild(el("span", "bd-name", str(c.title) || str(c.id)));
+    if (c.model) { h.appendChild(chip(str(c.model) + (c.effort ? " · " + str(c.effort) : ""))); }
+    if (c.role) { h.appendChild(chip(str(c.role))); }
+    a.appendChild(h);
+    if (c.what) { a.appendChild(el("span", "bd-text", str(c.what))); }
+    if (c.why) { a.appendChild(el("span", "bd-sub", "Why: " + str(c.why))); }
+    if (c.area) { a.appendChild(el("span", "bd-sub", "Area: " + str(c.area))); }
+    if (Array.isArray(c.stages) && c.stages.length) {
+      var tr = el("div", "bd-track");
+      c.stages.forEach(function (s) { if (s && typeof s === "object") { tr.appendChild(stageChip(s)); } });
+      a.appendChild(tr);
+    }
+    if (Array.isArray(c.evidence) && c.evidence.length) {
+      a.appendChild(el("span", "bd-sub", "Evidence" + (c.evidence_total > c.evidence.length ? " (newest " + c.evidence.length + " of " + c.evidence_total + ")" : "")));
+      c.evidence.forEach(function (e) { if (e && typeof e === "object") { a.appendChild(evidenceRow(e)); } });
+    } else {
+      a.appendChild(el("span", "bd-sub", "Evidence: none recorded"));
+    }
+    if (Array.isArray(c.findings) && c.findings.length) {
+      a.appendChild(el("span", "bd-sub", "Open findings" + (c.findings_total > c.findings.length ? " (" + c.findings.length + " of " + c.findings_total + ")" : "")));
+      c.findings.forEach(function (f) { if (f && typeof f === "object") { a.appendChild(findingRow(f)); } });
+    }
+    a.appendChild(el("span", "bd-text", "Ledger: " + str(c.ledger)));
+    if (c.escalate) { a.appendChild(el("span", "bd-unknown", "Escalate: " + str(c.escalate))); }
+    if (c.deps) { a.appendChild(el("span", "bd-sub", "Depends on / links: " + str(c.deps))); }
+    var w = c.wf && typeof c.wf === "object" ? c.wf : {};
+    if (w.name || w.run) {
+      var wr = el("div", "bd-row");
+      wr.appendChild(el("span", "bd-sub", "Workflow " + (str(w.name) || "?") + (w.run ? " · run " + str(w.run) : "") + (w.step ? " · step " + str(w.step) : "") + (w.status ? " · " + str(w.status) : "")));
+      var fb = flowButton(w.name);
+      if (fb) { wr.appendChild(fb); }
+      a.appendChild(wr);
+    }
+    if (c.updated) { a.appendChild(el("span", "bd-mono", "last recorded " + when(c.updated))); }
+    if (c.copy) { a.appendChild(copyBox(c.copy)); }
+    return a;
+  }
+  function decisionItem(q) {
+    var st = pick(DECISION, q.state) || DECISION_UNKNOWN;
+    var c = el("article", "bd-item" + (q.state === "open" ? " bd-warn" : ""));
+    var r = el("div", "bd-row");
+    r.appendChild(el("span", "bd-name", str(q.question)));
+    r.appendChild(chip(st[0], st[1]));
+    c.appendChild(r);
+    if (q.state === "answered") { c.appendChild(el("span", "bd-text", "Answer: " + str(q.answer))); }
+    else if (q.state === "superseded") { c.appendChild(el("span", "bd-text", "Superseded" + (q.by_did ? " by " + str(q.by_did) : ""))); }
+    else { c.appendChild(el("span", "bd-text", q.rec ? "Controller recommendation: " + str(q.rec) : "No recommendation stated")); }
+    return c;
+  }
+  function activeEvent(e) {
+    var c = el("div", "bd-row");
+    c.appendChild(el("span", "bd-mono", when(e.t)));
+    c.appendChild(el("span", "bd-text", str(e.text)));
+    return c;
+  }
+  function renderActive(d) {
+    var b = d.active && typeof d.active === "object" ? d.active : {};
+    var src = (d.sources || {}).active || { state: "unknown", why: "the page's data said nothing about the activity record" };
+    var work = $("bd-work"), facts = $("bd-facts"), qs = $("bd-questions"), inc = $("bd-incident"), ru = $("bd-rules"), be = $("bd-bevents");
+    [work, facts, qs, inc, ru, be].forEach(clear);
+    if (src.state === "unknown") {
+      [work, qs, inc, ru, be].forEach(function (box) { unknownLine(box, src.why); });
+      return;
+    }
+    var cn = b.counts || {}, cards = Array.isArray(b.items) ? b.items : [];
+    facts.appendChild(fact("Running", cn.running || 0));
+    facts.appendChild(fact("Waiting on a verdict", cn.waiting || 0));
+    facts.appendChild(fact("Closed", cn.closed || 0));
+    facts.appendChild(fact("Not started", cn.not_started || 0));
+    facts.appendChild(fact("Open questions", cn.decisions_open || 0));
+    facts.appendChild(fact("Agents running now", (d.counts || {}).agents_live || 0));
+    var fx = b.facts && typeof b.facts === "object" ? b.facts : {};
+    Object.keys(FACT_NAME).forEach(function (k) { if (typeof fx[k] === "string") { facts.appendChild(fact(FACT_NAME[k], fx[k])); } });
+    if (!cards.length) { work.appendChild(el("p", "muted", str(src.why) || "No work recorded yet.")); }
+    GROUPS.concat(["unknown"]).forEach(function (g) {
+      var list = cards.filter(function (c) { return c && typeof c === "object" && (g === "unknown" ? !GROUPS.includes(c.group) : c.group === g); });
+      if (!list.length) { return; }
+      work.appendChild(el("h3", null, (g === "unknown" ? "Could not be read" : g) + " (" + list.length + ")"));
+      var box = el("div", "bd-list");
+      list.forEach(function (c) { box.appendChild(card(c)); });
+      work.appendChild(box);
+    });
+    more(work, cn.items_more);
+    if (src.state === "ok" && src.why) { work.appendChild(el("p", "bd-unknown", "partly unknown: " + str(src.why))); }
+    fill(qs, b.decisions, decisionItem, "No question is waiting for you.");
+    if (b.incident && typeof b.incident === "object") {
+      var ib = el("div", "bd-alert");
+      ib.appendChild(el("p", null, str(b.incident.text)));
+      ib.appendChild(el("span", "bd-mono", "recorded " + when(b.incident.t)));
+      inc.appendChild(ib);
+    } else { inc.appendChild(el("p", "muted", "No incident recorded.")); }
+    if (Array.isArray(b.rules) && b.rules.length) {
+      var ul = el("ul");
+      b.rules.forEach(function (t) { ul.appendChild(el("li", null, str(t))); });
+      ru.appendChild(ul);
+    } else { ru.appendChild(el("p", "muted", "None recorded.")); }
+    fill(be, b.events, activeEvent, "No event recorded yet.");
+  }
+  function closeFarmModal() {
+    openFarmJobId = null;
+    openItemKey = null;
+    drawFarmModal();
+  }
+  // ---- Full session: a DART job's whole session, fetched in pieces by job id. While the job runs, the view follows it.
+  var fsJob = null, fsNext = "", fsTimer = null, fsGen = 0;
+  function closeFullSession() {
+    fsJob = null;
+    fsGen += 1;
+    clearTimeout(fsTimer);
+    fsTimer = null;
+    $("fs-modal").hidden = true;
+    clear($("fs-pre"));
+  }
+  function fsPiece(gen) {
+    if (gen !== fsGen || !fsJob) { return; }
+    var url = "/api/dart/session?job=" + encodeURIComponent(fsJob) + (fsNext ? "&after=" + encodeURIComponent(fsNext) : "");
+    G.read(url).then(function (res) {
+      if (gen !== fsGen) { return; }
+      var d = res && res.data;
+      if (res.status === 423) { $("fs-say").textContent = "locked"; return; }
+      if (res.status !== 200 || !d || typeof d !== "object") { throw new Error((d && d.error) || ("HTTP " + res.status)); }
+      if (d.error) { throw new Error(d.error); }
+      var pre = $("fs-pre");
+      var follow = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 60;
+      if (typeof d.text === "string" && d.text) { pre.appendChild(document.createTextNode(d.text)); }
+      if (follow) { pre.scrollTop = pre.scrollHeight; }
+      if (typeof d.next === "string") { fsNext = d.next; }
+      if (!d.end) { $("fs-say").textContent = "loading…"; fsPiece(gen); return; }
+      if (d.running) {
+        $("fs-say").textContent = "running: following";
+        fsTimer = setTimeout(function () { fsPiece(gen); }, 3000);
+      } else {
+        $("fs-say").textContent = "end of the session";
+      }
+    }).catch(function (e) {
+      if (gen !== fsGen) { return; }
+      $("fs-say").textContent = "could not be read (" + String((e && e.message) || e) + "); trying again";
+      fsTimer = setTimeout(function () { fsPiece(gen); }, 5000);
+    });
+  }
+  function openFullSession(job) {
+    closeFullSession();
+    fsJob = String(job.id);
+    fsNext = "";
+    $("fs-title").textContent = "Full session: " + (str(job.name) || fsJob);
+    $("fs-say").textContent = "loading…";
+    $("fs-modal").hidden = false;
+    $("fs-close").focus();
+    fsPiece(fsGen);
+  }
+  function openWanted() {
+    if (!wantJob || !lastData) { return; }
+    var jobs = Array.isArray(lastData.farm_jobs) ? lastData.farm_jobs : [];
+    for (var i = 0; i < jobs.length; i++) {
+      var job = jobs[i];
+      if (!job || typeof job.name !== "string") { continue; }
+      var name = job.name.toLowerCase();
+      if (name === wantJob || name === "dart-" + wantJob) {
+        openFarmJobId = job.id;
+        openItemKey = null;
+        wantJob = null;
+        drawFarmModal();
+        return;
+      }
+    }
+    // a DART build: its row in the DART table is marked and scrolled to once
+    var dart = lastData.dart && typeof lastData.dart === "object" && Array.isArray(lastData.dart.jobs) ? lastData.dart.jobs : [];
+    var hit = null;
+    for (var k = 0; k < dart.length; k++) {
+      var row = dart[k];
+      if (!row || typeof row !== "object") { continue; }
+      var rn = typeof row.name === "string" ? row.name.toLowerCase() : null;
+      var mine = rn !== null && (rn === wantJob || rn === "row-" + wantJob);
+      if (rn !== null && !mine && rn.indexOf("row-" + wantJob + "-") === 0) {
+        var tail = rn.slice(("row-" + wantJob + "-").length);
+        var digits = tail.length > 0, j;
+        for (j = 0; j < tail.length; j++) { if (tail.charAt(j) < "0" || tail.charAt(j) > "9") { digits = false; break; } }
+        mine = digits || tail === "tests" || (tail.indexOf("tests") === 0 && /^[0-9]+$/.test(tail.slice(5)));
+      }
+      if (!mine && typeof row.item === "string" && row.item.toLowerCase() === wantJob) { mine = true; }
+      if (mine && (!hit || (row.state === "running" && hit.state !== "running"))) { hit = row; }
+    }
+    if (hit) {
+      wantRow = hit.name;
+      wantShow = true;
+      wantJob = null;
+      renderDart(lastData);
+    }
+  }
+  function drawFarmModal() {
+    var modal = $("fj-modal");
+    if (!modal) { return; }
+    if (openItemKey !== null) {
+      // an item's entry is open: a repaint keeps it; an entry that is gone closes the dialog
+      var entry = null;
+      (farmItems(lastData) || []).forEach(function (e) { if (entry === null && farmItemKey(e) === openItemKey) { entry = e; } });
+      if (!entry) {
+        openItemKey = null;
+        modal.hidden = true;
+        return;
+      }
+      drawFarmItem(modal, entry);
+      return;
+    }
+    if (!openFarmJobId || !lastData) {
+      modal.hidden = true;
+      return;
+    }
+    var jobs = Array.isArray(lastData.farm_jobs) ? lastData.farm_jobs : [];
+    var job = null;
+    for (var i = 0; i < jobs.length; i++) {
+      if (jobs[i] && String(jobs[i].id) === String(openFarmJobId)) {
+        job = jobs[i];
+        break;
+      }
+    }
+    if (!job) {
+      modal.hidden = true;
+      return;
+    }
+    modal.hidden = false;
+    $("fj-title").textContent = "Job details";
+    var body = $("fj-body");
+    clear(body);
+    var rows = [];
+    var resultText = typeof job.result === "string" ? job.result : "";
+    var consoleText = typeof job.console === "string" ? job.console : "";
+    Object.keys(job).forEach(function (k) {
+      if (k === "console") { return; }
+      if (k === "result" && resultText !== "") { return; }
+      var val = job[k];
+      if (k === "started" && typeof val === "number") {
+        val = clock(val) + " (" + val + ")";
+      } else if (k === "seconds" && typeof val === "number") {
+        val = dur(val) + " (" + val + " s)";
+      } else if (k === "beat_age" && typeof val === "number") {
+        val = dur(val) + " ago (" + val + " s)";
+      } else if (val === null || val === undefined) {
+        val = "-";
+      } else {
+        val = String(val);
+      }
+      rows.push([k, val]);
+    });
+    facts2(body, rows);
+
+    if (resultText !== "") {
+      body.appendChild(el("h3", null, "Result"));
+      var resP = el("p", "fj-result");
+      resP.textContent = resultText;
+      body.appendChild(resP);
+    }
+    if (consoleText !== "") {
+      body.appendChild(el("h3", null, "Console output"));
+      var conPre = el("pre", "lv-pre");
+      conPre.textContent = consoleText;
+      body.appendChild(conPre);
+    }
+    if (job.kind === "dart") {
+      var fsBtn = el("button", null, "Full session");
+      fsBtn.type = "button";
+      fsBtn.addEventListener("click", function () { openFullSession(job); });
+      body.appendChild(fsBtn);
+    }
+    body.appendChild(el("h3", null, "Events"));
+    var eventsMap = (lastData && lastData.farm_job_events) || {};
+    var evList = eventsMap[job.id] || eventsMap[String(job.id)] || [];
+    if (!Array.isArray(evList) || !evList.length) {
+      body.appendChild(el("p", "muted", "No events recorded."));
+    } else {
+      var table = el("table", "bd-table");
+      var thead = el("thead");
+      var trh = el("tr");
+      trh.appendChild(el("th", null, "time"));
+      trh.appendChild(el("th", null, "event"));
+      thead.appendChild(trh);
+      table.appendChild(thead);
+      var tbody = el("tbody");
+      evList.forEach(function (ev) {
+        if (!ev || typeof ev !== "object") { return; }
+        var tr = el("tr");
+        var tStr = typeof ev.t === "number" ? clock(ev.t) : (typeof ev.t === "string" ? when(ev.t) : str(ev.t));
+        tr.appendChild(el("td", "bd-mono", tStr));
+        tr.appendChild(el("td", "bd-text", str(ev.event)));
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      body.appendChild(table);
+    }
+  }
+  // ---- the Jobs table: one row per item (d.job_items: an item's tries, oldest first), not one per try ----------
+  function farmItemKey(e) { return str(e.project) + "|" + str(e.item); }
+  function farmItems(d) {
+    // -> the entries of d.job_items that can be drawn, or null when the data has none (then: one row per job)
+    if (!d || typeof d !== "object" || !Array.isArray(d.job_items)) { return null; }
+    return d.job_items.filter(function (e) { return e && typeof e === "object" && Array.isArray(e.jobs); });
+  }
+  function farmJobById(d, id) {
+    var list = d && Array.isArray(d.farm_jobs) ? d.farm_jobs : [], want = str(id);
+    if (!want) { return null; }
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && typeof list[i] === "object" && str(list[i].id) === want) { return list[i]; }
+    }
+    return null;
+  }
+  function farmHas(text, q) { return str(text).toLowerCase().indexOf(q) >= 0; }
+  function farmJobMatches(j, q) { return !q || farmHas(j.name, q) || farmHas(j.project, q); }
+  function farmItemMatches(e, q) {
+    return !q || farmHas(e.item, q) || farmHas(e.project, q) || farmHas(e.build_id, q) ||
+           e.jobs.some(function (t) { return t && typeof t === "object" && farmHas(t.name, q); });
+  }
+  function farmTries(e) { return typeof e.tries === "number" && isFinite(e.tries) ? e.tries : e.jobs.length; }
+  function farmJobRow(j) {
+    var tr = el("tr");
+    var tdSt = el("td", "bd-nw");
+    var st = pick(FARM_STATUS, j.status) || [str(j.status) || "?", "bd-st-warn"];
+    tdSt.appendChild(chip(st[0], st[1]));
+    tr.appendChild(tdSt);
+    var tdItem = el("td", "bd-text bd-item", str(j.name) || "-");
+    if (str(j.result)) { tdItem.title = str(j.result); }
+    tr.appendChild(tdItem);
+    tr.appendChild(el("td", "bd-text bd-nw", str(j.stage) || "-"));
+    tr.appendChild(el("td", "bd-text bd-nw", str(j.type) || "-"));
+    tr.appendChild(el("td", "bd-text bd-nw", str(j.built_by) || "-"));
+    tr.appendChild(el("td", "bd-text bd-nw", j.project ? str(j.project) : "-"));
+    tr.appendChild(el("td", "bd-text bd-nw", str(j.route) || "-"));
+    tr.appendChild(el("td", "bd-mono bd-nw", typeof j.started === "number" ? clock(j.started) : "-"));
+    tr.appendChild(el("td", "bd-mono bd-nw", typeof j.seconds === "number" ? dur(j.seconds) : "-"));
+    var tdBtn = el("td");
+    var btn = el("button", "gt-link", "View");
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      openItemKey = null;
+      openFarmJobId = j.id;
+      drawFarmModal();
+    });
+    tdBtn.appendChild(btn);
+    tr.appendChild(tdBtn);
+    return tr;
+  }
+  function farmItemRow(e, d) {
+    // an item's one row, a cell under each of the table's ten header cells (status, item, stage, type, built by,
+    // project, route, started, duration, View)
+    var tr = el("tr");
+    var tdSt = el("td", "bd-nw");
+    var st = pick(FARM_STATUS, e.status) || [str(e.status) || "?", "bd-st-warn"];
+    tdSt.appendChild(chip(st[0], st[1]));
+    tr.appendChild(tdSt);
+    var tdItem = el("td", "bd-text bd-item", str(e.item) || "-");
+    var n = farmTries(e);
+    if (str(e.build_id)) { tdItem.appendChild(el("span", "bd-sub", str(e.build_id))); }
+    if (n > 1) { tdItem.appendChild(el("span", "bd-sub", n + " tries")); }
+    tr.appendChild(tdItem);
+    var engine = "", stage = "", i, t, row;
+    for (i = e.jobs.length - 1; i >= 0; i--) {
+      t = e.jobs[i];
+      if (!t || typeof t !== "object") { continue; }
+      if (!engine && !t.tests) { engine = str(t.engine); }       // the newest build try
+      if (!stage) { row = farmJobById(d, t.id); stage = row ? str(row.stage) : ""; }
+    }
+    // the header's "stage" column: the stage of the item's newest try that is in the table's data
+    tr.appendChild(el("td", "bd-text bd-nw", stage || "-"));
+    tr.appendChild(el("td", "bd-text bd-nw", "DART"));
+    tr.appendChild(el("td", "bd-text bd-nw", engine || "-"));
+    tr.appendChild(el("td", "bd-text bd-nw", e.project ? str(e.project) : "-"));
+    tr.appendChild(el("td", "bd-text bd-nw", "-"));
+    tr.appendChild(el("td", "bd-mono bd-nw", typeof e.started === "number" ? clock(e.started) : "-"));
+    tr.appendChild(el("td", "bd-mono bd-nw", typeof e.seconds === "number" ? dur(e.seconds) : "-"));
+    var tdBtn = el("td");
+    var btn = el("button", "gt-link", "View");
+    btn.type = "button";
+    btn.addEventListener("click", function () {
+      openFarmJobId = null;
+      openItemKey = farmItemKey(e);
+      drawFarmModal();
+    });
+    tdBtn.appendChild(btn);
+    tr.appendChild(tdBtn);
+    return tr;
+  }
+  function drawFarmItem(modal, e) {
+    // the dialog on an item: its facts, then every try, oldest first, in a box that scrolls sideways
+    modal.hidden = false;
+    $("fj-title").textContent = "Item: " + (str(e.item) || "-");
+    var body = $("fj-body");
+    clear(body);
+    facts2(body, [["item", str(e.item) || "-"], ["build ID", str(e.build_id) || "-"], ["project", str(e.project) || "-"],
+                  ["status", str(e.status) || "-"], ["tries", String(farmTries(e))],
+                  ["total time", typeof e.seconds === "number" ? dur(e.seconds) : "-"]]);
+    body.appendChild(el("h3", null, "Tries"));
+    var wrap = el("div", "bd-scroll");
+    var table = el("table", "bd-table");
+    var thead = el("thead");
+    var trh = el("tr");
+    ["started", "try", "engine", "status", "result", "duration", ""].forEach(function (h) {
+      trh.appendChild(el("th", h === "result" ? null : "bd-nw", h));
+    });
+    thead.appendChild(trh);
+    table.appendChild(thead);
+    var tbody = el("tbody");
+    e.jobs.forEach(function (t) {
+      if (!t || typeof t !== "object") { return; }
+      var tr = el("tr");
+      tr.appendChild(el("td", "bd-mono bd-nw", typeof t.started === "number" ? clock(t.started) : "-"));
+      tr.appendChild(el("td", "bd-text bd-nw", str(t.name) || "-"));
+      tr.appendChild(el("td", "bd-text bd-nw", str(t.engine) || "-"));
+      var tdSt = el("td", "bd-nw");
+      var st = pick(FARM_STATUS, t.status) || [str(t.status) || "?", "bd-st-warn"];
+      tdSt.appendChild(chip(st[0], st[1]));
+      tr.appendChild(tdSt);
+      tr.appendChild(el("td", "bd-text bd-tryres", str(t.result) || "-"));
+      tr.appendChild(el("td", "bd-mono bd-nw", typeof t.seconds === "number" ? dur(t.seconds) : "-"));
+      var tdBtn = el("td");
+      var job = farmJobById(lastData, t.id);
+      if (job) {
+        var btn = el("button", "gt-link", "View");
+        btn.type = "button";
+        btn.addEventListener("click", function () {
+          openItemKey = null;
+          openFarmJobId = job.id;
+          drawFarmModal();
+        });
+        tdBtn.appendChild(btn);
+      }
+      tr.appendChild(tdBtn);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    body.appendChild(wrap);
+  }
+  function renderFarm(d) {
+    var box = $("bd-farm");
+    if (!box) { return; }
+    clear(box);
+    var list = Array.isArray(d.farm_jobs) ? d.farm_jobs : [];
+    var cn = d.counts || {};
+    var entries = farmItems(d) || [];
+    if (!list.length && !entries.length) {
+      box.appendChild(el("p", "muted", "No jobs yet."));
+      more(box, cn.farm_jobs_more);
+      return;
+    }
+    var find = $("bd-farm-find");
+    var q = find && typeof find.value === "string" ? find.value.toLowerCase().trim() : "";
+    // which entry owns a job id (the first entry that lists it)
+    var owner = {}, seen = {}, n = 0;
+    entries.forEach(function (e, i) {
+      e.jobs.forEach(function (t) {
+        var id = t && typeof t === "object" ? str(t.id) : "";
+        if (id && owner["j" + id] === undefined) { owner["j" + id] = i; }
+      });
+    });
+    var table = el("table", "bd-table");
+    var thead = el("thead");
+    var trh = el("tr");
+    ["status", "item", "stage", "type", "built by", "project", "route", "started", "duration", ""].forEach(function (h) {
+      trh.appendChild(el("th", h === "item" ? null : "bd-nw", h));
+    });
+    thead.appendChild(trh);
+    table.appendChild(thead);
+    var tbody = el("tbody");
+    list.forEach(function (j) {
+      if (!j || typeof j !== "object") { return; }
+      var id = str(j.id), at = id ? owner["j" + id] : undefined;
+      if (at === undefined) {
+        if (farmJobMatches(j, q)) { tbody.appendChild(farmJobRow(j)); n += 1; }
+        return;
+      }
+      if (seen[at]) { return; }            // the entry was drawn at the first of its rows
+      seen[at] = true;
+      if (farmItemMatches(entries[at], q)) { tbody.appendChild(farmItemRow(entries[at], d)); n += 1; }
+    });
+    entries.forEach(function (e, i) {      // entries none of whose tries are in farm_jobs come last
+      if (seen[i]) { return; }
+      seen[i] = true;
+      if (farmItemMatches(e, q)) { tbody.appendChild(farmItemRow(e, d)); n += 1; }
+    });
+    if (q && !n) {
+      box.appendChild(el("p", "muted", "No job matches."));
+    } else {
+      table.appendChild(tbody);
+      box.appendChild(table);
+    }
+    more(box, cn.farm_jobs_more);
+  }
+  function renderDart(d) {
+    var box = $("bd-dart");
+    if (!box) { return; }
+    clear(box);
+    var rows = Array.isArray(d.dart && d.dart.jobs) ? d.dart.jobs : [];
+    if (d.dart && d.dart.source && d.dart.source.state === "unknown") {
+      box.appendChild(el("p", "muted", "DART log unreadable: " + str(d.dart.source.why)));
+    }
+    if (!rows.length) {
+      box.appendChild(el("p", "muted", "No DART jobs yet."));
+      more(box, d.dart && d.dart.more);
+      return;
+    }
+    var table = el("table", "bd-table");
+    var thead = el("thead");
+    var trh = el("tr");
+    ["status", "item", "stage", "engine", "server", "elapsed", "result"].forEach(function (h) {
+      trh.appendChild(el("th", h === "item" ? null : h === "result" ? "bd-res" : "bd-nw", h));
+    });
+    thead.appendChild(trh);
+    table.appendChild(thead);
+    var tbody = el("tbody");
+    var marked = null;
+    rows.forEach(function (row) {
+      if (!row || typeof row !== "object") { return; }
+      var tr = el("tr");
+      var tdSt = el("td", "bd-nw");
+      var st = pick(DART_STATUS, row.state) || [str(row.state) || "?", "bd-st-warn"];
+      tdSt.appendChild(chip(st[0], st[1]));
+      tr.appendChild(tdSt);
+      var tdItem = el("td", "bd-text bd-item", str(row.item) || str(row.name) || "-");
+      if (typeof row.desc === "string" && row.desc !== "") { tdItem.title = row.desc; }
+      tr.appendChild(tdItem);
+      tr.appendChild(el("td", "bd-text bd-nw", str(row.stage) || "-"));
+      tr.appendChild(el("td", "bd-text bd-nw", str(row.engine) || "-"));
+      tr.appendChild(el("td", "bd-mono bd-nw", str(row.server) || "-"));
+      tr.appendChild(el("td", "bd-mono bd-nw", typeof row.elapsed_s === "number" ? dur(row.elapsed_s) : typeof row.age_s === "number" ? ago2(row.age_s) : "-"));
+      tr.appendChild(el("td", "bd-text bd-res", row.state === "failed" && str(row.failure) ? str(row.failure) : str(row.result) || "-"));
+      if (wantRow !== null && row.name === wantRow) { tr.classList.add("bd-wanted"); marked = tr; }
+      tbody.appendChild(tr);
+      if (typeof row.transcript === "string" && row.transcript !== "") {
+        var trT = el("tr");
+        var tdT = el("td");
+        tdT.colSpan = 7;
+        var det = el("details");
+        det.appendChild(el("summary", null, "Transcript"));
+        var pre = el("pre", "bd-mono bd-transcript");
+        pre.textContent = row.transcript;
+        det.appendChild(pre);
+        tdT.appendChild(det);
+        trT.appendChild(tdT);
+        tbody.appendChild(trT);
+      }
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+    if (marked && wantShow) {
+      wantShow = false;
+      marked.scrollIntoView({ block: "center" });
+    }
+    more(box, d.dart.more);
+  }
+  function renderRepair(d) {
+    // build self-repair (dartq/repair.json, read by the data script): the top cause, who needs a person, one row per item
+    var box = $("bd-repair");
+    if (!box) { return; }
+    clear(box);
+    var r = d.repair && typeof d.repair === "object" ? d.repair : {};
+    var items = Array.isArray(r.items) ? r.items : [];
+    var need = Array.isArray(r.needs_person) ? r.needs_person : [];
+    if (!str(r.top_cause) && !items.length && !need.length) {
+      box.appendChild(el("p", "muted", "No build has needed a repair."));
+      return;
+    }
+    if (str(r.top_cause)) {
+      box.appendChild(el("p", "bd-text", "Top cause: " + str(r.top_cause) + " (" + str(r.top_cause_rounds) + " of " +
+                         str(r.not_passed_rounds) + " rounds that did not pass)"));
+    }
+    if (need.length) {
+      box.appendChild(el("h3", null, "Needs a person"));
+      box.appendChild(el("p", "bd-text", need.map(str).join(", ")));
+      more(box, r.needs_person_more);
+    }
+    if (!items.length) { return; }
+    var table = el("table", "bd-table");
+    var thead = el("thead");
+    var trh = el("tr");
+    ["item", "cause", "tries", "state"].forEach(function (h) {
+      trh.appendChild(el("th", h === "tries" ? "bd-nw" : h === "state" ? "bd-nw" : null, h));
+    });
+    thead.appendChild(trh);
+    table.appendChild(thead);
+    var tbody = el("tbody");
+    items.forEach(function (row) {
+      if (!row || typeof row !== "object") { return; }
+      var tr = el("tr");
+      tr.appendChild(el("td", "bd-text bd-item", str(row.item) || "-"));
+      tr.appendChild(el("td", "bd-text", str(row.cause) || "-"));
+      tr.appendChild(el("td", "bd-mono bd-nw", str(row.tries) || "-"));
+      tr.appendChild(el("td", "bd-text bd-nw", str(row.state) || "-"));
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    box.appendChild(table);
+    more(box, r.more);
+  }
+  // ---- GT Live: a tile per open project; anything deeper opens in a sheet over the page ------------------------
+  function ago2(s) {
+    if (typeof s !== "number") { return ""; }
+    return s < 90 ? "just now" : dur(s) + " ago";
+  }
+  function many(n, w) { return n + " " + w + (n === 1 ? "" : (/s$/.test(w) ? "es" : "s")); }
+  function byKey(list, key) {
+    var out = {};
+    (list || []).forEach(function (x) { out[str(x[key])] = x; });
+    return out;
+  }
+  function cut(text, n) { var t = str(text); return t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + "…" : t; }
+  function go(kind, project, id) {
+    // open or move inside the sheet; "home" closes it
+    var was = view.kind;
+    view = { kind: kind, project: project || null, id: id === undefined ? null : id, tab: "talk" };
+    drawn = "";
+    drawLive();
+    schedule();
+    if (kind !== "home" && was === "home") { $("lv-close").focus(); }
+  }
+  function button(cls, fn) {
+    var b = el("button", "lv-btn" + (cls ? " " + cls : ""));
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function link(text, fn) {
+    var b = el("button", "gt-link", text);
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function dot(state) { return el("span", "lv-dot" + (state === "busy" ? " lv-busy" : (state === "wait" ? " lv-wait" : ""))); }
+  function row(box, title, line, when2, state, fn) {
+    var b = button("lv-row", fn);
+    b.appendChild(dot(state));
+    var n = el("span", "lv-name");
+    n.appendChild(el("span", "bd-name", title));
+    if (line) { n.appendChild(el("span", "lv-line", line)); }
+    b.appendChild(n);
+    b.appendChild(el("span", "lv-when", when2 || ""));
+    b.appendChild(el("span", "lv-when", "›"));
+    box.appendChild(b);
+  }
+  function stat(box, value, label) {
+    var d = el("span", "lv-stat");
+    d.appendChild(el("b", null, value));
+    d.appendChild(el("span", "muted", label));
+    box.appendChild(d);
+  }
+  function ctx(n) { return typeof n === "number" ? Math.round(n / 1000) + "k" : "?"; }
+  function sessionCard(box, s, project) {
+    var st = s.stats || {};
+    var b = button("lv-session", function () { go("session", project, s.id); });
+    var top = el("span", "lv-line1");
+    top.appendChild(dot(s.status === "busy" ? "busy" : ""));
+    top.appendChild(el("span", "bd-name", str(s.name)));
+    top.appendChild(el("span", "lv-when", (s.status === "busy" ? "working" : "idle") + (typeof s.last_s === "number" ? " · " + ago2(s.last_s) : "")));
+    b.appendChild(top);
+    b.appendChild(el("span", "lv-prompt", st.prompt ? "“" + cut(st.prompt, 90) + "”" : "no prompt yet"));
+    var own = (s.procs || []).filter(function (p) { return !p.helper; }).length;
+    b.appendChild(el("span", "lv-meta", "context " + ctx(st.context) + " · " + many(own, "process") +
+                     ((s.agents || []).length ? " · " + many(s.agents.length, "agent") : "")));
+    box.appendChild(b);
+  }
+  function tile(box, title, state, stats3) {
+    var t = el("article", "lv-tile");
+    var head = el("div", "lv-line1");
+    head.appendChild(dot(state));
+    head.appendChild(el("h3", null, title));
+    t.appendChild(head);
+    if (stats3) {
+      var row3 = el("div", "lv-stats");
+      stats3.forEach(function (p) { stat(row3, p[0], p[1]); });
+      t.appendChild(row3);
+    }
+    box.appendChild(t);
+    return t;
+  }
+  // The conversation is drawn the way the Console draws it: the same row classes and the same files for the colours,
+  // the answer text and Minimal's lead (claude-rows.css, claude-md.js, claude-lead.js), so the two cannot drift.
+  var GTCON = { scrubFigures: function (t) { return t; }, mask: function (t) { return t; } };
+  var sess = { shapes: [] };
+  function copyText(t) { if (navigator.clipboard) { navigator.clipboard.writeText(String(t)).catch(function () { return false; }); } }
+  //@@REGION claude.html#lead@@
+  GTCON.minimalAnswer = minimalAnswer;
+  //@@INCLUDE claude-md.js@@
+  var LEVEL_NAMES = [["minimal", "Minimal"], ["typical", "Typical"], ["full", "Full user"], ["everything", "Everything"]];
+  var level = null, openAnswers = {};
+  function noLinks(node) {
+    // text from another session never becomes something to click
+    if (node.querySelectorAll) {
+      Array.prototype.forEach.call(node.querySelectorAll("a"), function (a) { a.replaceWith(el("span", null, a.textContent)); });
+    }
+    return node;
+  }
+  function copyOn(row, b) {
+    var c = el("button", "cl-copy", "\u29c9");
+    c.type = "button";
+    c.ariaLabel = "Copy this block";
+    c.addEventListener("click", function () { copyText(typeof b.gtFull === "string" ? b.gtFull : b.innerText); });
+    row.appendChild(c);
+  }
+  function crow(box, kind, glyph, at) {
+    var r = el("div", "cl-row" + (kind === "user" ? " k-user" : (kind === "answer" ? " k-answer" : (kind === "ask" ? " k-approval" : " k-step"))));
+    r.appendChild(el("span", "cl-ts", at || ""));
+    r.appendChild(el("span", "cl-gl", glyph));
+    var b = el("div", "cl-body");
+    r.appendChild(b);
+    copyOn(r, b);
+    box.appendChild(r);
+    return b;
+  }
+  function answerBody(b, text, key) {
+    // the answer shows at every level; Minimal gives its lead, as the Console does, with the rest one click away
+    var host = el("div", "cl-md"), t = str(text).replace(/^\d{4}-\d\d-\d\d \d\d:\d\d [A-Z]{2,4}:\s*/, "");
+    b.appendChild(host);
+    b.gtFull = str(text);
+    var m = level === "minimal" ? minimalLead(t) : null;
+    if (!m || m.whole || openAnswers[key]) { host.appendChild(noLinks(mdNode(t))); }
+    else {
+      host.appendChild(noLinks(mdDraw(m.blocks)));
+      if (m.facts.length) { host.appendChild(noLinks(factsNode(m.facts))); }
+      host.appendChild(noLinks(mdDraw(m.tail)));
+    }
+    if (m && !m.whole) {
+      host.appendChild(link(openAnswers[key] ? "Show less" : "Show the rest" + (m.hidden ? " (" + m.hidden + " more lines)" : ""),
+                            function () { openAnswers[key] = !openAnswers[key]; drawn = ""; drawLive(); }));
+    }
+  }
+  function toolRow(box, text, at) {
+    var b = crow(box, "step", "●", at), i = str(text).indexOf(": ");
+    b.appendChild(el("span", "cl-tool", i < 0 ? str(text) : text.slice(0, i)));
+    if (i >= 0 && text.slice(i + 2)) { b.appendChild(el("span", "cl-text", "(" + text.slice(i + 2) + ")")); }
+  }
+  function fold(box, key, label, fill) {
+    var d = el("details", "lv-more");
+    d.appendChild(el("summary", null, label));
+    fill(d);
+    d.open = openActs[key] === true;
+    d.addEventListener("toggle", function () { openActs[key] = d.open; });
+    box.appendChild(d);
+  }
+  function youRow(box, e) {
+    var b = crow(box, "user", ">", e[2]);
+    b.appendChild(el("span", "cl-text", str(e[1])));
+  }
+  function askedRow(box, e) {
+    var b = crow(box, "ask", "?", e[2]), x = e[3] || {}, opts = (x.options || []).slice(), got = str(x.got || "");
+    b.appendChild(el("div", "lv-askh", got ? "You were asked" : "Waiting for your answer"));
+    b.appendChild(el("span", "cl-text", got ? str(e[1]).slice(0, str(e[1]).lastIndexOf("\n→ ")) : str(e[1])));
+    if (got && opts.indexOf(got) < 0) { opts.push(got); }
+    var row = el("div", "lv-opts");
+    opts.forEach(function (o) { row.appendChild(el("span", "lv-opt" + (o === got ? " on" : ""), (o === got ? "✓ " : "") + str(o))); });
+    b.appendChild(row);
+  }
+  function fromRow(box, e, key) {
+    var t = str(e[1]), i = t.indexOf("\n");
+    fold(box, key, "↳ " + (i < 0 ? t : t.slice(0, i)), function (d) { d.appendChild(el("div", null, i < 0 ? "" : t.slice(i + 1))); });
+  }
+  function failedRow(box, e) {
+    var t = str(e[1]), i = t.indexOf(": "), b = crow(box, "step", "✗", e[2]);
+    b.parentNode.className += " lv-failed";
+    b.appendChild(el("span", "cl-tool", i < 0 ? t : t.slice(0, i)));
+    if (i >= 0 && t.slice(i + 2)) { b.appendChild(el("span", "cl-text", "(" + t.slice(i + 2) + ")")); }
+    b.appendChild(el("span", "lv-bad", " · failed"));
+  }
+  function talk(box, s) {
+    var groups = [], cur = null;
+    (s.console || []).forEach(function (e) {
+      if (e[0] === "you" && e[3] !== "while") {
+        if (!cur || cur.items.length) { cur = { asks: [], items: [] }; groups.push(cur); }
+        cur.asks.push(e);
+        return;
+      }
+      if (!cur) { cur = { asks: [], items: [] }; groups.push(cur); }
+      cur.items.push(e);
+    });
+    var wrap = el("div", "cl lv-cl");
+    box.appendChild(wrap);
+    groups.forEach(function (g, gi) {
+      g.asks.forEach(function (e) { youRow(wrap, e); });
+      var last = -1;
+      g.items.forEach(function (e, i) { if (e[0] === "said") { last = i; } });
+      var notes = g.items.filter(function (e, i) { return e[0] === "said" && i !== last; });
+      var ran = g.items.filter(function (e) { return e[0] === "ran"; });
+      function note(into, e) { answerBody(crow(into, "answer", "●", e[2]), e[1], "n" + e[2] + str(e[1]).slice(0, 40)); }
+      function act(into, e) { if (e[3] === "failed") { failedRow(into, e); } else { toolRow(into, str(e[1]), e[2]); } }
+      g.items.forEach(function (e) {
+        if (e[0] === "you") { youRow(wrap, e); }
+        else if (e[0] === "from") { fromRow(wrap, e, "f" + gi + e[2] + str(e[1]).slice(0, 40)); }
+      });
+      if (level === "minimal") {
+        if (notes.length) { fold(wrap, "n" + gi, sym("notes", "✎") + " " + many(notes.length, "progress note"), function (d) { notes.forEach(function (e) { var n = el("div", "lv-note"); d.appendChild(n); answerBody(n, e[1], "n" + e[2] + str(e[1]).slice(0, 40)); }); }); }
+        if (ran.length) {
+          fold(wrap, "w" + gi, sym("actions", "⚡") + " " + many(ran.length, "action"), function (d) { ran.forEach(function (e) { if (e[3] !== "failed") { act(d, e); } }); });
+          // a failure is never folded away: it shows on its own, indented under the heading
+          ran.forEach(function (e) { if (e[3] === "failed") { var u = el("div", "lv-under"); wrap.appendChild(u); failedRow(u, e); } });
+        }
+      } else {
+        g.items.forEach(function (e, i) { if (e[0] === "ran") { act(wrap, e); } else if (e[0] === "said" && i !== last) { note(wrap, e); } });
+      }
+      g.items.forEach(function (e) { if (e[0] === "asked") { askedRow(wrap, e); } });
+      if (last >= 0) { answerBody(crow(wrap, "answer", "●", g.items[last][2]), g.items[last][1], "a" + gi + str(g.items[last][1]).slice(0, 40)); }
+      g.items.forEach(function (e) { if (e[0] === "end") { var z = el("div", "cl-row"), zb = el("div", "cl-body lv-end", str(e[2]) + " · " + str(e[1])); z.appendChild(el("span", "cl-ts", "")); z.appendChild(el("span", "cl-gl", "")); z.appendChild(zb); copyOn(z, zb); wrap.appendChild(z); } });
+    });
+    if (!(s.console || []).length) { box.appendChild(el("p", "muted", "Nothing recorded yet.")); }
+  }
+  function procLine(box, p) {
+    var d = el("details", "lv-more");
+    d.appendChild(el("summary", null, cut(str(p.what).split(" ")[0], 40) + " · up " + str(p.up) + " · " + str(p.cpu) + "% CPU"));
+    d.appendChild(el("div", "lv-pre", "process " + str(p.pid) + "\n" + str(p.what)));
+    box.appendChild(d);
+  }
+  function procs(box, s) {
+    var work = (s.procs || []).filter(function (p) { return !p.helper; });
+    var help = (s.procs || []).filter(function (p) { return p.helper; });
+    work.forEach(function (p) { procLine(box, p); });
+    if (!work.length) { box.appendChild(el("p", "muted", "No processes of its own right now.")); }
+    if (help.length) {
+      box.appendChild(el("h3", null, many(help.length, "helper tool server")));
+      help.forEach(function (p) { procLine(box, p); });
+    }
+  }
+  function agentsOf(box, s) {
+    if (!(s.agents || []).length) { box.appendChild(el("p", "muted", "No agents recorded.")); return; }
+    s.agents.forEach(function (a) { box.appendChild(agentItem(a)); });
+  }
+  function facts2(box, rows) {
+    var d = el("div", "lv-facts");
+    rows.forEach(function (r) { d.appendChild(el("span", "muted", r[0])); d.appendChild(el("span", null, str(r[1]))); });
+    box.appendChild(d);
+  }
+  function sessionView(box, s) {
+    var st = s.stats || {}, head = el("div", "lv-stats");
+    stat(head, s.status === "busy" ? "working" : "idle", typeof s.last_s === "number" ? ago2(s.last_s) : "");
+    stat(head, ctx(st.context), "context");
+    stat(head, str(st.actions), "recent actions");
+    if (typeof s.up_s === "number") { stat(head, dur(s.up_s), "running"); }
+    box.appendChild(head);
+    var tabs = el("div", "lv-tabs"), body = el("div", "lv-console");
+    var own = (s.procs || []).filter(function (p) { return !p.helper; }).length;
+    [["talk", "Conversation"], ["procs", "Processes (" + own + ")"], ["agents", "Agents (" + (s.agents || []).length + ")"], ["about", "Details"]]
+      .forEach(function (t) {
+        var b = el("button", "lv-tab" + (view.tab === t[0] ? " lv-on" : ""), t[1]);
+        b.type = "button";
+        b.addEventListener("click", function () { view.tab = t[0]; drawn = ""; drawLive(); });
+        tabs.appendChild(b);
+      });
+    if (view.tab === "talk") {
+      var sw = el("span", "lv-levels");
+      LEVEL_NAMES.forEach(function (n) {
+        var b = el("button", "lv-tab" + (level === n[0] ? " lv-on" : ""), n[1]);
+        b.type = "button";
+        b.addEventListener("click", function () { level = n[0]; drawn = ""; drawLive(); });
+        sw.appendChild(b);
+      });
+      tabs.appendChild(sw);
+    }
+    box.appendChild(tabs);
+    if (view.tab === "procs") { procs(body, s); }
+    else if (view.tab === "agents") { agentsOf(body, s); }
+    else if (view.tab === "about") {
+      facts2(body, [["Project", str(s.project) || "none"], ["Placed by", s.how], ["Model", st.model || "?"], ["Folder", s.folder], ["Process", s.pid]]);
+    } else { talk(body, s); }
+    var full = el("button", null, "Show full log");
+    full.type = "button";
+    full.addEventListener("click", function () { openFullLog(s.id, s.name); });
+    box.appendChild(full);
+    box.appendChild(body);
+    return body;
+  }
+
+  var fullLogState = { id: null, before: null, name: "", more: null };
+
+  function openFullLog(sid, name) {
+    // the Show earlier button of the log shown before belongs to that log: it goes with it
+    if (fullLogState.more && fullLogState.more.isConnected) { fullLogState.more.remove(); }
+    fullLogState = { id: String(sid), before: null, name: str(name), more: null };
+    $("fs-title").textContent = "Full session: " + fullLogState.name;
+    $("fs-say").textContent = "loading…";
+    $("fs-modal").hidden = false;
+    clear($("fs-pre"));
+    loadFullLog();
+  }
+
+  function loadFullLog() {
+    if (!fullLogState.id) { return; }
+    var url = "/api/live/log?sid=" + encodeURIComponent(fullLogState.id);
+    if (fullLogState.before !== null) { url += "&before=" + encodeURIComponent(fullLogState.before); }
+    G.read(url).then(function (res) {
+      if (res.status !== 200 || !res.data || !Array.isArray(res.data.events)) {
+        throw new Error((res.data && res.data.error) || ("HTTP " + res.status));
+      }
+      var pre = $("fs-pre");
+      var old = pre.textContent;
+      var rows = res.data.events.map(function (e) {
+        return "[" + str(e.at) + "] " + str(e.kind) + "\n" + str(e.text);
+      });
+      pre.textContent = rows.join("\n\n") + (old ? "\n\n" + old : "");
+      fullLogState.before = res.data.earlier;
+      $("fs-say").textContent = res.data.earlier === null ? "start of the session" : "";
+      // the button is kept by reference (fullLogState.more), never found by an id
+      if (res.data.earlier !== null && !(fullLogState.more && fullLogState.more.isConnected)) {
+        var b = el("button", null, "Show earlier");
+        b.type = "button";
+        b.addEventListener("click", function () { b.remove(); loadFullLog(); });
+        $("fs-body").insertBefore(b, pre);
+        fullLogState.more = b;
+      }
+    }).catch(function (e) {
+      $("fs-say").textContent = "could not be read (" + String((e && e.message) || e) + ")";
+    });
+  }
+
+  function searchLogs() {
+    var q = $("bd-search").value.trim(), box = $("bd-search-results");
+    clear(box);
+    if (!q) { return; }
+    G.read("/api/live/search?q=" + encodeURIComponent(q)).then(function (res) {
+      if (res.status !== 200 || !res.data || !Array.isArray(res.data.hits)) {
+        throw new Error((res.data && res.data.error) || ("HTTP " + res.status));
+      }
+      if (!res.data.hits.length) {
+        box.appendChild(el("p", "muted", "No matching console log lines."));
+        return;
+      }
+      res.data.hits.forEach(function (hit) {
+        var b = el("button", "lv-row", str(hit.session) + " · " + str(hit.time) + " · " + str(hit.line));
+        b.type = "button";
+        b.addEventListener("click", function () { openFullLog(hit.session, hit.session); });
+        box.appendChild(b);
+      });
+    }).catch(function (e) {
+      box.appendChild(el("p", "bd-unknown", "Search failed: " + String((e && e.message) || e)));
+    });
+  }
+  function stopBox(box, command) {
+    box.appendChild(el("p", "muted", "To stop it, run this yourself:"));
+    box.appendChild(copyBox(command));
+  }
+  function drawLive() {
+    var d = lastData, page = $("lv"), sheet = $("lv-modal"), box = $("lv-body"), top = $("lv-crumbs");
+    if (!d) { return; }
+    var live = d.live || { state: "unknown", why: "the page's data has no project view" };
+    var sessions = byKey(live.sessions, "id"), loose = byKey(live.loose, "pid"), runs = byKey(live.runs, "run");
+    var info = byKey((d.now || {}).runs, "run");
+    if (level === null) { level = live.view || "typical"; }
+    var sig = JSON.stringify([view, level, live.projects, (live.sessions || []).map(function (s) { return [s.id, s.status, s.stats]; }),
+                              live.runs, live.loose, live.idle, view.kind === "session" ? sessions[view.id] : null]);
+    if (sig === drawn) { return; }
+    drawn = sig;
+    var old = box.querySelector(".lv-console");
+    var follow = !old || old.scrollHeight - old.scrollTop - old.clientHeight < 60, at = old ? old.scrollTop : 0;
+    clear(page);
+    clear(box);
+    clear(top);
+    sheet.hidden = view.kind === "home";
+    if (live.state !== "ok") { unknownLine(page, live.why); sheet.hidden = true; return; }
+    var projects = live.projects || [];
+    var act = projects.filter(function (x) { return (x.sessions || []).length; });
+    var services = projects.filter(function (x) { return !(x.sessions || []).length; });
+    function mineOf(name) {
+      // working sessions first, then the most recently active
+      return (live.sessions || []).filter(function (s) { return (s.project || null) === name; }).sort(function (a, b) {
+        var busy = (b.status === "busy" ? 1 : 0) - (a.status === "busy" ? 1 : 0);
+        return busy || ((typeof a.last_s === "number" ? a.last_s : 1e12) - (typeof b.last_s === "number" ? b.last_s : 1e12));
+      });
+    }
+    function runGroups(into, ids, project) {
+      var g = {};
+      ids.forEach(function (id) {
+        var r = info[id] || {}, k = (str(r.name) || "run") + "|" + (str(r.step) || "?");
+        (g[k] = g[k] || []).push(id);
+      });
+      Object.keys(g).forEach(function (k) {
+        var parts = k.split("|"), allOld = g[k].every(function (id) { return (runs[id] || {}).old; });
+        row(into, parts[0], "waiting at " + parts[1] + " · " + many(g[k].length, "run"), allOld ? "over a day old" : "",
+            "wait", function () { go("runs", project, k); });
+      });
+    }
+    function procRows(into, ids, project) {
+      ids.forEach(function (pid) {
+        var p = loose[pid];
+        if (p) { row(into, cut(str(p.what).split(" ")[0], 40), str(p.kind), "up " + str(p.up), "", function () { go("proc", project, pid); }); }
+      });
+    }
+    // ---- the page: tiles
+    var grid = el("div", "lv-tiles");
+    act.forEach(function (x) {
+      var mine = mineOf(x.name), busyN = mine.filter(function (s) { return s.status === "busy"; }).length;
+      var ownRuns = (live.runs || []).filter(function (r) { return r.project === x.name; });
+      var t = tile(grid, str(x.name), x.waiting ? "wait" : (busyN ? "busy" : ""),
+                   [[str(busyN), "working"], [str(mine.length - busyN), "idle"], [str(x.waiting || 0), "waiting on you"]]);
+      mine.slice(0, 3).forEach(function (s) { sessionCard(t, s, x.name); });
+      if (mine.length > 3 || ownRuns.length || (x.procs || []).length) {
+        var parts = [];
+        if (mine.length > 3) { parts.push(many(mine.length - 3, "more session")); }
+        if (ownRuns.length) { parts.push(many(ownRuns.length, "waiting run")); }
+        if ((x.procs || []).length) { parts.push(many(x.procs.length, "background process")); }
+        t.appendChild(link(parts.join(" · ") + " ›", function () { go("project", x.name); }));
+      }
+    });
+    var none = mineOf(null);
+    if (none.length) {
+      var t2 = tile(grid, "No project", none.some(function (s) { return s.status === "busy"; }) ? "busy" : "", null);
+      none.slice(0, 3).forEach(function (s) { sessionCard(t2, s, null); });
+      if (none.length > 3) { t2.appendChild(link(many(none.length - 3, "more session") + " ›", function () { go("project", null); })); }
+    }
+    if (!act.length && !none.length) { page.appendChild(el("p", "muted", "No session is open right now.")); }
+    page.appendChild(grid);
+    var rest = el("div", "lv-rest");
+    if (services.length) { row(rest, "Services", services.map(function (x) { return str(x.name); }).join(", "), "", "", function () { go("services"); }); }
+    if (live.vault === "off") { rest.appendChild(el("p", "muted", "ui_vault_view is off, so projects from the vault are not listed.")); }
+    else { row(rest, "Inactive projects", many((live.idle || []).length + (live.idle_more || 0), "project"), "", "", function () { go("idle"); }); }
+    var other = (live.loose || []).filter(function (x) { return !x.project; }).length;
+    row(rest, "Not tied to a project", many(other, "process"), "", "", function () { go("noproject"); });
+    page.appendChild(rest);
+    // ---- the sheet
+    if (view.kind === "home") { return; }
+    function crumb(name) {
+      if (view.project && view.kind !== "project") {
+        top.appendChild(link(view.project, function () { go("project", view.project); }));
+        top.appendChild(el("span", null, "›"));
+      }
+      top.appendChild(el("h2", null, name));
+    }
+    if (view.kind === "session") {
+      var s = sessions[view.id];
+      if (!s) { crumb("Session"); box.appendChild(el("p", "muted", "That session has ended.")); return; }
+      crumb(str(s.name));
+      var body = sessionView(box, s);
+      body.scrollTop = view.tab === "talk" && follow ? body.scrollHeight : at;
+    } else if (view.kind === "proc") {
+      var p = loose[view.id];
+      crumb("Process");
+      if (!p) { box.appendChild(el("p", "muted", "That process has ended.")); return; }
+      facts2(box, [["Kind", p.kind], ["Process", p.pid], ["Running for", p.up], ["CPU", str(p.cpu) + "%"]]);
+      box.appendChild(el("div", "lv-pre", str(p.what)));
+      stopBox(box, "kill " + Number(p.pid));
+    } else if (view.kind === "runs") {
+      crumb(str(view.id).split("|")[0]);
+      (live.runs || []).forEach(function (r) {
+        var i = info[r.run] || {};
+        if ((str(i.name) || "run") + "|" + (str(i.step) || "?") !== view.id || (r.project || null) !== view.project) { return; }
+        facts2(box, [["Run", r.run], ["Last change", ago2(i.changed_s)]]);
+        if (r.copy) { stopBox(box, r.copy); }
+      });
+    } else if (view.kind === "project") {
+      var pj = byKey(projects, "name")[view.project], mine = mineOf(view.project);
+      var ownRuns = (live.runs || []).filter(function (r) { return view.project && r.project === view.project; }).map(function (r) { return r.run; });
+      crumb(view.project || "No project");
+      mine.forEach(function (x) { sessionCard(box, x, view.project); });
+      if (ownRuns.length) { box.appendChild(el("h3", null, "Waiting runs")); runGroups(box, ownRuns, view.project); }
+      if (pj && (pj.procs || []).length) { box.appendChild(el("h3", null, "Background processes")); procRows(box, pj.procs, view.project); }
+      if (!mine.length && !ownRuns.length && !(pj && (pj.procs || []).length)) { box.appendChild(el("p", "muted", "Nothing is running for this project.")); }
+    } else if (view.kind === "services") {
+      crumb("Services");
+      services.forEach(function (x) { box.appendChild(el("h3", null, str(x.name))); procRows(box, x.procs || [], x.name); });
+    } else if (view.kind === "idle") {
+      crumb("Inactive projects");
+      (live.idle || []).forEach(function (x) {
+        row(box, str(x.name), (x.runs || []).length ? many(x.runs.length, "waiting run") : "", ago2(x.last_s), "",
+            function () { go("project", x.name); });
+      });
+      more(box, live.idle_more);
+    } else {
+      crumb("Not tied to a project");
+      procRows(box, (live.loose || []).filter(function (x) { return !x.project; }).map(function (x) { return x.pid; }), null);
+      var free = (live.runs || []).filter(function (r) { return !r.project; }).map(function (r) { return r.run; });
+      if (free.length) { box.appendChild(el("h3", null, "Waiting runs")); runGroups(box, free, null); }
+    }
+  }
+  $("lv-close").addEventListener("click", function () { go("home"); });
+  $("lv-modal").addEventListener("click", function (ev) { if (ev.target === $("lv-modal")) { go("home"); } });
+  $("fj-close").addEventListener("click", closeFarmModal);
+  $("bd-farm-find").addEventListener("input", function () { if (lastData) { renderFarm(lastData); } });
+  $("fj-modal").addEventListener("click", function (ev) { if (ev.target === $("fj-modal")) { closeFarmModal(); } });
+  $("fs-close").addEventListener("click", closeFullSession);
+  $("fs-modal").addEventListener("click", function (ev) { if (ev.target === $("fs-modal")) { closeFullSession(); } });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      if (fsJob) { closeFullSession(); }
+      else if (openFarmJobId || openItemKey !== null) { closeFarmModal(); }
+      else if (view.kind !== "home") { go("home"); }
+    }
+  });
+  function render(d) {
+    lastData = d;
+    drawLive();
+    renderActive(d);
+    renderFarm(d);
+    renderDart(d);
+    renderRepair(d);
+    openWanted();
+    drawFarmModal();
+    var now = d.now || {}, cn = d.counts || {}, src = d.sources || {};
+    var a = $("bd-agents");
+    clear(a);
+    if (sourceLine(d, "agents", a)) {
+      var why = (src.agents || {}).why;
+      fill(a, now.agents, agentItem, (src.agents || {}).state === "empty" ? (str(why) || "No agent is running.") : "No agent is running.");
+      if (cn.unmatched_ends) { a.appendChild(el("p", "muted", cn.unmatched_ends + " agent end(s) came with no matching start: counted, never matched to a guess.")); }
+      if (cn.unreadable_lines) { a.appendChild(el("p", "bd-unknown", cn.unreadable_lines + " line(s) of the agent log could not be read.")); }
+      if ((src.agents || {}).state === "ok" && why) { a.appendChild(el("p", "bd-unknown", "partly unknown: " + str(why))); }
+    }
+    var r = $("bd-runs");
+    clear(r);
+    if (sourceLine(d, "runs", r)) {
+      fill(r, now.runs, runItem, str((src.runs || {}).why) || "No workflow run is running or waiting.", cn.runs_more);
+      if ((src.runs || {}).state === "ok" && (src.runs || {}).why) { r.appendChild(el("p", "bd-unknown", "partly unknown: " + str(src.runs.why))); }
+    }
+    var j = $("bd-jobs");
+    clear(j);
+    if (sourceLine(d, "jobs", j)) {
+      fill(j, now.jobs, jobItem, str((src.jobs || {}).why) || "No job is open.", cn.jobs_more);
+      if ((src.jobs || {}).state === "ok" && (src.jobs || {}).why) { j.appendChild(el("p", "muted", str(src.jobs.why))); }
+    }
+    var w = $("bd-waiting");
+    clear(w);
+    var waitUnknown = ["runs", "jobs", "review"].filter(function (k) { return (src[k] || {}).state === "unknown"; });
+    fill(w, d.waiting, waitItem, waitUnknown.length ? "Nothing found, but some sources could not be read (below)." : "Nothing is waiting on you.", cn.waiting_more);
+    waitUnknown.forEach(function (k) { unknownLine(w, SOURCE_NAME[k] + ": " + str((src[k] || {}).why)); });
+    var ev = $("bd-events");
+    clear(ev);
+    if (sourceLine(d, "agents", ev)) { fill(ev, d.events, eventItem, "No agent event recorded today or yesterday.", cn.events_more); }
+    var en = $("bd-ended");
+    clear(en);
+    if (sourceLine(d, "agents", en)) { fill(en, now.ended, agentItem, "None today or yesterday."); }
+    if (d.trimmed) { $("bd-say").textContent = "The reply was large, so the oldest closed items were left out."; }
+  }
+  function tick() {
+    if (!lastAt) { return; }
+    var ago = Math.round((Date.now() - lastAt) / 1000);
+    $("bd-asof").textContent = "Checked " + ago + " s ago" + (fails ? " · the last " + fails + " check(s) failed" : "") +
+                               (document.visibilityState === "visible" ? "" : " · paused while hidden");
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = null;
+    if (document.visibilityState !== "visible") { return; }
+    timer = setTimeout(load, view.kind === "session" && !fails ? LIVE_MS : (fails >= 3 ? BACKOFF_MS : POLL_MS));
+  }
+  function locked() {
+    clearTimeout(timer);
+    timer = null;
+    $("bd-body").hidden = true;
+    var host = $("bd-lock");
+    host.hidden = false;
+    G.lockCard(host, {
+      title: "GT Live is locked",
+      why: "ui_lock_landing is on, so this page needs you to confirm it is you once (Touch ID through gt unlock). It then stays open for this browser session until it has had no action for a while.",
+      onUnlocked: function () { clear(host); host.hidden = true; $("bd-body").hidden = false; load(); }
+    });
+  }
+  function load() {
+    if (!G.hasToken) { $("bd-say").textContent = "Open this page from the window gt_ui.py open (or the gt app) opens."; return; }
+    if (busy) { return; }
+    busy = true;
+    G.read("/api/page/active").then(function (res) {
+      busy = false;
+      if (res.status === 423) { locked(); return; }
+      if (res.status !== 200 || !res.data || typeof res.data !== "object") { throw new Error((res.data && res.data.error) || ("HTTP " + res.status)); }
+      if (res.data.error) { throw new Error(res.data.error); }
+      fails = 0;
+      lastAt = Date.now();
+      $("bd-say").textContent = "";
+      render(res.data);
+      tick();
+      schedule();
+    }).catch(function (e) {
+      busy = false;
+      fails += 1;
+      $("bd-say").textContent = "unknown: GT Live could not be read (" + String((e && e.message) || e) + ")" + (fails >= 3 ? "; checking again in a minute" : "");
+      tick();
+      schedule();
+    });
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") { load(); } else { clearTimeout(timer); timer = null; }
+    tick();
+  });
+  $("bd-reload").addEventListener("click", function () { fails = 0; load(); });
+  $("bd-search").addEventListener("change", searchLogs);
+  $("bd-search").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { searchLogs(); } });
+  window.addEventListener("gtui:reselect", load);
+  window.addEventListener("gtui:job", function (ev) {
+    var name = ev.detail && typeof ev.detail.name === "string" ? ev.detail.name : "";
+    if (name) { wantJob = name.toLowerCase(); }
+    openWanted();
+  });
+  ticker = setInterval(function () { if (document.visibilityState === "visible") { tick(); } }, 1000);
+  // ---- the Build page's tabs: GT Live is the only one today. A later tab is one more button in #bd-tabs and its
+  // pane beside #bd-pane-live; this code shows the chosen pane and hides the others ---------------------------------
+  function showTab(tab) {
+    var tabs = document.querySelectorAll("#bd-tabs [role=tab]");
+    Array.prototype.forEach.call(tabs, function (t) {
+      var on = t === tab, pane = $(t.getAttribute("aria-controls"));
+      t.classList.toggle("bd-tab-on", on);
+      t.ariaSelected = on ? "true" : "false";
+      if (pane) { pane.hidden = !on; }
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#bd-tabs [role=tab]"), function (t) {
+    t.addEventListener("click", function () { showTab(t); });
+  });
+  load();
+})();
+</script>

@@ -1,0 +1,32 @@
+{
+ "schema": 1,
+ "name": "pair-phone",
+ "title": "Pair a phone",
+ "guide": {
+  "page": "settings",
+  "button": "Pair a phone"
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "Pairing lets your phone reach this machine through gt's phone relay. Do it at a terminal you open yourself."
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "First: gt_phone_relay.py on"
+    },
+    {
+     "id": "n3",
+     "type": "info",
+     "text": "Then: gt_phone_relay.py pair"
+    }
+   ]
+  }
+ ]
+}

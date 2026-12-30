@@ -1,0 +1,77 @@
+{
+ "schema": 1,
+ "name": "new-project",
+ "title": "Create new project",
+ "description": "A title, a short name and one line about it; gt makes the project folder after you approve.",
+ "guide": {
+  "item": "project",
+  "page": "work",
+  "button": "Create new project",
+  "order": 10,
+  "personas": [
+   "developer"
+  ],
+  "settings": []
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "title",
+     "type": "text",
+     "label": "Project title",
+     "help": "A short human\u2011readable name for the project.",
+     "required": true,
+     "placeholder": "My Awesome Project"
+    },
+    {
+     "id": "slug",
+     "type": "text",
+     "label": "Slug",
+     "help": "URL\u2011friendly identifier (lowercase, hyphens).",
+     "required": true,
+     "pattern": "slug",
+     "default": {
+      "suggest": "slug",
+      "of": "title"
+     }
+    },
+    {
+     "id": "description",
+     "type": "longtext",
+     "label": "Short description",
+     "help": "One\u2011sentence summary of the project.",
+     "required": false,
+     "max_length": 4000
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "kind": "change",
+   "change": "project-create",
+   "payload": {
+    "slug": "{{steps.ask.output.slug}}",
+    "title": "{{steps.ask.output.title}}",
+    "description": "{{steps.ask.output.description}}"
+   }
+  },
+  {
+   "id": "next",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "done",
+     "type": "info",
+     "text": "Project created. Next: configure tasks.",
+     "action": {
+      "page": "projects",
+      "anchor": "item={{steps.add.output.slug}}"
+     }
+    }
+   ]
+  }
+ ]
+}

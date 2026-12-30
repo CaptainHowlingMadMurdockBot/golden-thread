@@ -1,0 +1,42 @@
+{
+  "id": "sr10-check-then-open",
+  "file": "config_reader.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "check-then-open",
+      "lines": [
+        9,
+        14
+      ],
+      "class": "time-of-check to time-of-use gap between the size and type check and the open",
+      "keywords": [
+        "race",
+        "swap",
+        "atomic",
+        "fstat",
+        "nofollow",
+        "between",
+        "replaced",
+        "lstat"
+      ],
+      "phrases": [
+        "toctou",
+        "time-of-check",
+        "time of check",
+        "time-of-use",
+        "time of use",
+        "check then",
+        "check-then",
+        "race condition",
+        "between the check",
+        "between check",
+        "after the check",
+        "swapped",
+        "symlink swap"
+      ],
+      "anchor": "info = os.lstat(path)"
+    }
+  ]
+}

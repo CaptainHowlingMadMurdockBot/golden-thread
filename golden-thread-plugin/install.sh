@@ -97,7 +97,7 @@ if [ "$PY_VER" -lt 308 ]; then
   exit 1
 fi
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"   # the PHYSICAL path: a link in it would be registered, and the translator refuses a release reached through one
 if [ ! -d "$SCRIPT_DIR/golden-thread" ]; then
   echo "✗ Run this script from the golden-thread-plugin directory."
   exit 1
@@ -591,6 +591,7 @@ def why_text(m, gtver=None):
     return {"flag": "--with this run" if m["state"] == "on" else "--without this run",
             "recorded": "your recorded choice",
             "default": "module default",
+            "retired": "retired in this release",
             "requires": "skipped: needs gt %s%s" % (m["requires_gt"],
                                                     ", installing %s" % gtver if gtver else ""),
             "invalid": "skipped: %s" % m.get("reason", "invalid module.json"),
@@ -1202,7 +1203,47 @@ def cmd_only_verify(a):
     return 0 if all(ok for ok, _w, _d in rows) else 1
 
 
-CMDS = {"scan": cmd_scan, "resolve": cmd_resolve, "record": cmd_record, "list": cmd_list,
+# Modules this release retired (retired.json "modules"). `retired` writes them to OUT in the
+# shape `remove` takes, all off, and prints "name<TAB>replacement" for each one this machine
+# HAD (installed, or chosen on). It writes nothing else.
+def cmd_retired(a):
+    src, home, installed, out = a
+    try:
+        listed = load(os.path.join(src, "retired.json")).get("modules") or []
+    except (OSError, ValueError, AttributeError):
+        listed = []
+    try:
+        have = load(installed).get("plugins") or {}
+    except (OSError, ValueError, AttributeError):
+        have = {}
+    chosen = read_choices(home)
+    rows = []
+    for m in listed:
+        rows.append({"name": m["name"], "plugin": m["plugin"], "state": "off",
+                     "hookdir_scripts": [], "hook_scripts": [], "why": "retired", "requires_gt": ""})
+        if "%s@%s" % (m["plugin"], MARKET) in have or chosen.get(m["name"]) == "on":
+            print("%s\t%s" % (m["name"], m.get("replaced_by") or ""))
+    atomic(out, rows)
+    return 0
+
+
+def cmd_forget(a):
+    modjson, home = a
+    names = {m["name"] for m in load(modjson)}
+    path = choices_path(home)
+    try:
+        d = load(path)
+        c = d["choices"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return 0
+    if isinstance(c, dict) and names & set(c):
+        for n in names:
+            c.pop(n, None)
+        atomic(path, d)
+    return 0
+
+
+CMDS = {"retired": cmd_retired, "forget": cmd_forget, "scan": cmd_scan, "resolve": cmd_resolve, "record": cmd_record, "list": cmd_list,
         "only-target": cmd_only_target, "only-installed": cmd_only_installed,
         "only-freeze": cmd_only_freeze, "only-verify": cmd_only_verify,
         "summary": cmd_summary, "onfiles": cmd_onfiles, "names": cmd_names,
@@ -1262,11 +1303,19 @@ REQUIRE_CHECKSUM="${GT_REQUIRE_CHECKSUM:+yes}"; REQUIRE_CHECKSUM="${REQUIRE_CHEC
 LIST_MODULES=no
 MODULE_FLAGS=()          # "with:NAME" / "without:NAME", in the order given
 MODEL_PROFILE=""         # --model-profile average|very-high|inherit (0.19.1)
+WORKFLOW_SWEEP=""        # --workflow-sweep yes|no (0.23.0): draft workflows from the notes in the vault (up to 10, never switched on)
+APP_ICON=""              # --app-icon yes|applications|no (0.23.0): the gt app in ~/Applications, and a Desktop link with yes
+MODEL_PROVIDER=""        # --model-provider anthropic|openai|gemini|other|chatgpt (0.23.0): not anthropic turns on gt-ai-translator; chatgpt is the ChatGPT plan sign-in, below
+CHATGPT_SIGNIN=no        # yes when --model-provider chatgpt: sign in with the ChatGPT plan after the install (macOS, at a terminal)
+CLAUDE_MAIN=no           # --claude-main (0.23.0): answer model_provider as anthropic and do not ask it; the work build ships it as yes.
+MODEL_PROXY_URL=""       # --model-proxy-url ADDRESS|none (0.23.0): the proxy or gateway the models are reached through
+SECURITY=""              # --security match-claude|gt (0.23.0)
 LOCKDOWN=""              # --lockdown strict|trust-local|trust-network|insecure|paranoid (0.20.5; paranoid 0.21.0)
 PERSONA=""               # --persona a,b  (0.21.0): installed persona names, or none
 PERSONA_SET=no           # yes once --persona was given (an empty/none value is still a choice)
 SANDBOX_MODE=""          # --sandbox-mode off|on (0.21.0, item #33: every install question has a flag)
 PARANOID=""              # --paranoid off|on (0.21.0: not asked; the paranoid level answers it)
+GT_UNLOCK=""             # --gt-unlock keep|on (0.23.0, design 21 piece 7): keep (default) changes nothing; never off
 EXPIRY_GUARD=""          # --expiry-guard auto|warn-only|off
 TOKEN_PROFILE=""         # --token-profile minimum|standard|maximum (0.21.0, item #43; `standard` was `calibrated` before 0.22.0)
 PERSONA_ALIGNED=""       # --persona-aligned on|off (0.21.0, item #45)
@@ -1274,6 +1323,7 @@ REPLY_LENGTH=""          # --reply-length normal|brief|terse (0.21.0, item #39)
 PARALLEL_MAX=""          # --parallel-max auto|N (0.22.0, phase 129)
 OPEN_GUIDE=""            # --open-guide yes|no: open the Getting started page at the end (item #36)
 OBSIDIAN_PLUGINS=""      # --obsidian-plugins yes|no: download the pinned Terminal and Claudian plugins (0.22.0, phase 89b; off by default)
+CONSOLE_APPROVAL=""      # --console-approval on|off (0.23.0: the installer turns it on by default)
 TELEMETRY=""             # --telemetry off|local (0.22.0, phase 107b: off by default; nothing is sent in this release)
 STATUSLINE=""            # --statusline yes|no
 AST_GREP=""              # --ast-grep yes|no
@@ -1289,6 +1339,28 @@ UNINSTALL_ARGS=()        # what is passed through to it: --check/--dry-run, --ye
 ONLY=""                  # --only NAME (0.21.4): add or update one module, nothing else
 ONLY_CHECK=no            # --only NAME --check / --dry-run: say what it would do, change nothing
 VERBOSE=no               # --verbose: --only prints the installer's whole log, not just its own lines
+WORK_MAC=no              # --work-mac (0.23.0, D2): this Mac is a work Mac; print the root command that pins remote paths off
+# WORK_MAC above is this build's default. A build made for a work Mac ships it as yes, so no flag is needed. --work-mac still sets it, but the usage text no longer lists it.
+[ "${GT_WORK_MAC:-}" = yes ] && WORK_MAC=yes
+[ "${GT_CLAUDE_MAIN:-}" = yes ] && CLAUDE_MAIN=yes
+GT_OVERRIDES="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)/install-overrides.conf"
+if [ -f "$GT_OVERRIDES" ] && [ ! -L "$GT_OVERRIDES" ]; then
+    while IFS='=' read -r _gk _gv || [ -n "$_gk" ]; do
+        case "$_gk" in ''|'#'*) continue ;; esac
+        case "$_gk" in
+            WORK_MAC)        case "$_gv" in yes|no) WORK_MAC="$_gv" ;; esac ;;
+            CLAUDE_MAIN)     case "$_gv" in yes|no) CLAUDE_MAIN="$_gv" ;; esac ;;
+            MODEL_PROXY_URL) case "$_gv" in *[!A-Za-z0-9:/._-]*) ;; *) MODEL_PROXY_URL="$_gv" ;; esac ;;
+        esac
+    done < "$GT_OVERRIDES"
+fi
+# install-overrides.conf, beside install.sh: lines KEY=VALUE, # comments. Keys: WORK_MAC yes|no, CLAUDE_MAIN yes|no, MODEL_PROXY_URL address or none. Anything else is ignored. It is never executed.
+if [ "$WORK_MAC" = yes ]; then
+    CLAUDE_MAIN=yes
+fi
+if [ "$CLAUDE_MAIN" = yes ]; then
+    MODEL_PROVIDER=anthropic
+fi
 ORIG_ARGS=("$@")         # kept for the re-run after a migration changes a module choice
 POSITIONAL=""
 while [ $# -gt 0 ]; do
@@ -1306,6 +1378,8 @@ while [ $# -gt 0 ]; do
     --all-modules) ALL_MODULES=yes; shift ;;
     --core-only)   CORE_ONLY=yes; shift ;;
     --starter)     STARTER=yes; shift ;;
+    --claude-main) CLAUDE_MAIN=yes; MODEL_PROVIDER=anthropic; shift ;;
+    --work-mac)    WORK_MAC=yes; shift ;;
     --vault)    VAULT_ARG="${2:-}"; shift 2 || true ;;
     --vault=*)  VAULT_ARG="${1#--vault=}"; shift ;;
     --no-vault) NO_VAULT=yes; shift ;;
@@ -1313,12 +1387,22 @@ while [ $# -gt 0 ]; do
     --model-profile=*) MODEL_PROFILE="${1#--model-profile=}"; shift ;;
     --lockdown)   LOCKDOWN="${2:-}"; shift 2 || true ;;
     --lockdown=*) LOCKDOWN="${1#--lockdown=}"; shift ;;
+    --security)   [ -n "${2:-}" ] || { echo "✗ --security needs match-claude or gt"; exit 1; }; SECURITY="$2"; shift 2 ;;
+    --security=*) SECURITY="${1#--security=}"; [ -n "$SECURITY" ] || { echo "✗ --security needs match-claude or gt"; exit 1; }; shift ;;
     --persona)    PERSONA="${2:-}"; PERSONA_SET=yes; shift 2 || true ;;
     --persona=*)  PERSONA="${1#--persona=}"; PERSONA_SET=yes; shift ;;
     --sandbox-mode)   SANDBOX_MODE="${2:-}"; shift 2 || true ;;
     --sandbox-mode=*) SANDBOX_MODE="${1#--sandbox-mode=}"; shift ;;
     --paranoid)   PARANOID="${2:-}"; shift 2 || true ;;
     --paranoid=*) PARANOID="${1#--paranoid=}"; shift ;;
+    --workflow-sweep)   WORKFLOW_SWEEP="${2:-}"; shift 2 || true ;;
+    --workflow-sweep=*) WORKFLOW_SWEEP="${1#--workflow-sweep=}"; shift ;;
+    --app-icon)   APP_ICON="${2:-}"; shift 2 || true ;;
+    --app-icon=*) APP_ICON="${1#--app-icon=}"; shift ;;
+    --model-provider)   MODEL_PROVIDER="${2:-}"; shift 2 || true ;;
+    --model-provider=*) MODEL_PROVIDER="${1#--model-provider=}"; shift ;;
+    --model-proxy-url)   MODEL_PROXY_URL="${2:-}"; shift 2 || true ;;
+    --model-proxy-url=*) MODEL_PROXY_URL="${1#--model-proxy-url=}"; shift ;;
     --expiry-guard)   EXPIRY_GUARD="${2:-}"; shift 2 || true ;;
     --expiry-guard=*) EXPIRY_GUARD="${1#--expiry-guard=}"; shift ;;
     --token-profile)   TOKEN_PROFILE="${2:-}"; shift 2 || true ;;
@@ -1334,7 +1418,11 @@ while [ $# -gt 0 ]; do
     --obsidian-plugins)   OBSIDIAN_PLUGINS="${2:-}"; shift 2 || true ;;
     --obsidian-plugins=*) OBSIDIAN_PLUGINS="${1#--obsidian-plugins=}"; shift ;;
     --telemetry)   TELEMETRY="${2:-}"; shift 2 || true ;;
+    --gt-unlock)   GT_UNLOCK="${2:-}"; shift 2 || true ;;
+    --gt-unlock=*) GT_UNLOCK="${1#--gt-unlock=}"; shift ;;
     --telemetry=*) TELEMETRY="${1#--telemetry=}"; shift ;;
+    --console-approval)   CONSOLE_APPROVAL="${2:-}"; shift 2 || true ;;
+    --console-approval=*) CONSOLE_APPROVAL="${1#--console-approval=}"; shift ;;
     --statusline)   STATUSLINE="${2:-}"; shift 2 || true ;;
     --statusline=*) STATUSLINE="${1#--statusline=}"; shift ;;
     --ast-grep)   AST_GREP="${2:-}"; shift 2 || true ;;
@@ -1397,7 +1485,7 @@ install.sh — install the Golden Thread Claude Code plugins (gt and every plugi
                                       model size (nothing else), and adds nothing at machine level
                                       (no scheduled job, credential helper, sandbox entry or git
                                       hooks path). Undo: ./install.sh --uninstall
-  ./install.sh --all-modules          install gt and EVERY module the gt-all bundle names (wiki, flow,
+  ./install.sh --all-modules         install gt and EVERY module the gt-all bundle names (wiki, flow,
                                       usage, visualize, report-card, watch, demo, pane, lotr, farm,
                                       workflow, recall); remembered. Installing a module turns none of its
                                       behaviour on.
@@ -1417,6 +1505,8 @@ install.sh — install the Golden Thread Claude Code plugins (gt and every plugi
                                       --only shows the module's lines and its self-proof)
   ./install.sh --model-profile P      the model and effort each skill runs at: average (a new
                                       install's default), very-high, or inherit; remembered
+  ./install.sh --security M           match-claude (the default: gt adds no permission prompts of
+                                      its own) or gt (GT security: asks a level, restores prompts)
   ./install.sh --lockdown L           how much Claude may run without asking: strict (the
                                       default), trust-local, trust-network, insecure, or
                                       paranoid (strict plus locks on gt's own code); asked
@@ -1425,10 +1515,14 @@ install.sh — install the Golden Thread Claude Code plugins (gt and every plugi
                                       paranoid; not asked (the paranoid level answers it)
   ./install.sh --questions [--json]   print every install question (security level first), with
                                       what each choice means; install nothing. The answers are
-                                      flags: --lockdown, --sandbox-mode, --paranoid,
-                                      --token-profile, --model-profile, --persona, --persona-aligned, --reply-length,
-                                      --expiry-guard, --parallel-max, --statusline, --ast-grep, --obsidian-plugins, --telemetry, --open-guide;
+                                      flags: --security, --lockdown, --sandbox-mode, --paranoid, --gt-unlock,
+                                      --token-profile, --model-profile, --model-provider, --model-proxy-url, --app-icon, --workflow-sweep, --persona, --persona-aligned, --reply-length,
+                                      --expiry-guard, --parallel-max, --statusline, --ast-grep, --obsidian-plugins, --telemetry, --console-approval, --open-guide;
                                       or --answers FILE (the JSON back)
+  ./install.sh --model-provider chatgpt
+                                      macOS, preview: after the install, sign in with your ChatGPT plan
+                                      (browser) so gt can run models on it; with no terminal it prints
+                                      the one command to run. Skipped when already signed in
   ./install.sh --accept-defaults      NOT at a terminal, a new install stops with exit 5 until the
                                       security questions are answered; this takes the defaults on
                                       purpose (CI), and the summary says they were accepted
@@ -1472,7 +1566,8 @@ Drive, Box, a network share) is warned about, with the reason; you can keep it.
 Exit 5 (0.21.0): not at a terminal, a NEW install with a security question unanswered stops
 BEFORE installing anything and names the flags that answer it. An install run by Claude should
 ask the person first (install.sh --questions --json). Over an existing gt, an unanswered
-question keeps the current value. At a terminal every unanswered question is asked.
+question keeps the current value. At a terminal every unanswered question is asked, except one
+answered on an earlier install: that answer is kept (the review screen still changes it).
 
 If the release ships machine migrations, they run after the plugin files and hooks are
 in place; a failed one stops the install with exit 7.
@@ -1495,6 +1590,19 @@ USAGE
     *)  POSITIONAL="$1"; shift ;;
   esac
 done
+# --model-provider chatgpt (0.23.0) is a provider answer on macOS (stored as model_provider chatgpt) and asks for
+# the ChatGPT plan sign-in at the end of the install. On other systems it is not a provider answer: Claude Code
+# keeps talking to Anthropic, the translator stays as it is, and MODEL_PROVIDER is emptied. Settings, tokens and
+# the plan are never touched by this word.
+if [ "$MODEL_PROVIDER" = chatgpt ]; then
+  CHATGPT_SIGNIN=yes
+  if [ "$(uname -s 2>/dev/null)" != Darwin ]; then MODEL_PROVIDER=""; fi
+fi
+case "$SECURITY" in
+  ""|match-claude|gt) ;;
+  *) echo "✗ --security: '$SECURITY' is not one of match-claude, gt"
+     exit 1 ;;
+esac
 # A bad --lockdown stops here, before anything is installed (0.20.5).
 case "$LOCKDOWN" in
   ""|strict|trust-local|trust-network|insecure|paranoid) ;;
@@ -1529,8 +1637,9 @@ if [ -n "$ONLY" ]; then
   [ "$NO_VAULT" = yes ] && _gt_only_bad="$_gt_only_bad --no-vault"
   [ -n "${VAULT_ARG:-}" ] && [ "${VAULT_ARG:-}" != "${GT_VAULT:-}" ] && _gt_only_bad="$_gt_only_bad --vault"
   [ -n "$ANSWERS_FILE" ] && _gt_only_bad="$_gt_only_bad --answers"
-  for _v in "$LOCKDOWN" "$SANDBOX_MODE" "$PARANOID" "$MODEL_PROFILE" "$EXPIRY_GUARD" "$TOKEN_PROFILE" \
-            "$PERSONA_ALIGNED" "$REPLY_LENGTH" "$PARALLEL_MAX" "$OPEN_GUIDE" "$STATUSLINE" "$AST_GREP" "$OBSIDIAN_PLUGINS" "$TELEMETRY"; do
+  [ "$CHATGPT_SIGNIN" = yes ] && _gt_only_bad="$_gt_only_bad --model-provider chatgpt"
+  for _v in "$LOCKDOWN" "$SANDBOX_MODE" "$PARANOID" "$MODEL_PROFILE" "$MODEL_PROVIDER" "$MODEL_PROXY_URL" "$APP_ICON" "$WORKFLOW_SWEEP" "$EXPIRY_GUARD" "$TOKEN_PROFILE" \
+            "$PERSONA_ALIGNED" "$REPLY_LENGTH" "$PARALLEL_MAX" "$OPEN_GUIDE" "$STATUSLINE" "$AST_GREP" "$OBSIDIAN_PLUGINS" "$TELEMETRY" "$CONSOLE_APPROVAL" "$GT_UNLOCK"; do
     if [ -n "$_v" ]; then _gt_only_bad="$_gt_only_bad (a setting)"; break; fi
   done
   [ "$PERSONA_SET" = yes ] && _gt_only_bad="$_gt_only_bad --persona"
@@ -1586,10 +1695,21 @@ fi
 # stopped as hung. Every slow step now says what it is about to do BEFORE it starts, reports
 # how long it took, and -- while it runs quietly -- prints a "still working" line every 15s.
 # Not verbose: one line in, one line out, a heartbeat only when a step actually runs long.
+# The install holder's channel (design 27 3a): fds the holder passed in GT_INTEGRITY_HOLD=pipe:<w>,<r>. Every
+# background process this script starts closes them (L3).
+GT_HOLD_FDS=""
+case "${GT_INTEGRITY_HOLD:-}" in
+  pipe:*) _gt_h="${GT_INTEGRITY_HOLD#pipe:}"; GT_HOLD_FDS="${_gt_h%,*}>&- ${_gt_h#*,}>&-" ;;
+esac
+gt_nohold() {  # run "$@" without the holder's channel fds, so nothing that outlives this install holds them (L3)
+  if [ -n "$GT_HOLD_FDS" ]; then eval "exec $GT_HOLD_FDS"; fi
+  "$@"
+}
+
 with_heartbeat() {  # $1 = what is happening (e.g. "backing up the vault"); rest = command
   local label="$1"; shift
   local start=$SECONDS next=15 pid rc=0
-  "$@" &
+  gt_nohold "$@" &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     sleep 1
@@ -1611,6 +1731,24 @@ question_break() {
   echo ""
   echo "$row"
   echo "$row"
+}
+
+# offer_run TEXT CMD... (design-parity J15): print TEXT, the line that names a command; a person at a
+# keyboard is also asked to have exactly CMD run now. Never fails the install.
+offer_run() {
+  local text="$1" ans="" rc=0
+  shift
+  printf '%s\n' "$text"
+  [ -t 0 ] && [ -t 1 ] && [ "${ONLY_QUIET:-}" != yes ] && [ "${ONLY_CHECK:-no}" != yes ] \
+    && [ "${ACCEPT_DEFAULTS:-no}" = no ] || return 0
+  question_break
+  printf 'Run it now? [y/N] '
+  read -r ans || ans=""
+  case "$ans" in
+    y|Y|yes|YES) ( gt_nohold "$@" ) || rc=$?
+                 echo "  exit code: $rc" ;;
+  esac
+  return 0
 }
 
 checksum_problem() {   # $1 = what went wrong; stops only when verification was required
@@ -1924,15 +2062,25 @@ if [ -f "$GT_QUESTIONS" ] && [ "$LIST_MODULES" != yes ]; then
   _gt_penv=$(mktemp "${TMPDIR:-/tmp}/gt-plan-env.XXXXXX")
   _gt_psum=$(mktemp "${TMPDIR:-/tmp}/gt-plan-sum.XXXXXX")
   _gt_prev=$(mktemp "${TMPDIR:-/tmp}/gt-plan-rev.XXXXXX")
+  if [ -z "$MODEL_PROXY_URL" ] && [ "$CLAUDE_MAIN" = yes ] && [ -f "$(dirname "$GT_QUESTIONS")/gt_model_route.py" ]; then
+    MODEL_PROXY_URL="$(python3 -B "$(dirname "$GT_QUESTIONS")/gt_model_route.py" proxy-url 2>/dev/null || true)"
+    if [ -n "$MODEL_PROXY_URL" ]; then echo "  model proxy: using $MODEL_PROXY_URL (read from Claude Code's settings)"; fi
+  fi
   _gt_pa=(plan --env-out "$_gt_penv" --summary-out "$_gt_psum" --review-out "$_gt_prev")
   if [ "$ACCEPT_DEFAULTS" = yes ]; then _gt_pa+=(--accept-defaults); fi
   if [ "$STARTER" = yes ]; then _gt_pa+=(--starter); fi
   if [ -t 0 ] && [ -t 1 ]; then _gt_pa+=(--tty); fi
   if [ -n "$ANSWERS_FILE" ]; then _gt_pa+=(--answers "$ANSWERS_FILE"); fi
+  if [ -n "$SECURITY" ]; then _gt_pa+=(--set "security_mode=$SECURITY"); fi
   if [ -n "$LOCKDOWN" ]; then _gt_pa+=(--set "lockdown=$LOCKDOWN"); fi
   if [ -n "$SANDBOX_MODE" ]; then _gt_pa+=(--set "sandbox_mode=$SANDBOX_MODE"); fi
   if [ -n "$PARANOID" ]; then _gt_pa+=(--set "paranoid=$PARANOID"); fi
+  if [ -n "$GT_UNLOCK" ]; then _gt_pa+=(--set "gt_unlock=$GT_UNLOCK"); fi
   if [ -n "$MODEL_PROFILE" ]; then _gt_pa+=(--set "model_profile=$MODEL_PROFILE"); fi
+  if [ -n "$MODEL_PROVIDER" ]; then _gt_pa+=(--set "model_provider=$MODEL_PROVIDER"); fi
+  if [ -n "$APP_ICON" ]; then _gt_pa+=(--set "app_icon=$APP_ICON"); fi
+  if [ -n "$WORKFLOW_SWEEP" ]; then _gt_pa+=(--set "workflow_sweep=$WORKFLOW_SWEEP"); fi
+  if [ -n "$MODEL_PROXY_URL" ]; then _gt_pa+=(--set "model_proxy_url=$MODEL_PROXY_URL"); fi
   if [ "$PERSONA_SET" = yes ]; then _gt_pa+=(--set "persona=${PERSONA:-none}"); fi
   if [ -n "$EXPIRY_GUARD" ]; then _gt_pa+=(--set "expiry_guard=$EXPIRY_GUARD"); fi
   if [ -n "$TOKEN_PROFILE" ]; then _gt_pa+=(--set "token_profile=$TOKEN_PROFILE"); fi
@@ -1942,6 +2090,7 @@ if [ -f "$GT_QUESTIONS" ] && [ "$LIST_MODULES" != yes ]; then
   if [ -n "$OPEN_GUIDE" ]; then _gt_pa+=(--set "open_guide=$OPEN_GUIDE"); fi
   if [ -n "$OBSIDIAN_PLUGINS" ]; then _gt_pa+=(--set "obsidian_plugins=$OBSIDIAN_PLUGINS"); fi
   if [ -n "$TELEMETRY" ]; then _gt_pa+=(--set "telemetry=$TELEMETRY"); fi
+  if [ -n "$CONSOLE_APPROVAL" ]; then _gt_pa+=(--set "console_approval=$CONSOLE_APPROVAL"); fi
   if [ -n "$STATUSLINE" ]; then _gt_pa+=(--set "statusline=$STATUSLINE"); fi
   if [ -n "$AST_GREP" ]; then _gt_pa+=(--set "ast_grep=$AST_GREP"); fi
   # --with pane / --without pane answer the pane question (item #41)
@@ -1966,6 +2115,12 @@ if [ -f "$GT_QUESTIONS" ] && [ "$LIST_MODULES" != yes ]; then
   if [ "${PLAN_persona_SRC:-}" = choice ]; then
     PERSONA="$PLAN_persona"; PERSONA_SET=yes
   fi
+  # A provider other than Anthropic needs the translator (0.23.0): that answer turns gt-ai-translator on,
+  # unless --with / --without already said. A kept answer or a plain anthropic leaves the module as it is.
+  case "${PLAN_model_provider_SRC:-}:${PLAN_model_provider:-}" in
+    choice:openai|choice:gemini|choice:other|choice:chatgpt|kept:openai|kept:gemini|kept:other|kept:chatgpt)
+      case " ${MODULE_FLAGS[*]:-} " in *" with:ai-translator "*|*" without:ai-translator "*) ;; *) MODULE_FLAGS+=("with:ai-translator") ;; esac ;;
+  esac
   # The pane question decides whether the gt-pane module is installed (item #41). An explicit
   # --with/--without already is the answer; a kept answer changes nothing; a no that nobody
   # chose leaves the module at its default (off), recording nothing.
@@ -2018,12 +2173,80 @@ plugin_cache() { echo "$CACHE_ROOT/${PLUGIN_NAMES[$1]}/${PLUGIN_VERS[$1]}"; }
 # Nothing here writes: an unknown name or --without gt must leave the machine untouched,
 # and --list-modules exits at the end of this block.
 GT_TMP=$(mktemp -d "${TMPDIR:-/tmp}/gt-install.XXXXXX")
+# farm cutover: begin
+farm_cutover_pid=""
+farm_cutover_n=""
+farm_cutover_active=no
+farm_cutover_release() {
+  if [ -n "$farm_cutover_pid" ]; then
+    exec 8>&-
+    wait "$farm_cutover_pid" 2>/dev/null || true
+    farm_cutover_pid=""
+  fi
+}
+farm_cutover_hold() {
+  [ "$(uname -s)" = Darwin ] || return 0
+  if [ -n "${ONLY:-}" ] && [ "${ONLY_MODULE:-}" != farm ]; then return 0; fi
+  local helper pid line i
+  helper=$(ls "$SCRIPT_DIR"/golden-thread-farm/*/scripts/gt_farm_cutover.py 2>/dev/null | sort | tail -1)
+  [ -n "$helper" ] || return 0
+  mkfifo "$GT_TMP/cutover.in" || return 1
+  exec 8<>"$GT_TMP/cutover.in" || return 1
+  ( gt_nohold python3 -I -B "$helper" hold ) <"$GT_TMP/cutover.in" >"$GT_TMP/cutover.out" 8>&- &
+  pid=$!
+  line=""
+  i=0
+  while [ "$i" -lt 100 ]; do
+    if [ -s "$GT_TMP/cutover.out" ]; then
+      line=$(head -n 1 "$GT_TMP/cutover.out" 2>/dev/null)
+      break
+    fi
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.2
+    i=$((i + 1))
+  done
+  case "$line" in
+    none)
+      exec 8>&-
+      wait "$pid" 2>/dev/null || true
+      return 0
+      ;;
+    "held 0"|"held 1")
+      farm_cutover_pid="$pid"
+      farm_cutover_n="${line#held }"
+      farm_cutover_active=yes
+      return 0
+      ;;
+    *)
+      echo "✗ the farm service would not stop, so its locks could not be held for the cutover${line:+: $line}"
+      exec 8>&-
+      wait "$pid" 2>/dev/null || true
+      return 1
+      ;;
+  esac
+}
+farm_cutover_finish() {
+  local helper n
+  if [ "$farm_cutover_active" = yes ] && [ -n "$farm_cutover_n" ]; then
+    helper=$(ls "$SCRIPT_DIR"/golden-thread-farm/*/scripts/gt_farm_cutover.py 2>/dev/null | sort | tail -1)
+    n="$farm_cutover_n"
+    farm_cutover_n=""
+    farm_cutover_active=no
+    farm_cutover_release
+    if ! ( gt_nohold python3 -I -B "$helper" finish --was-off "$n" ); then
+      echo "⚠ the farm cutover could not finish; the farm's sending state may need a look: gt_farm_service.py status"
+    fi
+  fi
+  return 0
+}
+# farm cutover: end
 # The exit handler also rolls a failed install back (0.20.1) -- see snapshot_take below,
 # which arms it just before the first write.
 GT_SNAP="" GT_SNAP_READY=""
 gt_on_exit() {  # $1 = the exit status
   local rc="$1"
   trap - EXIT
+  farm_cutover_release
   if [ "${ONLY_QUIET:-}" = yes ]; then          # --only, quiet: back to the terminal (0.21.4)
     exec 1>&3 2>&4
     ONLY_QUIET=""
@@ -2041,6 +2264,11 @@ gt_on_exit() {  # $1 = the exit status
   if [ "$GT_SNAP_READY" = yes ] && [ "$rc" -ne 0 ] && [ "$rc" -ne 4 ] \
      && ! { [ "$rc" -eq 9 ] && [ "${FORCE_MANIFEST:-no}" = yes ]; }; then
     echo ""
+    if [ -n "${GT_INTEGRITY_HOLD:-}" ] && [ "${GT_ILOCKED:-}" = yes ]; then
+      # C1: the seal and lock already ran, so the locked tree cannot be restored over: the holder unlocks it
+      python3 -B "$HOME/.claude/golden-thread/hooks/gt_integrity.py" hold-request rollback >/dev/null 2>&1 \
+        || echo "⚠ the install holder did not answer the rollback request"
+    fi
     if ( snapshot_restore ); then
       GT_ROLLED_BACK=yes
       echo "ROLLED BACK — the install exited $rc, so the machine is as it was before it started:"
@@ -2052,19 +2280,18 @@ gt_on_exit() {  # $1 = the exit status
       GT_SNAP=""                                # keep it: it is the only copy
     fi
   fi
-  # Installed-code integrity (0.21.0): this run unlocked gt's code (GT_ITOKEN), so it leaves it
-  # locked again whatever happened -- after a rollback the files put back are the old ones, unlocked
-  # by the snapshot; after exit 4 the install was complete but the lock step had not been reached.
-  # The token is spent here either way.
-  if [ -n "${GT_ITOKEN:-}" ]; then
+  # Under the install holder (0.23.0): exit 4 means the install is complete but the lock block was not reached,
+  # so the seal is asked for here, as before; a rollback re-locks the restored tree; the holder is told the end.
+  if [ -n "${GT_INTEGRITY_HOLD:-}" ]; then
     _gt_it="$HOME/.claude/golden-thread/hooks/gt_integrity.py"
-    if [ -f "$_gt_it" ]; then
-      if [ "${GT_ILOCKED:-}" != yes ] || [ "${GT_ROLLED_BACK:-}" = yes ]; then
-        GT_INTEGRITY_TOKEN="$GT_ITOKEN" python3 -B "$_gt_it" lock >/dev/null 2>&1 \
-          || echo "⚠ gt's code could not be locked again: run  python3 \"$_gt_it\" relock"
-      fi
-      python3 -B "$_gt_it" finish >/dev/null 2>&1 || true
+    if [ "$rc" -eq 4 ] && [ "${GT_ILOCKED:-}" != yes ] && [ -f "$_gt_it" ]; then
+      python3 -B "$_gt_it" lock --from-install >/dev/null 2>&1 && GT_ILOCKED=yes \
+        || echo "⚠ gt's code could not be sealed under the holder (exit 4 kept)"
     fi
+    if [ "${GT_ROLLED_BACK:-}" = yes ] && [ -f "$_gt_it" ]; then
+      python3 -B "$_gt_it" lock-only >/dev/null 2>&1 || true
+    fi
+    if [ -f "$_gt_it" ]; then python3 -B "$_gt_it" hold-request done "$rc" >/dev/null 2>&1 || true; fi
   fi
   rm -rf "$GT_TMP"
   [ -n "$GT_SNAP" ] && rm -rf "$GT_SNAP"
@@ -2086,6 +2313,18 @@ if ! modpy scan "$SCRIPT_DIR" "$VERSION" ${SCAN_ARGS[@]+"${SCAN_ARGS[@]}"} > "$G
   exit 1
 fi
 MODULE_NAMES=$(modpy names "$GT_TMP/scan.json")
+
+# A retired module's replacement is turned on for a machine that had the old one, unless this
+# run already says --with / --without for it. Nothing is written here.
+RETIRED_JSON="$GT_TMP/retired-modules.json"
+if [ -z "$ONLY" ]; then
+  _gt_had=$(modpy retired "$SRC" "$HOME" "$INSTALLED" "$RETIRED_JSON")
+  while IFS="$(printf '\t')" read -r _gt_old _gt_new; do
+    [ -n "$_gt_new" ] || continue
+    case ", $MODULE_NAMES," in *", $_gt_new,"*) ;; *) continue ;; esac
+    case " ${MODULE_FLAGS[*]:-} " in *" with:$_gt_new "*|*" without:$_gt_new "*) ;; *) MODULE_FLAGS+=("with:$_gt_new") ;; esac
+  done <<< "$_gt_had"
+fi
 
 for f in ${MODULE_FLAGS[@]+"${MODULE_FLAGS[@]}"}; do
   n="${f#*:}"
@@ -2292,29 +2531,89 @@ downgrade_preflight() {
 # IS_DOWNGRADE (set above from GT_PREVIOUS_RELEASE) is for checks that need the direction.
 downgrade_preflight
 
-# ── Installed-code integrity (0.21.0, the `paranoid` settings group) ────────────────────────────
-# When gt's installed code is OS-locked and/or sealed (paranoid.os_lock, paranoid.signed_manifest),
-# this install cannot write it: it must unlock first, and unlocking is the ONE presence-gated step
-# (gate gt-code-write: Touch ID / Windows Hello / authenticator app with gt unlock, else a typed
-# confirmation on a real terminal, whose caveat is printed). It runs HERE -- after every cheap
-# refusal, before the snapshot and the first write -- so a refusal leaves the machine untouched.
-# The presence check yields a token this shell variable holds (never exported, never on disk);
-# `lock` at the end takes it, so one upgrade is one check (two when the manifest is signed).
-# With the group off (the default) `locked` fails at once and none of this runs.
-GT_ITOKEN="" GT_ILOCKED="" GT_ROLLED_BACK=""
+# ── Installed-code integrity: the install holder (0.23.0, design 27 section 3a) ─────────────────
+# When gt's installed code is sealed or locked (paranoid), an install runs UNDER A HOLDER: a live gt process
+# that verified this tree's signed release index, asked a person once, unlocked the code, holds the txn for the
+# install's whole life and authorises exactly one seal at the lock block below (a pipe; a request file on
+# Windows). No token, no file, authorises anything. Here, before the snapshot and the first write:
+#   * 0.23 or newer installed and sealed: this script refuses to start itself and names the one route, the
+#     INSTALLED holder (`gt_integrity.py upgrade <tree>`), which verifies this tree before running any of it;
+#   * 0.22.x tools installed and sealed, or a first install that will turn paranoid on: the TREE's own holder
+#     holds (exec), the case in design 27 section 3e whose only anchor is the release-key fingerprint.
+GT_ILOCKED="" GT_ROLLED_BACK=""
 GT_INTEGRITY_TOOL="$HOME/.claude/golden-thread/hooks/gt_integrity.py"
-if [ -f "$GT_INTEGRITY_TOOL" ] && python3 -B "$GT_INTEGRITY_TOOL" locked >/dev/null 2>&1; then
-  echo "gt's installed code is locked or sealed (paranoid): unlocking it for this install needs you."
-  if ! GT_ITOKEN=$(python3 -B "$GT_INTEGRITY_TOOL" unlock --for-upgrade --emit-token) \
-     || [ -z "$GT_ITOKEN" ]; then
-    GT_ITOKEN=""
-    echo "✗ gt's installed code stays locked, so nothing was installed (exit 10)."
-    echo "  Unlock it from a terminal:  python3 \"$GT_INTEGRITY_TOOL\" unlock --for-upgrade"
-    echo "  then run this installer again."
-    exit 10
+# Review H1: GT_INTEGRITY_HOLD is a marker, never an authority. Whether a LIVE holder runs this install is asked of
+# the installed tool (0.23+: the nonce in this environment matches txn.json's, the txn lock is held, the holder's
+# pid is alive and an ancestor), else of this tree's own tool (a first install, or 0.22.x tools installed). A
+# variable that names no live holder is dropped here, so nothing below treats this run as held.
+if [ -n "${GT_INTEGRITY_HOLD:-}" ]; then
+  _gt_live_tool="$SRC/scripts/gt_integrity.py"
+  if [ -f "$GT_INTEGRITY_TOOL" ] && python3 -B "$GT_INTEGRITY_TOOL" holder-version >/dev/null 2>&1; then
+    _gt_live_tool="$GT_INTEGRITY_TOOL"
+  fi
+  if ! python3 -B "$_gt_live_tool" holder-live >/dev/null 2>&1; then
+    echo "GT_INTEGRITY_HOLD is set, but no live install holder runs this install: it is ignored."
+    unset GT_INTEGRITY_HOLD GT_INTEGRITY_HOLD_NONCE GT_INTEGRITY_VERDICT
+    GT_HOLD_FDS=""
   fi
 fi
-
+if [ -z "${GT_INTEGRITY_HOLD:-}" ]; then
+  _gt_hold_why=""
+  if [ -f "$GT_INTEGRITY_TOOL" ] && python3 -B "$GT_INTEGRITY_TOOL" locked >/dev/null 2>&1; then
+    if _gt_inst_proto=$(python3 -B "$GT_INTEGRITY_TOOL" holder-version 2>/dev/null); then
+      _gt_tree_proto=$(python3 -B "$SRC/scripts/gt_integrity.py" holder-version 2>/dev/null || echo 0)
+      case "$_gt_inst_proto" in ''|*[!0-9]*) _gt_inst_proto=0 ;; esac
+      case "$_gt_tree_proto" in ''|*[!0-9]*) _gt_tree_proto=0 ;; esac
+      if [ "$_gt_inst_proto" -lt "$_gt_tree_proto" ]; then
+        # review U1: an OLDER installed holder (protocol $_gt_inst_proto) cannot hold this tree (protocol
+        # $_gt_tree_proto): `upgrade` would only come back here. The route is the older-installer release.
+        echo "gt's installed code is sealed (paranoid) by an older 0.23 build whose holder (protocol $_gt_inst_proto)"
+        echo "cannot hold this tree (protocol $_gt_tree_proto). Nothing was written (exit 10). The route:"
+        echo "  1. python3 ~/.claude/golden-thread/hooks/gt_integrity.py unlock --for-upgrade"
+        echo "     (asks your presence: \"RELEASE ALL PROTECTION for an older installer\")"
+        echo "  2. bash \"$SCRIPT_DIR/install.sh\" ${ORIG_ARGS[*]+${ORIG_ARGS[*]}}"
+        echo "     (this tree then seals with its own first seal)"
+        exit 10
+      fi
+      echo "gt's installed code is sealed (paranoid), so an install runs under the INSTALLED holder, which"
+      echo "verifies this tree (install.sh included) before running any of it. Nothing was written (exit 10):"
+      echo "  python3 ~/.claude/golden-thread/hooks/gt_integrity.py upgrade \"$SCRIPT_DIR\" ${ORIG_ARGS[*]+${ORIG_ARGS[*]}}"
+      exit 10
+    fi
+    _gt_hold_why="the installed 0.22 tools sealed this machine"
+  elif [ -f "$SRC/scripts/gt_paranoid.py" ] && python3 -B - "$HOME" "${PARANOID:-}" "${LOCKDOWN:-}" "$SRC/scripts" <<'PYEOF' 2>/dev/null
+import json, os, sys
+home, flag, level, scripts = sys.argv[1:5]
+sys.path.insert(0, scripts)
+import gt_paranoid as gp
+if flag == "off":
+    sys.exit(1)
+if flag == "on" or level == "paranoid":
+    sys.exit(0)
+try:
+    cfg = json.load(open(os.path.join(home, ".claude", "vault-config.json")))
+except Exception:
+    cfg = {}
+sys.exit(0 if (gp.effective("paranoid.os_lock", cfg) or gp.effective("paranoid.signed_manifest", cfg)) else 1)
+PYEOF
+  then
+    _gt_hold_why="this install turns paranoid on (the first seal)"
+  fi
+  if [ -n "$_gt_hold_why" ]; then
+    echo "Installing under this tree's own integrity holder ($_gt_hold_why)."
+    # `exec` runs a program, never the python3() function set up for Windows above, and the plain name there can be
+    # the Microsoft Store stub (exit 49): name the resolved interpreter. Elsewhere GT_PYTHON is unset: python3.
+    _gt_hold_script="$SRC/scripts/gt_integrity.py"
+    if [ -n "${GT_PYTHON:-}" ] && command -v cygpath >/dev/null 2>&1; then   # as the function does for an apostrophe
+      case "$_gt_hold_script" in /*\'*) _gt_hold_script=$(cygpath -m "$_gt_hold_script") ;; esac
+      case "$SCRIPT_DIR" in /*\'*) SCRIPT_DIR=$(cygpath -m "$SCRIPT_DIR") ;; esac    # exec follows: nothing else reads it
+    fi
+    exec "${GT_PYTHON:-python3}" -B "$_gt_hold_script" hold "$SCRIPT_DIR" -- ${ORIG_ARGS[@]+"${ORIG_ARGS[@]}"}
+  fi
+elif [ "${FORCE_MANIFEST:-no}" = yes ]; then
+  echo "✗ --force-manifest-mismatch is a fixture-only route and is refused while integrity is active (exit 12)."
+  exit 12
+fi
 # ── Rollback: a failed install leaves the machine as it was (0.20.1) ─────────────
 #
 # Until 0.19.2 a failure after the first write left a half-installed machine ("nothing is
@@ -2364,27 +2663,70 @@ snapshot_take() {
   fi
   GT_SNAP_READY=yes
 }
+rm_tree_retry() {
+  local path=$1 retries=${GT_RM_RETRIES:-5} delay=${GT_RM_SLEEP:-1} try=1
+  [ ! -e "$path" ] && [ ! -L "$path" ] && return 0
+  while [ "$try" -le "$retries" ]; do
+    rm -rf -- "$path" >/dev/null 2>&1 || :
+    [ ! -e "$path" ] && [ ! -L "$path" ] && return 0
+    printf 'rm_tree_retry: %s still present, try %s of %s\n' "$path" "$try" "$retries" >&2
+    if [ "$try" -lt "$retries" ] && [ "$delay" != 0 ]; then
+      sleep "$delay"
+    fi
+    try=$((try + 1))
+  done
+  return 1
+}
 snapshot_restore() {
   local rel e
   for rel in "${GT_SNAP_PATHS[@]}"; do
-    rm -rf "${HOME:?}/$rel" || return 1
+    rm_tree_retry "${HOME:?}/$rel" || return 1
     if [ -e "$GT_SNAP/home/$rel" ] || [ -L "$GT_SNAP/home/$rel" ]; then
       mkdir -p "$HOME/$(dirname "$rel")"
       cp -Rp "$GT_SNAP/home/$rel" "$HOME/$rel" || return 1
     fi
   done
+  # rollbacklive (0.23): live jobs may be writing into golden-thread, so its content is never
+  # deleted in place. It is moved aside (a rename on the same filesystem), the snapshot copy is
+  # put in place, and the moved-aside copy is then removed best effort -- kept and named if not.
+  local aside="" real=""
   if [ -d "$_gt_gtdir" ]; then
+    real=$(cd -P "$_gt_gtdir" 2>/dev/null && pwd -P) || real=""
+    [ -n "$real" ] || real="$_gt_gtdir"
+    aside=$(mktemp -d "$(dirname "$real")/golden-thread.rolled-aside.XXXXXX") || return 1
     for e in "$_gt_gtdir"/* "$_gt_gtdir"/.[!.]*; do
       [ -e "$e" ] || [ -L "$e" ] || continue
-      [ "$(basename "$e")" = backups ] && continue
-      rm -rf "$e" || return 1
+      # never restored over: backups/, the trip latch and the command journal (design 27: a rollback must not
+      # clear a trip or cut the journal); release-key.json comes back only if it was there before this run
+      case "$(basename "$e")" in backups|integrity-tripped.json|audit) continue ;; esac
+      if ! mv -- "$e" "$aside/"; then
+        echo "⚠ could not move $e aside; what was already moved is kept at: $aside"
+        return 1
+      fi
     done
   fi
   if [ -f "$GT_SNAP/gt.existed" ]; then
-    mkdir -p "$_gt_gtdir" || return 1
-    cp -Rp "$GT_SNAP/gt/." "$_gt_gtdir/" || return 1
+    if ! mkdir -p "$_gt_gtdir"; then
+      [ -n "$aside" ] && echo "⚠ the content the failed install left is kept at: $aside"
+      return 1
+    fi
+    for e in "$GT_SNAP/gt"/* "$GT_SNAP/gt"/.[!.]*; do
+      [ -e "$e" ] || [ -L "$e" ] || continue
+      case "$(basename "$e")" in integrity-tripped.json|audit) continue ;; esac
+      if ! cp -Rp "$e" "$_gt_gtdir/"; then
+        [ -n "$aside" ] && echo "⚠ the content the failed install left is kept at: $aside"
+        return 1
+      fi
+    done
   elif [ -d "$_gt_gtdir" ] && [ -z "$(ls -A "$_gt_gtdir/backups" 2>/dev/null)" ]; then
-    rm -rf "$_gt_gtdir"                       # it did not exist, and holds no backup
+    e="$_gt_gtdir"                            # it did not exist, and holds no backup
+    rm_tree_retry "$e" || return 1
+  fi
+  if [ -n "$aside" ]; then
+    if ! rm_tree_retry "$aside" 2>/dev/null; then
+      echo "⚠ the moved-aside copy of golden-thread could not be removed (something may still be writing"
+      echo "  into it); the restore is complete, and the copy is kept at: $aside"
+    fi
   fi
   for rel in "${GT_SNAP_DIRS[@]}"; do
     grep -qxF "$rel" "$GT_SNAP/dirs.existed" 2>/dev/null || rmdir "$HOME/$rel" 2>/dev/null || true
@@ -2397,6 +2739,7 @@ elif ! snapshot_take; then
   GT_SNAP_READY=""
   exit 1
 fi
+farm_cutover_hold || { echo "✗ Could not hold the farm service quiet for the cutover; nothing was copied."; exit 1; }
 
 # 0. Remove superseded versions of EVERY plugin so old caches don't linger unreferenced.
 # The cache holds only what installed_plugins.json points at; rollback reads the SOURCE
@@ -2605,6 +2948,15 @@ modpy remove "$MODJSON" "$HOME" "$SRC" "$CACHE_ROOT" \
   "$( [ "$MARKET_MODE" = external ] && echo "$GT_TMP/no-local-marketplace" || echo "$MARKETPLACE" )" \
   "$INSTALLED" "$SETTINGS" \
   "$HOME/.claude/golden-thread/hooks"
+# A retired module leaves nothing behind either, and its recorded choice goes. Its stored keys
+# are not touched.
+if [ -z "$ONLY" ]; then
+  modpy remove "$RETIRED_JSON" "$HOME" "$SRC" "$CACHE_ROOT" \
+    "$( [ "$MARKET_MODE" = external ] && echo "$GT_TMP/no-local-marketplace" || echo "$MARKETPLACE" )" \
+    "$INSTALLED" "$SETTINGS" \
+    "$HOME/.claude/golden-thread/hooks"
+  modpy forget "$RETIRED_JSON" "$HOME"
+fi
 
 # File modes are SET, never inherited (0.15.0, R1). `cp` gives a new file the source's mode
 # and leaves an existing file's mode alone, so a fresh install copied an untracked 0700
@@ -2738,6 +3090,18 @@ if [ -d "$SRC/hooks" ]; then
   # Each copied file is recorded so its mode can be SET below -- only these: a file of the
   # user's own in the hooks dir is not ours to chmod.
   GT_HOOK_FILES=()
+  # Optional parts of the unlock authority (gt_unlock_phone.py and its verifier): a release may leave them out. One it
+  # does not ship is removed here, so a copy from an older install never stays in use; one it ships is copied below.
+  # --- work-mac phone parts: begin ---
+  # --work-mac (owner 2026-12-15): this Mac gets no phone unlock part. The marker is written before the list below is read, so gt_components.hookdir_scripts leaves the two files out; gt_anchor.py work-mac --mark rewrites it in full at the end of the install.
+  if [ "$WORK_MAC" = yes ]; then
+    mkdir -p "$HOME/.claude/golden-thread"
+    [ -f "$HOME/.claude/golden-thread/work-mac.json" ] || printf '{"work_mac": true}\n' > "$HOME/.claude/golden-thread/work-mac.json"
+  fi
+  for opt in gt_unlock_phone.py gt_approval.py; do
+    if [ ! -f "$SRC/scripts/$opt" ] || grep -q '"work_mac": true' "$HOME/.claude/golden-thread/work-mac.json" 2>/dev/null; then rm -f "$GT_HOOKS/$opt"; fi
+  done
+  # --- work-mac phone parts: end ---
   for f in "$SRC/hooks"/*; do
     [ -f "$f" ] || continue
     cp "$f" "$GT_HOOKS/" && GT_HOOK_FILES+=("$GT_HOOKS/$(basename "$f")")
@@ -2811,6 +3175,40 @@ if [ -d "$SRC/hooks" ]; then
       echo "  gt unlock can still use TOTP. It is off by default either way."
     fi
   fi
+  # gt-console-host:begin -- the native gt console window (0.23.0, D9; macOS). Built HERE from the source the
+  # release ships (gt-console-host.swift, or the JXA script without developer tools) into ~/.claude/golden-thread/
+  # bin/gt.app, from the INSTALLED plugin-cache copy (a sealed root that also holds the icon PNGs). It runs before the
+  # lock block, inside the install holder, so under paranoid.seal_all the bundle and its record are sealed with the
+  # rest. Builds only when the host is missing or stale; rebuilds an existing Mac launcher in place (LSUIElement).
+  # One line; it never changes the install's exit status: without it the console uses the Chrome window.
+  if [ "$(uname -s)" = Darwin ] && [ -f "$CACHE/scripts/gt_ui_host.py" ]; then
+    python3 -B "$CACHE/scripts/gt_ui_host.py" build --by install ${PLAN_app_icon:+--app-icon "$PLAN_app_icon"} 2>/dev/null \
+      || echo "gt window: not built (the build step failed); the console uses the Chrome window"
+  fi
+  # Windows (0.23.0): the same answer puts the gt app in the Start menu and, on yes, a shortcut on the Desktop. One line;
+  # it never changes the install's exit status.
+  # gt-launcher-begin
+  case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
+    case "${PLAN_app_icon:-}" in
+      yes|applications)
+        _gt_desk=""; [ "$PLAN_app_icon" = yes ] && _gt_desk="--desktop"
+        if [ -f "$CACHE/scripts/gt_ui_window.py" ]; then
+          python3 -B "$CACHE/scripts/gt_ui_window.py" launcher create $_gt_desk 2>/dev/null \
+            | sed 's/^/Console launcher: /' || echo "Console launcher: not created (the step failed)"
+        fi ;;
+    esac ;;
+  Linux)
+    case "${PLAN_app_icon:-}" in
+      yes|applications)
+        if [ -n "${WSL_DISTRO_NAME:-}" ] && [ -f "$CACHE/scripts/gt_ui_window.py" ]; then
+          _gt_desk=""; [ "$PLAN_app_icon" = yes ] && _gt_desk="--desktop"
+          python3 -B "$CACHE/scripts/gt_ui_window.py" launcher create $_gt_desk \
+            | sed 's/^/Console launcher: /' || echo "Console launcher: not created (the step failed)"
+        fi ;;
+    esac ;;
+  esac
+  # gt-launcher-end
+  # gt-console-host:end
   # Windows: the interpreter the preflight resolved, for the hook wrappers (hooks/gt_python.sh
   # reads it). Their `python3` is otherwise the Store stub and every hook fails open, silently.
   if [ -n "${GT_PYTHON:-}" ]; then
@@ -3316,7 +3714,7 @@ if [ -f "$LD" ]; then
   # switch with the other settings below (PLAN_paranoid), where a refusal is said out loud
   if [ "$_ld" = paranoid ]; then _ld=strict; fi
   if [ -n "$_ld" ]; then
-    python3 -B "$LD" apply "$_ld" || { echo "✗ lockdown: could not apply $_ld (settings.json left as it was)"; exit 1; }
+    GT_LOCKDOWN_IN_INSTALL=1 python3 -B "$LD" apply "$_ld" || { echo "✗ lockdown: could not apply $_ld (settings.json left as it was)"; exit 1; }
   else
     # a kept level is re-merged all the same: a module rule names its script by the installed
     # path ({scripts}), which holds the release, so last release's rules would name a folder
@@ -3326,6 +3724,15 @@ if [ -f "$LD" ]; then
   fi
   echo "Lockdown: $(python3 -B "$LD" current 2>/dev/null | tr '-' ' ')  (choose with --lockdown <level>, or gt_settings.py set lockdown <level>)"
   if [ -n "${PLAN_lockdown_SRC:-}" ]; then echo "  lockdown: ${PLAN_lockdown} ($(plan_words "$PLAN_lockdown_SRC"))"; fi
+fi
+
+# 5c-keys (0.23.0, D4). The translator's key store and config folders (~/.config/gt-aiproxy, ~/.config/gt-ai-translator)
+# are denied to Claude's Read, Edit and Write tools at every lockdown level, and so are Edit and Write of
+# ~/.claude/golden-thread/interpreter.json; on macOS the keys folder is kept out of Time Machine. Idempotent.
+KS="$SRC/scripts/gt_keystore.py"
+if [ -f "$KS" ]; then
+  python3 -B "$KS" protect \
+    || offer_run "! key folders: protect refused (reason above; fix it, then run: python3 $KS protect)" python3 -B "$KS" protect
 fi
 
 # 5c-persona (0.21.0). Who is using gt: the persona shapes a new project's extra files, never
@@ -3351,8 +3758,8 @@ fi
 # 5c. The status line (0.21.0). gt-usage's allowance meter shows in Claude Code's status line
 # only with a `statusLine` entry in settings.json -- the user's own display, so no installer
 # wrote it, and people never found the one line in the skill that says how. Offered here, at a
-# terminal only, defaulting to no; never when a status line already exists (it is theirs), and
-# never in an unattended run (one line says how instead).
+# terminal or from the install plan, defaulting to yes; never when a status line already exists
+# (it is theirs). With no plan answer and no terminal, one line says how instead.
 offer_statusline() {
   local u="$HOME/.claude/golden-thread/hooks/gt_usage.py" on
   [ -f "$u" ] || return 0
@@ -3367,7 +3774,7 @@ except Exception: d = {}
 sys.exit(0 if isinstance(d, dict) and d.get("statusLine") else 1)' 2>/dev/null; then
     return 0
   fi
-  if [ -n "${PLAN_statusline_SRC:-}" ] && [ "${PLAN_statusline_SRC}" = choice ]; then
+  if [ -n "${PLAN_statusline_SRC:-}" ]; then
     case "$PLAN_statusline" in
       yes) python3 "$u" --setup-statusline || echo "  ⚠ the status line could not be added"
            echo "  statusline: yes ($(plan_words "$PLAN_statusline_SRC"))" ;;
@@ -3377,10 +3784,10 @@ sys.exit(0 if isinstance(d, dict) and d.get("statusLine") else 1)' 2>/dev/null; 
     esac
   elif [ -z "${PLAN_statusline_SRC:-}" ] && [ -t 0 ] && [ -t 1 ]; then
     question_break
-    printf 'Show the plan-allowance meter in Claude Code'"'"'s status line? [y/N]: '
+    printf 'Show the plan-allowance meter in Claude Code'"'"'s status line? [Y/n]: '
     local ans=""; read -r ans </dev/tty || ans=""
     case "$ans" in
-      y|Y|yes|YES) python3 "$u" --setup-statusline || echo "  ⚠ the status line could not be added" ;;
+      ""|y|Y|yes|YES) python3 "$u" --setup-statusline || echo "  ⚠ the status line could not be added" ;;
       *) echo "  Status line not set. Later: python3 \"$u\" --setup-statusline"
          echo "  Without it gt cannot read the context size, so the context nudge stays silent." ;;
     esac
@@ -3743,6 +4150,35 @@ fi
 # step 1, so the hooks-dir script a restored line runs is already in place.
 modpy restore-cron "$MODJSON" "$HOME"
 
+# 6c (0.23.0, D4). A gt-ai-translator daemon unit, when one is installed, moves onto this release. Never a path from
+# here: the hooks folder's gt_translator_check.py, run by gt's recorded interpreter with -I -S (no site, so no venv .pth
+# runs), verifies node and proxy.js against the module's MANIFEST; that proxy.js then runs `daemon install --refresh`,
+# which re-checks the interpreter, rewrites the unit (the interpreter's stable path, node's folder on PATH) and restarts
+# it, and puts the old unit back when the new daemon does not prove itself. Any platform's unit file counts: the launchd
+# plist, the systemd --user service, or the Windows task file (install.cmd runs this script under Git Bash, so this step
+# runs on Windows too; the task itself is re-registered from that file). No unit: nothing happens.
+if [ -f "$GT_HOOKS/gt_translator_check.py" ] \
+   && { [ -f "$HOME/Library/LaunchAgents/com.golden-thread.ai-translator.plist" ] \
+        || [ -f "$HOME/.config/systemd/user/gt-ai-translator.service" ] \
+        || [ -f "$HOME/.config/gt-ai-translator/gt-ai-translator.task.xml" ]; }; then
+  _tr_py=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["python"])' \
+    "$GT_HOOKS/../interpreter.json" 2>/dev/null) || _tr_py=""
+  _tr=""
+  if [ -n "$_tr_py" ] && [ -x "$_tr_py" ]; then
+    # run directly (not through this script's python3 wrapper), so a Windows interpreter's CR LF is stripped here
+    _tr=$("$_tr_py" -I -S "$GT_HOOKS/gt_translator_check.py" verify 2>/dev/null | tr -d '\r') || _tr=""
+  fi
+  if [ -n "$_tr" ]; then
+    _tr_node=$(printf '%s\n' "$_tr" | sed -n 1p)
+    _tr_js=$(printf '%s\n' "$_tr" | sed -n 2p)
+    "$_tr_node" "$_tr_js" daemon install --refresh \
+      || echo "! translator daemon: not refreshed (reason above); the old unit stays"
+  else
+    echo "! translator daemon: the module or gt's interpreter failed its check, so its unit was not refreshed"
+    echo "    see why: python3 -I -S $GT_HOOKS/gt_translator_check.py verify"
+  fi
+fi
+
 # 7. Wire the VAULT's git repo for per-edit attribution, if it is one.
 #
 # .git/hooks is not tracked and does not survive a clone, so the hooks ship in a
@@ -3857,6 +4293,16 @@ for r in rows:
     elif act == "updated" and name == "CLAUDE.md":
         print("Inserted into CLAUDE.md → the \"First: is enforcement active?\" section")
         print("  (to keep it out, add claude-md-enforcement-section to .gt-removed next to core-rules/)")
+    elif name == "AGENTS.md" and act == "created":
+        print("Added AGENTS.md → a copy of CLAUDE.md for other agents "
+              "(to keep it out, add agents-md-copy to %s)"
+              % os.path.join(os.path.dirname(path), ".gt-removed"))
+    elif name == "AGENTS.md" and act == "updated":
+        print("Updated AGENTS.md → refreshed from CLAUDE.md "
+              "(to keep it out, add agents-md-copy to %s)"
+              % os.path.join(os.path.dirname(path), ".gt-removed"))
+    elif name == "AGENTS.md" and act == "skipped" and note.startswith("differs"):
+        print("Left alone → AGENTS.md: %s" % note)
     elif act == "kept-removed":
         print(("⚠ " if "WARNING" in note else "") + "Left removed → %s: %s" % (name, note))
 ' 2>/dev/null || true
@@ -4001,7 +4447,8 @@ wire_enforcement_hooks() {  # $1 = vault path
     fi
   else
     echo "⚠ Could not wire the enforcement hooks. Run this, then restart:"
-    echo "  $U_PY \"$(upath "$SRC/scripts/vault_init.py")\" install-core-rules --vault \"$(upath "$vault")\""
+    offer_run "  $U_PY \"$(upath "$SRC/scripts/vault_init.py")\" install-core-rules --vault \"$(upath "$vault")\"" \
+      python3 "$SRC/scripts/vault_init.py" install-core-rules --vault "$vault"
   fi
 }
 
@@ -4017,6 +4464,26 @@ if [ -n "$VAULT_PATH" ] && [ -d "$VAULT_PATH" ] && [ -z "$ONLY" ]; then
   _farm_send=$(ls "$SCRIPT_DIR"/golden-thread-farm/*/scripts/gt_farm_send.py 2>/dev/null | sort | tail -1) || _farm_send=""
   if [ -n "$_farm_send" ] && python3 -c "import json,os,sys;p=os.path.expanduser('~/.claude/golden-thread/install-choices.json');sys.exit(0 if json.load(open(p)).get('choices',{}).get('farm')=='on' else 1)" 2>/dev/null; then
     GT_CORE_SCRIPTS="$SRC/scripts" python3 "$_farm_send" setup --apply-template 2>&1 | sed 's/^/  /' || true
+  fi
+fi
+
+# Workflow sweep (0.23.0): when the person said yes, read the notes in the vault and DRAFT up to 10 workflows into the
+# "proposed" list. Nothing is switched on, nothing runs, no approval, schedule, send or shell step is created. One line
+# per outcome; it never changes the install's exit status. The Workflows page offers each draft and "look for more".
+if [ "${PLAN_workflow_sweep:-}" = yes ] && [ -n "$VAULT_PATH" ] && [ -d "$VAULT_PATH" ] && [ -z "$ONLY" ]; then
+  _gt_wd=$(ls "$SCRIPT_DIR"/golden-thread-workflow/*/scripts/gt_workflow_discover.py 2>/dev/null | sort | tail -1) || _gt_wd=""
+  if [ -n "$_gt_wd" ]; then
+    python3 -B "$_gt_wd" sweep --vault "$VAULT_PATH" --max 10 2>&1 | sed 's/^/  Workflow sweep: /' \
+      || echo "  Workflow sweep: did not run (the step failed)"
+  else
+    echo "  Workflow sweep: skipped (the workflow module is not in this install)"
+  fi
+elif [ -n "$VAULT_PATH" ] && [ -z "$ONLY" ]; then
+  # not asked: with the workflow module installed, name the command that searches the notes
+  _gt_wd=$(ls "$HOME"/.claude/plugins/cache/golden-thread-plugin/gt-workflow/*/scripts/gt_workflow_discover.py 2>/dev/null | sort | tail -1) || _gt_wd=""
+  if [ -n "$_gt_wd" ]; then
+    echo "  To draft workflows from the routines in your notes (drafts only, nothing runs), any time:"
+    echo "    python3 \"$_gt_wd\" sweep --vault \"$VAULT_PATH\" --max 10"
   fi
 fi
 
@@ -4301,13 +4768,20 @@ apply_plan_setting() {  # $1 = key
   local key="$1" val src cur
   eval "val=\${PLAN_${key}:-}; src=\${PLAN_${key}_SRC:-}"
   [ -n "$src" ] || return 0
-  [ "$src" != kept ] || return 0
+  # security_mode "kept" from an older machine was never recorded: unrecorded, it reads as match-claude
+  [ "$src" != kept ] || [ "$key" = security_mode ] || return 0
   cur=$(python3 -B "$SRC/scripts/gt_settings.py" get "$key" 2>/dev/null || true)
+  # model_proxy_url is stored empty for "none": the default answer needs no write (it is a locked setting)
+  if [ "$key" = model_proxy_url ] && [ "$val" = none ] && [ -z "$cur" ]; then
+    echo "  $key: none ($(plan_words "$src"))"
+    return 0
+  fi
   # token_profile is compared with the STORED choice, not `get`: `get` answers the registry default
   # (standard) when nothing is stored, so a fresh machine looked as if the default were in force
   # and the seven settings it writes were never written (fix B1, 0.21.4). The other keys hold one
   # value each, so their effective value is the one that counts.
-  if [ "$key" = token_profile ]; then
+  # security_mode too: a default left unrecorded reads as an older GT-security machine at the next upgrade
+  if [ "$key" = token_profile ] || [ "$key" = security_mode ]; then
     cur=$(python3 -B -c 'import json,os,sys
 try:
     d = json.load(open(os.path.expanduser("~/.claude/vault-config.json"), encoding="utf-8"))
@@ -4337,14 +4811,17 @@ print(v if isinstance(v, str) else "")' "$key" 2>/dev/null || true)
 "
   fi
 }
+apply_plan_setting security_mode
 apply_plan_setting sandbox_mode
 apply_plan_setting paranoid
 # --starter records itself (phase 116), so `gt_settings.py show` and the doctor can say which install this is
 if [ "$STARTER" = yes ] && [ -z "$ONLY" ] && [ -f "$HOME/.claude/vault-config.json" ]; then
   python3 -B "$SRC/scripts/gt_settings.py" set profile starter >/dev/null 2>&1 \
-    || echo "  ⚠ profile: starter NOT RECORDED; run: gt_settings.py set profile starter"
+    || offer_run "  ⚠ profile: starter NOT RECORDED; run: gt_settings.py set profile starter" \
+         python3 -B "$SRC/scripts/gt_settings.py" set profile starter
   python3 -B "$SRC/scripts/gt_settings.py" set rules_set lite >/dev/null 2>&1 \
-    || echo "  ⚠ rules_set: lite NOT APPLIED; run: gt_settings.py set rules_set lite"
+    || offer_run "  ⚠ rules_set: lite NOT APPLIED; run: gt_settings.py set rules_set lite" \
+         python3 -B "$SRC/scripts/gt_settings.py" set rules_set lite
 fi
 # the token profile first (it sets seven settings), then the two it shares an answer with: an answer
 # the person gave for the expiry guard or the reply length is applied after it and so wins
@@ -4362,16 +4839,35 @@ esac
 export GT_TOKEN_PROFILE_KEEP
 apply_plan_setting token_profile
 unset GT_TOKEN_PROFILE_KEEP
+apply_plan_setting model_provider
+apply_plan_setting model_proxy_url
 apply_plan_setting expiry_guard
 apply_plan_setting reply_length
 apply_plan_setting parallel_max
 apply_plan_setting persona_aligned
 apply_plan_setting telemetry
+apply_plan_setting console_approval
 if [ -f "$HOME/.claude/vault-config.json" ]; then
   # Said in words (0.20.1): the raw line named the internal key (parallel_profile, cpu_max).
   python3 "$SRC/scripts/gt_settings.py" detect-machine --write 2>/dev/null \
     | sed -E 's/^parallel_profile (updated|unchanged): ([0-9]+) core\(s\), ([0-9.]+) GB -> cpu_max ([0-9]+), io_max ([0-9]+)$/This machine: \2 cores, \3 GB — gt runs up to \4 jobs at once (\5 for disk-bound work)/' \
     | sed 's/^/  /' || true
+  # parallel_max is not asked (owner 2026-11-27): with no number of the person's own it is 0.7 of the processors,
+  # and the install says what it set. A number already there, or --parallel-max, is left as it is.
+  if [ -z "$ONLY" ] && [ -z "${PLAN_parallel_max:-}" ]; then
+    _gt_cur=$(python3 -B "$SRC/scripts/gt_settings.py" get parallel_max 2>/dev/null || true)
+    if [ "$_gt_cur" = auto ]; then
+      _gt_np=$(python3 -c 'import os; print(os.cpu_count() or 1)')
+      _gt_pm=$(( _gt_np * 7 / 10 )); [ "$_gt_pm" -ge 1 ] || _gt_pm=1
+      if python3 -B "$SRC/scripts/gt_settings.py" set parallel_max "$_gt_pm" >/dev/null 2>&1; then
+        echo "  gt runs at most $_gt_pm jobs at once (0.7 of $_gt_np processors). Change it: gt_settings.py set parallel_max <n>"
+      else
+        echo "  ⚠ parallel_max: $_gt_pm NOT APPLIED; set it yourself: gt_settings.py set parallel_max $_gt_pm"
+      fi
+    elif [ -n "$_gt_cur" ]; then
+      echo "  parallel_max: $_gt_cur (kept). Change it: gt_settings.py set parallel_max <n>"
+    fi
+  fi
 fi
 
 # Vault upgrades (0.14.0, Requirement R1: an install from any older release equals a fresh
@@ -4502,7 +4998,7 @@ apply_vault_upgrades() {
   # The attention section is printed once, from the follow-up status below.
   local run_log
   run_log=$(mktemp)
-  python3 -u "$up" --vault "$vault" run ${allow[@]+"${allow[@]}"} > "$run_log" 2>&1 &
+  gt_nohold python3 -u "$up" --vault "$vault" run ${allow[@]+"${allow[@]}"} > "$run_log" 2>&1 &
   local up_pid=$!
   local shown=0 total
   while kill -0 "$up_pid" 2>/dev/null; do
@@ -4751,6 +5247,18 @@ post_install_gate() {
   echo "    $U_PY \"$(upath "$doc")\" post-install --vault \"$(upath "$vault")\""
   return 0
 }
+# The work Mac's pin (0.23.0, D2, design 27 section 7): a root-owned administrator file pins the unlock scope
+# gt:mc:remote to deny, so a user-writable setting can never turn network bridge remotes or the phone relay on
+# there. The installer never writes as root: with --work-mac it records the choice and prints the exact command
+# (no secret in it) for the owner or IT to run once; on any other Mac it prints a one-line pointer.
+if [ "$(uname -s)" = Darwin ] && [ -f "$HOME/.claude/golden-thread/hooks/gt_anchor.py" ]; then
+  if [ "$WORK_MAC" = yes ]; then
+    python3 -B "$HOME/.claude/golden-thread/hooks/gt_anchor.py" work-mac --mark || true
+    python3 -B "$SRC/scripts/gt_settings.py" set phone_setup off >/dev/null 2>&1 || true
+  else
+    python3 -B "$HOME/.claude/golden-thread/hooks/gt_anchor.py" work-mac || true
+  fi
+fi
 # Installed-code integrity (0.21.0): compile, seal and lock what was just installed, with the token
 # the presence check at the top gave -- or, on a first install, with no check at all (nothing is
 # protected yet that a first seal could bypass). `lock` refuses code that differs from the release
@@ -4758,15 +5266,17 @@ post_install_gate() {
 # unless it had something to undo. It runs BEFORE the post-install gate so the gate's integrity row
 # validates the locked machine; if the gate fails the install is rolled back and re-locked above.
 if [ -f "$HOME/.claude/golden-thread/hooks/gt_integrity.py" ]; then
-  if GT_INTEGRITY_TOKEN="$GT_ITOKEN" python3 -B "$HOME/.claude/golden-thread/hooks/gt_integrity.py" lock --from-install; then
+  if python3 -B "$HOME/.claude/golden-thread/hooks/gt_integrity.py" lock --from-install; then
     GT_ILOCKED=yes
   else
     echo "✗ gt's installed code could not be sealed and locked (above); the install is rolled back."
     exit 11
   fi
-elif [ -f "$HOME/.claude/golden-thread/integrity.json" ]; then
-  # an OLDER gt (a rollback) has no integrity tools: nothing there reads the record, so drop it
-  rm -f "$HOME/.claude/golden-thread/integrity.json" "$HOME/.claude/golden-thread/integrity-stamps.json"
+elif [ -d "$HOME/.claude/golden-thread/integrity" ]; then
+  # an OLDER gt (a rollback) has no integrity tools: nothing there reads the record, so drop it (the meta dir
+  # since 0.23.0, locked like the code: its flags are cleared first)
+  chflags -R nouchg "$HOME/.claude/golden-thread/integrity" 2>/dev/null || chmod -R u+w "$HOME/.claude/golden-thread/integrity" 2>/dev/null || true
+  rm -rf "$HOME/.claude/golden-thread/integrity"
   echo "Removed the installed-code integrity record (this release has no integrity tools)."
 fi
 
@@ -4776,9 +5286,49 @@ fi
 # and that never grants: every grant is dropped (the command says so) -- and start it again
 # from the new code when unlock is on. Silent when no authority is running.
 if [ -f "$HOME/.claude/golden-thread/hooks/gt_unlock.py" ]; then
-  python3 -B "$HOME/.claude/golden-thread/hooks/gt_unlock.py" daemon restart-if-stale 2>/dev/null \
+  ( gt_nohold python3 -B "$HOME/.claude/golden-thread/hooks/gt_unlock.py" daemon restart-if-stale ) 2>/dev/null \
     | sed 's/^/  /' || true
 fi
+
+# farm broker: begin
+# The farm's long-lived broker keeps the code it started with (it exits only after 900 s idle). Stop gt's own one, by
+# its recorded socket and pid, so the next send runs the installed code; one that is serving a request, or is too old
+# to say whether it is, is left.
+_broker=$(ls "$SCRIPT_DIR"/golden-thread-farm/*/scripts/gt_farm_broker.py 2>/dev/null | sort | tail -1) || _broker=""
+if [ -n "$_broker" ] && [ -S "$HOME/.claude/golden-thread/broker/broker.sock" ]; then
+  ( gt_nohold python3 -I -B "$_broker" stop --if-idle ) 2>/dev/null | sed 's/^/  /' || true
+fi
+# farm broker: end
+
+# Offer the repairs the INSTALLED gt_mcp_repair.py finds, before the validation gate judges the registrations. It
+# applies only on a typed yes at a terminal, and never fails the install.
+offer_mcp_repair() {
+  local rep="$HOME/.claude/golden-thread/hooks/gt_mcp_repair.py" plan ids answer=""
+  if [ ! -f "$rep" ]; then
+    echo "MCP repair check skipped: the installed gt_mcp_repair.py is missing."
+    return 0
+  fi
+  if ! plan=$(python3 -B "$rep" plan --json 2>/dev/null) ||
+     ! ids=$(printf '%s' "$plan" | python3 -c 'import json,sys; print(",".join(i["id"] for i in json.load(sys.stdin)))' 2>/dev/null); then
+    echo "MCP repair check skipped: gt_mcp_repair.py plan failed."
+    return 0
+  fi
+  [ -n "$ids" ] || return 0
+  echo ""
+  echo "MCP registrations that need repair:"
+  printf '%s' "$plan" | python3 -c 'import json,sys; [print("  "+i["id"]+": "+i["text"]) for i in json.load(sys.stdin)]' || true
+  if [ -t 0 ] && [ -t 1 ]; then
+    read -r -p "Apply these repairs? [y/N] " answer || answer=""
+    case "$answer" in
+      y|Y|yes|YES)
+        python3 -B "$rep" apply --ids "$ids" || echo "  The repair did not apply; run the plan again after restarting."
+        return 0 ;;
+    esac
+  fi
+  echo "To apply them later:"
+  echo "  $U_PY \"$(upath "$rep")\" apply --ids $ids"
+  return 0
+}
 
 PI_RC=0
 if [ -n "$ONLY" ]; then
@@ -4794,11 +5344,39 @@ if [ -n "$ONLY" ]; then
     PI_RC=9
   fi
 else
+  offer_mcp_repair || true
   post_install_gate || PI_RC=$?
 fi
 if [ "$PI_RC" -ne 0 ]; then
   exit "$PI_RC"
 fi
+farm_cutover_finish
+# lotr gateway: begin
+# The LOTR gateway (lotrd.py) outlives every session and keeps the code it started with. Restart a running one here,
+# after the gate, where the install can no longer be rolled back, so it never runs code that is then replaced. Always
+# restart: `stale` compares file times, which a copy can keep. `lotr daemon restart` checks which process serves the
+# socket before its one SIGTERM; a gateway that is not running is left, as its next call starts the installed code.
+_lotr_py=""
+for _lotr_i in ${PLUGIN_NAMES[@]+"${!PLUGIN_NAMES[@]}"}; do
+  if [ "${PLUGIN_NAMES[$_lotr_i]}" = gt-lotr ]; then _lotr_py="$(plugin_cache "$_lotr_i")/scripts/lotr.py"; break; fi
+done
+if [ -n "$_lotr_py" ] && [ -f "$_lotr_py" ]; then
+  for _lotr_gw in "$HOME"/.config/gt-lotr/*/gateway.json; do
+    [ -f "$_lotr_gw" ] || continue
+    _lotr_home=$(dirname "$_lotr_gw") || continue
+    _lotr_zone=$(basename "$_lotr_home") || continue
+    _lotr_st=$( ( gt_nohold python3 -I -B "$_lotr_py" --home "$_lotr_home" daemon status ) 2>/dev/null) || continue
+    printf '%s\n' "$_lotr_st" | grep -Eq '"running"[[:space:]]*:[[:space:]]*true' || continue
+    if ( gt_nohold python3 -I -B "$_lotr_py" --home "$_lotr_home" daemon restart ) >/dev/null 2>&1; then
+      echo "  LOTR gateway ($_lotr_zone): restarted on the installed code"
+    else
+      printf -v _lotr_line '  ! LOTR gateway (%s): still running the old code; run: python3 %q --home %q daemon restart' \
+        "$_lotr_zone" "$_lotr_py" "$_lotr_home"
+      offer_run "$_lotr_line" python3 -I -B "$_lotr_py" --home "$_lotr_home" daemon restart
+    fi
+  done
+fi
+# lotr gateway: end
 if [ "${ONLY_QUIET:-}" = yes ]; then           # --only, quiet: the module's own lines (0.21.4)
   {
     echo "$ONLY_HEADER"
@@ -4815,6 +5393,32 @@ if [ -f "$HOME/.claude/golden-thread/hooks/gt_unlock.py" ]; then
   echo ""
   python3 -B "$HOME/.claude/golden-thread/hooks/gt_unlock.py" status 2>/dev/null \
     | sed 's/^/  /' || true
+fi
+
+# "Turn on gt unlock?" (0.23.0, design 21 piece 7). Only the answer `on` does anything: gt_unlock's own steps run
+# here, at the terminal, each asking for the person itself (enrol the check, recovery codes, policy enable without
+# --factors, so K is never lowered silently). `keep`, the default and what Return gives, changes nothing; the
+# installer never turns unlock off. With no one at a terminal nothing is turned on and the summary says so.
+if [ -z "$ONLY" ] && [ "${PLAN_gt_unlock:-}" = on ] && [ -f "$HOME/.claude/golden-thread/hooks/gt_unlock.py" ]; then
+  echo ""
+  _gt_ua=(unlock-setup --unlock "$HOME/.claude/golden-thread/hooks/gt_unlock.py")
+  if [ "$ACCEPT_DEFAULTS" = no ] && [ -t 0 ] && [ -t 1 ]; then _gt_ua+=(--tty); fi
+  _gt_urc=0
+  # not piped: gt_unlock's steps need this terminal as stdout (an enrolment clears its seed off the screen)
+  python3 -B "$SRC/scripts/gt_install_questions.py" "${_gt_ua[@]}" || _gt_urc=$?
+  if [ "$_gt_urc" -ne 0 ] || ! python3 -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import gt_unlock_client as C; sys.exit(0 if C.enabled() else 1)' "$HOME/.claude/golden-thread/hooks" 2>/dev/null; then
+    PLAN_NOT_APPLIED="${PLAN_NOT_APPLIED}  gt_unlock=on (not on yet: gt_unlock.py status names the next step)
+"
+  fi
+fi
+
+# The user notice (0.23.0, design 21 piece 7): said once per full install, short; the README says more.
+if [ -z "$ONLY" ]; then
+  echo ""
+  echo "  Prompt injection (instructions hidden in text a model reads) is a risk of every LLM;"
+  echo "  gt adds no new route for it and marks outside text and remote-engine replies untrusted."
+  echo "  Optional layers, off by default: cleaning (fetch_clean) and screening. What each"
+  echo "  catches and misses: README.md, \"Prompt injection, plainly\"."
 fi
 
 # What the person chose and what was chosen for them (item #33), once, at the end.
@@ -4841,15 +5445,29 @@ fi
 
 # "Open the guide?" (item #36): a yes opens the Getting started page of the offline help for the chosen
 # persona (the first, when there are several); anything else says how to open it later.
+# instopen: a yes opens gt-console (the INSTALLED copy) instead of the guide; the guide is the fallback when the
+# console is missing or does not open. A console server from before this install shows the old pages, so then
+# nothing is opened (no process is ever stopped or signalled). Never changes the install's exit status.
 if [ -z "$ONLY" ] && [ "${PLAN_open_guide:-}" = yes ]; then
   _gp="${PLAN_persona:-}"
   case "$_gp" in none) _gp="" ;; esac
   _gp="${_gp%%,*}"
   echo ""
-  if [ -n "$_gp" ]; then
-    python3 -B "$SRC/scripts/gt_help.py" start --persona "$_gp" || echo "  (the guide could not be opened: run /gt:gt-help start)"
-  else
-    python3 -B "$SRC/scripts/gt_help.py" start || echo "  (the guide could not be opened: run /gt:gt-help start)"
+  _gt_console=no
+  if command -v pgrep >/dev/null 2>&1 && pgrep -f "gt_ui.py serve" >/dev/null 2>&1; then
+    echo "gt-console was not opened: an older console server from before this install is running and shows the old pages."
+    echo "Help: /gt:gt-help start"
+    _gt_console=skipped
+  elif [ -f "$CACHE/scripts/gt_ui.py" ] && python3 -B "$CACHE/scripts/gt_ui.py" open; then
+    echo "Help: /gt:gt-help start"
+    _gt_console=yes
+  fi
+  if [ "$_gt_console" = no ]; then
+    if [ -n "$_gp" ]; then
+      python3 -B "$SRC/scripts/gt_help.py" start --persona "$_gp" || echo "  (the guide could not be opened: run /gt:gt-help start)"
+    else
+      python3 -B "$SRC/scripts/gt_help.py" start || echo "  (the guide could not be opened: run /gt:gt-help start)"
+    fi
   fi
 else
   echo ""
@@ -4877,4 +5495,49 @@ fi
 if [ "$STARTER" = yes ] && [ -z "$ONLY" ]; then
   echo "Starter install: core only, nothing scheduled, no sandbox or credential helper. To remove it: $U_INSTALL --uninstall"
 fi
+# ChatGPT plan sign-in (0.23.0, PREVIEW): --model-provider chatgpt. macOS only. At a terminal it runs the
+# browser sign-in; with no terminal or --accept-defaults it prints the one command to run and goes on. It never
+# prints a token (gt_chatgpt_login.py does not), never fails the install, and skips when already signed in.
+chatgpt_signin() {  # $1 = the scripts folder that holds gt_chatgpt_login.py
+  [ "$CHATGPT_SIGNIN" = yes ] || return 0
+  echo ""
+  if [ "$(uname -s 2>/dev/null)" != Darwin ]; then
+    echo "ChatGPT plan sign-in: not supported on this platform yet"
+    return 0
+  fi
+  local _s="$1/gt_chatgpt_login.py"
+  if [ ! -f "$_s" ]; then
+    echo "ChatGPT plan sign-in: $_s is missing; reinstall gt and try again"
+    return 0
+  fi
+  if python3 -B "$_s" status >/dev/null 2>&1; then
+    echo "ChatGPT plan sign-in: already signed in, nothing to do"
+    return 0
+  fi
+  if [ "$ACCEPT_DEFAULTS" = no ] && [ -t 0 ] && [ -t 1 ]; then
+    echo "ChatGPT plan sign-in: your browser opens to sign in (this is a preview)."
+    python3 -B "$_s" login \
+      || echo "  (the sign-in did not finish: run it again with: python3 $_s login)"
+  else
+    echo "ChatGPT plan sign-in: not run, there is no terminal to sign in from. At a terminal, run:"
+    echo "  python3 $_s login"
+  fi
+  return 0
+}
+chatgpt_signin "$SRC/scripts"
+
+# A console server started before this install keeps serving the OLD pages until it is stopped and opened again (found
+# 2026-11-20). Say so, and never stop it for the person: stopping ends any session running in it.
+if command -v pgrep >/dev/null 2>&1 && pgrep -f "gt_ui.py serve" >/dev/null 2>&1; then
+  echo "A gt console server is still running from before this install and keeps showing the old pages."
+  echo "When no session is running in it: python3 <gt scripts>/gt_ui.py stop --if-idle, then gt_ui.py open"
+fi
+
+wsl2_note() {
+  case "${GT_UNAME:-$(uname -s 2>/dev/null)}" in MINGW*|MSYS*|CYGWIN*) ;; *) return 0 ;; esac
+  echo "Windows: gt's sandbox mode runs only in WSL2 (real Linux). The minimal install works here as it is."
+  echo "To use sandbox mode, install gt inside a WSL2 distribution too: wsl --install, then run this installer from that Linux shell."
+  return 0
+}
+wsl2_note
 echo "Restart Claude Code to load the plugins."

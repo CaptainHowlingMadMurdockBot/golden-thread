@@ -1,5 +1,21 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 311,
+   "sha256": "595b720fef22117b006f978a505e0d849f7be1e9fb7c9560d1de4a5ad2cf9d04"
+  },
+  "demo/act.md": {
+   "bytes": 723,
+   "sha256": "af41007c6491cc377788e06a7f391835145183f2e93e37efe38bced721005ed8"
+  },
+  "help/help-data-farm.js": {
+   "bytes": 61327,
+   "sha256": "bd120948611dfe0b440673ec7ba02e966d139cfd160d4d7404c965a25562c236"
+  },
+  "module.json": {
+   "bytes": 10911,
+   "sha256": "42dd0d91cb41994ef68095017a2667ae67ba5c8279d4fb27e962fe7f9ed0a3b3"
+  },
   "scripts/gt_farm_accept.py": {
    "bytes": 36905,
    "sha256": "047b00babf5406e901678ab40805493114921755ac8ad676ab2152c3b41ab076"
@@ -91,6 +107,10 @@
   "scripts/gt_gateway.py": {
    "bytes": 16639,
    "sha256": "c01f17b88bd4925823a706ae0db1079af2b58081ff40f6730785ef75ab6d335c"
+  },
+  "skills/gt-farm/SKILL.md": {
+   "bytes": 59352,
+   "sha256": "0ff521e9c4637cdddc9db400d93873f9a1ecf190011a05b5e6eb655753e7c299"
   },
   "templates/agent-tasks/example-fix-bug/calc.py": {
    "bytes": 199,

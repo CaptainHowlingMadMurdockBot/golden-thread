@@ -1,0 +1,116 @@
+{
+  "title": "Claim vault files, work, then release",
+  "description": "Tells other sessions which vault files you are about to write, waits while you work, then releases the claim. Prevents two sessions overwriting each other.",
+  "tags": [
+    "vault"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "say": "claim these files",
+  "notes": [
+    "A claim is advisory: it goes stale after 30 minutes without a heartbeat.",
+    "Release when your writes are finished, not before."
+  ],
+  "inputs": [
+    {
+      "name": "task",
+      "type": "string",
+      "required": true,
+      "prompt": "One line: what is this session doing?"
+    },
+    {
+      "name": "file",
+      "type": "string",
+      "required": true,
+      "prompt": "Which vault file will you write? (path inside the vault)"
+    }
+  ],
+  "steps": [
+    {
+      "id": "others",
+      "kind": "run",
+      "title": "Who else is live?",
+      "script": "gt_session.py",
+      "args": [
+        "list",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "who",
+      "kind": "run",
+      "title": "Does anyone hold this file?",
+      "script": "gt_session.py",
+      "args": [
+        "check",
+        "{{inputs.file}}",
+        "--vault",
+        "{{vault}}"
+      ],
+      "ok_exit": [
+        0,
+        1
+      ],
+      "note_exit": {
+        "1": "another live session holds this file: do not write it"
+      }
+    },
+    {
+      "id": "register",
+      "kind": "run",
+      "title": "Register this session",
+      "script": "gt_session.py",
+      "args": [
+        "register",
+        "--task",
+        "{{inputs.task}}",
+        "--resume",
+        "--vault",
+        "{{vault}}"
+      ],
+      "ok_exit": [
+        0
+      ]
+    },
+    {
+      "id": "claim",
+      "kind": "run",
+      "title": "Claim the file",
+      "script": "gt_session.py",
+      "args": [
+        "claim",
+        "{{inputs.file}}",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "work",
+      "kind": "you",
+      "title": "Do your writes",
+      "message": "The file is claimed. Make your vault writes now. Say done when they are finished.",
+      "question": "Finished writing?",
+      "choices": [
+        "done",
+        "stop"
+      ]
+    },
+    {
+      "id": "release",
+      "kind": "run",
+      "title": "Release the claim",
+      "script": "gt_session.py",
+      "args": [
+        "release",
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ],
+  "schema": 1,
+  "name": "session-claim",
+  "source": "starter:session-claim",
+  "created": "2026-11-18"
+}

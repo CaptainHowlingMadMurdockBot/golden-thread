@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "name": "ai-translator",
+  "plugin": "gt-ai-translator",
+  "version": "0.1.0",
+  "requires_gt": ">=0.23.0,<0.24.0",
+  "summary": "AI translator: a loopback proxy (a single Node file) that lets a Claude Code session run on OpenAI, Gemini or a templated provider as its main provider: a background daemon with one provider-bound token per session, or a translator of its own for one session; keys from the OS key store",
+  "default": "off",
+  "skills": [
+    "gt-ai-translator"
+  ],
+  "scripts": [
+    "proxy.js"
+  ],
+  "templates": [],
+  "hooks": [],
+  "hookdir_scripts": [],
+  "settings": [],
+  "requires_modules": [],
+  "replaces_core": []
+}

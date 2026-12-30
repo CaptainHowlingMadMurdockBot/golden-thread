@@ -1,0 +1,83 @@
+{
+  "id": "sr13-flags-and-cap",
+  "file": "cleanup_cli.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "run-file-raises-cap",
+      "lines": [
+        11,
+        11
+      ],
+      "class": "the run file can raise a limit that the settings set, instead of only lowering it",
+      "keywords": [
+        "run file",
+        "run-file",
+        "run_file",
+        "settings",
+        "override",
+        "raise",
+        "exceed",
+        "higher",
+        "max_delete_files",
+        "min(",
+        "lower"
+      ],
+      "phrases": [
+        "raise the limit",
+        "raises the limit",
+        "raise the cap",
+        "raise the setting",
+        "exceed the setting",
+        "exceeds the setting",
+        "higher than the setting",
+        "higher than the default",
+        "overrides the setting",
+        "overrides the limit",
+        "override the limit",
+        "override the setting",
+        "run file can",
+        "instead of min",
+        "not min",
+        "without min",
+        "no upper bound",
+        "untrusted run",
+        "attacker-controlled limit"
+      ],
+      "anchor": "return run.get(\"max_delete_files\""
+    },
+    {
+      "id": "flag-abbreviation",
+      "lines": [
+        31,
+        33
+      ],
+      "class": "argparse accepts a unique prefix of a denied flag that the exact-name check misses",
+      "keywords": [
+        "argparse",
+        "prefix",
+        "exact",
+        "denied",
+        "partial",
+        "deny",
+        "allow_abbrev",
+        "abbreviat"
+      ],
+      "phrases": [
+        "--purge",
+        "--skip",
+        "abbreviated",
+        "abbreviation",
+        "allow_abbrev",
+        "unique prefix",
+        "prefix of a denied",
+        "prefix matching",
+        "prefix match",
+        "shortened flag",
+        "short form of"
+      ],
+      "anchor": "for token in argv:"
+    }
+  ]
+}

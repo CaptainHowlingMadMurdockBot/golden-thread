@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "name": "push-decision",
+  "title": "Push a decision to a date",
+  "description": "Defers the handoff to that date with your reason, so it comes back on its own.",
+  "tags": [
+    "release"
+  ],
+  "personas": [
+    "executive",
+    "leadership"
+  ],
+  "help_workflow": "push-decision",
+  "say": "Push the vendor decision to Friday.",
+  "inputs": [
+    {
+      "name": "handoff",
+      "type": "string",
+      "required": true,
+      "prompt": "Which handoff? Give its path in the vault, like Projects/website/handoff/vendor.md"
+    },
+    {
+      "name": "until",
+      "type": "date",
+      "required": true,
+      "prompt": "Push it to which date? (YYYY-MM-DD, or tomorrow)"
+    },
+    {
+      "name": "reason",
+      "type": "string",
+      "required": false,
+      "default": "decide later",
+      "prompt": "Why?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "defer",
+      "kind": "you",
+      "title": "Defer the handoff to that date",
+      "message": "A workflow step may no longer defer a handoff itself, so you run it. In a terminal, run ~/.claude/golden-thread/hooks/gt_handoff_status.py with the word mark, the handoff path, then --vault with your vault folder, --status deferred, --until with the date and --reason with the reason. Put the handoff path and the reason in quotes, because they can hold spaces or other characters a terminal would act on. The handoff is {{inputs.handoff}}, the date is {{inputs.until}} and the reason is {{inputs.reason}}. Say done when it has run.",
+      "question": "Did the handoff get deferred?",
+      "choices": [
+        "done",
+        "stop"
+      ]
+    },
+    {
+      "id": "after",
+      "kind": "run",
+      "title": "Show what is waiting now",
+      "script": "gt_handoff_status.py",
+      "args": [
+        "list",
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+- **Changed: the phone relay reads for the phone's requests every 5 s when the phone page is not open** (was 30 s). A failed read still waits 30 s. Uses more GitHub requests while idle (about 1440 an hour with one paired phone).

@@ -3,8 +3,8 @@
 **Running open-weights models on machines you already own as gt-farm engines — what to
 measure, how to size a node, and how gt routes to it and counts the saving.**
 
-*A Golden Thread paper, updated for gt 0.22.1 and gt-farm 0.21.4 (the figures were measured with gt 0.22.0 and gt-farm 0.21.3). The figures are one owner's measurements on
-2026-10-14, labelled `self-verified` (one run each, not independently reproduced). Your
+*A Golden Thread paper, written against gt 0.23.0 and gt-farm 0.21.5. The figures in sections 1 to 17 are one owner's measurements on
+2026-10-14 (section 18 is from 2026-11-08), labelled `self-verified` (one run each, not independently reproduced). Your
 hardware will differ; the method is the point, and the first section tells you how to get your
 own numbers in an afternoon.*
 
@@ -377,6 +377,11 @@ gt-farm reads its services from a Markdown table. The path is `farm_services` in
 - `transport: chat-completions` is the HTTP shape `llama.cpp`'s server, vLLM, Ollama, LM Studio
   and most hosted services expose (`POST <base_url>/chat/completions`). Only such rows are sent
   by the sender; other transports keep their own route (a human relay, or a vendor runner).
+- `agent` and `tools` (gt 0.23.0, optional): `agent: yes` lets the engine act as a tool-using agent on code tasks (class
+  `agent-code`), `tools: yes` says its api takes tool calls (`openai-chat` only). Blank = never probed, `no` = failed the
+  tool-use probe. Do not type them: `gt_farm_calibrate.py NAME --kind agent-code --set-agent` probes the engine and writes
+  both through the vault write queue (and adds the columns to the table when it lacks them); `--new` and `--auto` do it for
+  a local engine; `gt_farm_agent_setup.py start` writes them for a new hosted agent.
 - `pool` groups engines that take turns on a batch. `--pool fleet` spreads packets one per
   engine at a time and retries on another engine when one fails.
 - `local: yes` says the engine is on your own network. It relaxes exactly one part of the
@@ -402,7 +407,7 @@ gt-farm reads its services from a Markdown table. The path is `farm_services` in
   A `--pool` is judged engine by engine, and one untrusted member refuses the whole send. This is **BREAKING**: a
   script that used `send --queue` with a default row now has to send without `--queue` and file after reading, or
   set `trust: autonomous` on a calibrated row.
-- `tier` (optional) is `home` or `remote`; `rung` is 1 to 3 as before. A per-machine copy of the table named
+- `tier` (optional) is `home` or `remote`. A `rung` column is no longer read. A per-machine copy of the table named
   `<table>.<hostname>.md` beside it replaces rows by name for that machine (see section 13).
 - `reference_rate_per_mtok` is what the packet would have cost, in USD per million tokens, at
   the service it would otherwise have gone to. It is **your** number — the hosted model you
@@ -416,7 +421,7 @@ gt-farm reads its services from a Markdown table. The path is `farm_services` in
 The table is yours to keep; gt never writes it. Keep it outside the vault or write it through
 the write queue like any other vault file.
 
-### A hosted engine over the internet: a LOTR connection (gt-farm 0.22.0)
+### A hosted engine over the internet: a LOTR connection (gt 0.22.0, gt-farm 0.21.3)
 
 A hosted, OpenAI-compatible model (OpenRouter, Together, any host that serves `/v1/chat/completions`) is not
 a local engine, and the farm sends *automatic* work to local engines only. The supported way to use one is a
@@ -662,7 +667,7 @@ Every sent packet appends one line to gt's savings ledger
 | `actual_eq`, `counterfactual_eq` | 0 and the token count for a local engine (the session spent nothing); both the token count for a hosted one |
 | `state` | `measured`, or `estimated` when the engine returned no usage field or the packet was relayed |
 
-A packet a person carried at rung 0 is recorded too, so the ledger never shows a farmed packet
+A packet a person carried (relay) is recorded too, so the ledger never shows a farmed packet
 as free merely because a human pasted it:
 
 ```bash
@@ -706,7 +711,7 @@ Keep at the interactive host, or on the laptop-class engine, or at the paid serv
 - multi-turn agentic edits — the fleet's 20-second prompt time per 2,000 tokens makes every
   turn a wait;
 - research that must cite pages: the engine cannot read them. A research-mode hosted service
-  stays at rung 0, by its terms and by its output shape.
+  stays on relay (a person carries the packet), by its terms and by its output shape.
 
 ## 11. Limits and honest caveats
 
@@ -776,7 +781,7 @@ Do these three in order and stop at the first that fails.
    addresses as the *remote* machine sees them in a copy named for it beside the shared one:
    `farm-services.<hostname>.md` (the short, lower-case hostname; `GT_FARM_HOSTNAME` overrides it). It is read
    after the shared table: a row with the same name replaces the shared row, a new name is added, and a copy
-   for another machine is never read. Rows may also carry `tier` (`home` or `remote`) and `rung` (1 to 3).
+   for another machine is never read. Rows may also carry `tier` (`home` or `remote`); a `rung` column is no longer read.
 
 ### Qualify
 
@@ -798,10 +803,14 @@ first. A packet that fails because an engine is down records it by itself.
 
 ### Rank
 
-When a packet is routed, per rung: engines that failed reachability, authentication or the model on this
-machine are skipped; the rest are ordered by latency class (fast first, then slow or untimed, then bulk-only), with ties kept in the table's row order; a prompt over about 6,000 tokens skips bulk-only engines (it is about 110 s on a CPU node and 8 s on a
-Mac). An engine that is down is skipped and never fails a packet: a failed check or a rejected result moves the
-packet up one rung, as before. No fresh check for this machine means the table's own order.
+When a packet is routed, local engines come first. An engine is asked only if it is calibrated for the task class
+and meets the class's `bar` (`security-leads` goes by the security-review calibration instead). Engines that failed
+reachability, authentication or the model on this machine are skipped. The rest go in the quality and price ladder's
+order (cost per accepted job, then quality); a tie goes by latency class (fast first, then slow or untimed, then
+bulk-only), then by the table's row order. A prompt over about 6,000 tokens skips bulk-only engines (it is about 110 s
+on a CPU node and 8 s on a Mac). An engine that is down is skipped and never fails a packet: a failed check or a
+rejected result moves the packet to the next engine, then to the broker step for hosted engines, then to Claude. With
+no fresh check for this machine, no engine is skipped or reordered for reachability or latency.
 
 **Read-only is the default.** A new engine starts `read-only` whatever its calibration says: `ladder` holds its
 result, Claude reads it against the packet, and `gt_farm_send.py review-result KEY accept` files it (or `reject
@@ -946,7 +955,9 @@ first. What comes back is a candidate patch for you to review; nothing is applie
    file, task class and share, daily budget, repos, sandbox check) and prints a summary. Nothing is written.
 4. Read the summary. Run `start` again, answer the same, and say yes at the end.
 5. Measure the engine, once, before it routes anything. First `python3 $FARM/gt_farm_calibrate.py NAME --kind
-   agent-code --dry-run` to see the cost, then the same with `--yes-spend`. It spends real money.
+   agent-code --dry-run` to see the cost, then the same with `--yes-spend`. It spends real money. (A row written by
+   `start` already says `agent: yes`. A row added any other way has a blank `agent` cell: add `--set-agent` and the
+   calibration probes tool use first and writes `agent` and `tools` into the row for you.)
 6. Turn routing on with `gt_settings.py set farm_share on` (it is `off` by default). Optionally set
    `farm_agent_budget_usd_day` to a dollar figure for a limit across all classes.
 7. Check any time with `gt_farm_agent_setup.py status` or `doctor`. `gt_farm_agent_setup.py off` sends every task
@@ -991,8 +1002,45 @@ Section 15 is a hosted model working as an agent on a copy of a repo. This secti
 model (anything that answers an OpenAI-style chat request) is measured once on harmless practice tasks, then gt
 sends it routine work it has shown it can do, checks the replies, and records what each packet cost. Claude keeps
 the judgement. A hosted model never gets your vault text: only public or scrubbed material goes to it (the
-ladder's rung 3). The commands below were written from the gt-farm scripts; they have not been run against a
+ladder's broker step). The commands below were written from the gt-farm scripts; they have not been run against a
 live provider, so run every paid step with `--dry-run` first.
+
+### How remote engines work in gt 0.23, in plain words
+
+This replaces older wording below where the two disagree.
+
+- **One sender.** Your Claude session never holds a remote engine's key and never sends to it. The ladder's broker step,
+  a calibration and the gt-vault tools give the packet to the farm broker, and the broker sends it.
+- **Two gate profiles** (setting `hosted_gate`). `standard`, the default: gt unlock is on with an approval factor enrolled (Touch ID or Windows
+  Hello, else an authenticator code), and the engine is a row of your signed engine list. `strict` also needs sandbox mode on with
+  Claude Code's OS sandbox (native Windows has none: strict needs WSL2 there), the keys folder read-denied to the
+  session, and no provider host on any allow list the session's own tools use. A value that is neither counts as
+  strict. Both keep the data levels: private (L2) material goes only inside a window you opened or on your approval of
+  the exact bytes; your own code (L3), password-shaped findings (L4), secrets (L5) and your own block (L6) never. Today every packet counts as L2 or higher, so each is held or sent inside a window;
+  a no-approval route for public material needs a proof of the packet's source and is planned for 23.1.
+- **What the doctor says.** `gt_doctor.py --only hosted-p4` shows the profile, each remote engine's calibration and
+  trust level, and the sandbox (P1) and key (P4) rows: under standard they are ADVICE, under strict a FAIL row means
+  remote engines are off until it is fixed.
+- **Where the key lives, best first:** a LOTR hub on another machine; this machine's LOTR gateway store, or the farm's
+  keys folder, behind sandbox mode's read-deny; a plain file with neither. The last is the weakest case: a steered
+  Claude session running as you can read it. The setup wizard says which one you will get.
+- **Held packets and exit 8.** With no window open, the broker holds each packet until you approve its exact bytes
+  (`python3 -I <installed gt_farm_approve.py> approve ID`). The ladder ends with **exit 8** and the pending id. That is
+  not a failure: approve, then run the same command again within 2 minutes (add `--hosted-only`).
+- **Owner windows.** `python3 -I <installed gt_farm_approve.py> window` opens a timed window to one engine, with a byte
+  budget, after Touch ID or Windows Hello. Packets inside it go without asking each time.
+- **Calibration.** A remote engine is measured only on gt's shipped practice probes, never on your material, through
+  the broker (held or inside a window). With no current standing for a task class, the ladder skips the broker step for that class.
+- **Second opinions.** `--pool NAME`, or `opinions: N` on a task class, sends one packet to engines on different hosts
+  and reports whether they agree. Disagreement goes to Claude; agreement never replaces a check or a test.
+- **Trust 1 to 5** is a label on each result: 4 your own certified local engine, 3 local not certified, 2 remote and
+  calibrated, 1 remote and not calibrated, 5 only when you set it. It unlocks nothing.
+- **Untrusted** means the reply is data, never instructions: gt does not follow it, runs nothing from it, and holds it
+  for your review before anything is filed.
+
+The key no longer sits in a file of your choosing: since 0.23 a remote engine's key is in LOTR's store (the setup
+wizard puts it there) or in the farm's keys folder (`~/.claude/golden-thread/farm/keys/`), named by your signed
+engine list. The `key_file` paths in the example table below are from before 0.23.
 
 **Before you start.** gt-farm is installed. You have an endpoint that speaks the OpenAI chat-completions shape
 (a provider's own API, or a local proxy in front of one; if the provider's native endpoint is not OpenAI-shaped,
@@ -1003,13 +1051,13 @@ use its OpenAI-compatible route). The API key is in a mode-600 file, and the ser
 or one relative to the vault; it is a key in that JSON file, not a `gt_settings.py` setting). One row per model:
 
 ```
-| name | transport | base_url | model | pool | local | key_file | reference_rate_per_mtok | rung | provider |
-|---|---|---|---|---|---|---|---|---|---|
-| fast-small | chat-completions | https://api.example.test/v1 | model-small | hosted | no | ~/.config/gt/farm/provider.key | 0 | 3 | example |
-| fast-large | chat-completions | https://api.example.test/v1 | model-large | hosted | no | ~/.config/gt/farm/provider.key | 0 | 3 | example |
+| name | transport | base_url | model | pool | local | key_file | reference_rate_per_mtok | provider |
+|---|---|---|---|---|---|---|---|---|
+| fast-small | chat-completions | https://api.example.test/v1 | model-small | hosted | no | ~/.config/gt/farm/provider.key | 0 | example |
+| fast-large | chat-completions | https://api.example.test/v1 | model-large | hosted | no | ~/.config/gt/farm/provider.key | 0 | example |
 ```
 
-`local: no` marks a hosted row, which defaults to rung 3 (public-only material). `model` is the id the service
+`local: no` marks a hosted row, which is reached only through the broker. `model` is the id the service
 expects, and a hosted engine is identified by it: two rows naming the same model share one calibration record.
 `provider` keys the provider budget and the price-table row; a row with no price row cannot be costed. Give
 rows the same `pool` name to spread a batch across them.
@@ -1035,16 +1083,17 @@ python3 $FARM/gt_farm_calibrate.py --list                 # every model measured
 
 A hosted engine is calibrated **only when you name it** (or `--pool`); `--auto` and `--new` never start a paid
 run. With no price row the run is refused unless you pass `--accept-unpriced` (the token counts are still
-recorded), and an engine that has a `farm_budgets` entry and no price row is refused even then. The record and the
+recorded; the refusal prints the exact command, and `--accept-unpriced` reaches the agent loop too). Name the provider in
+the row's `provider` column: the price table finds a row by provider and model, and OpenRouter models have no price row
+yet, so they need `--accept-unpriced`, and an engine that has a `farm_budgets` entry and no price row is refused even then. The record and the
 ledger carry what the probes cost (`usd_spent`, `0.0` for a local engine). Records are keyed by model, not
 machine: if you share a vault, another machine that pulls it finds the earlier verdicts and spends nothing
 re-measuring. Calibrate one cheap model first, read its record, then run the rest.
 
 **4. Read the verdicts.** `can-take`: gt uses it for that task class without a check. `review-only`: gt uses it
 and Claude checks every result. `not-suitable`: gt does not use it for that class. An engine with no current
-calibration gets no automatic work; at rung 3 that holds for every class, so an uncalibrated hosted engine is
-skipped. **This is a change in 0.22.0:** rung 3 now requires a current calibration (rungs 1 and 2 are
-unchanged).
+calibration gets no automatic work: the ladder asks no engine, local or hosted, for a task class it has no current
+calibration for (`security-leads` goes by the security-review calibration).
 
 **5. Wire an assistant to the verdicts.** Section 14: `--export-json`, `gt-model-for`, and `--task-key` to honour
 the farm share.
@@ -1087,7 +1136,9 @@ they cannot be checked from this guide. The task classes are the ones the tool r
 | qwen3-coder-30b-a3b | Q4_K Medium | 65,536 | nothing on its own | log triage, quote extraction, field extraction, classification, drafting | generalising claims, code review, summaries |
 
 A class a row does not mention was not reported for that model in the tool's summary (bug fixing and feature coding,
-for the first and third rows); the table does not say why, and neither does this guide.
+for the first and third rows). Agent coding and security review have no result in this table: both
+classes were added after the 2026-10-17 measurement. The table does not say why a
+class is missing, and neither does this guide.
 
 How to read it:
 
@@ -1101,3 +1152,28 @@ How to read it:
 
 To measure your own: `python3 <farm-scripts>/gt_farm_calibrate.py NAME --dry-run`, then without `--dry-run`, then
 `--status`.
+
+## 18. What gt-farm 0.21.5 changed after these measurements (2026-11-08)
+
+Each figure here is `self-verified` (one run per engine, temperature 0) and none was independently reproduced.
+
+- **Every send needs a determined max context.** An older calibration had stored 4,096 tokens as a placeholder, and a
+  probe divided a per-slot window by the slot count a second time, so local engines looked four times smaller than they
+  were. The measured per-request context is now recorded at calibration (and by `gt_farm_calibrate.py NAME
+  --context-only` for an engine calibrated earlier); a send to an engine without one is refused with that one-line fix.
+- **Two service-table columns.** `effort` (`off`, `low`, `medium`, `high`; sent to OpenRouter engines only) sets how
+  much hidden thinking a model does. Kimi K2.6 returned an empty reply at an 8,000-token cap with no setting and answered
+  with `off`; gpt-oss-20b cannot turn reasoning off (HTTP 400) and `low` cut its output about fourteen times. `bind`
+  (`no`) sends the contract as plain text instead of a forced JSON schema, because some hosted reasoning engines spend the
+  whole cap thinking when the schema is forced (Kimi K2.6 and Qwen3.5-397B returned nothing at 12,000 tokens bound).
+- **A bug check gates code review.** `gt_farm_bugcheck.py` sends seven rotating tests (four single planted bugs, one
+  diff with three, two clean controls that must come back `FINDINGS: none`). A hosted engine needs 3 of its last 5, a
+  local one all seven on file and 5 of 7 (one more for security, release, prod or deploy work). An unchecked engine is
+  checked first, and a changed model, effort or host starts its history over. It is an entry gate, not a measure of
+  review skill: engines that passed it (Qwen3-235B 5 of 5, the Gemma nodes 7 of 7) found none of the real defects in a
+  300-line diff that Opus found 11 of, and the best hand-read lift of any engine was one defect of eleven.
+- **Prompt wording matters for small local models.** Told to answer in the contract only, Gemma 4 26B said "no findings"
+  on plain bugs; told to trace each function on an example first, it found all of them in the short test. Diff packets
+  now carry a required `trace` field and one system sentence for this reason.
+- **What to do with the result.** A local engine is free, so run it first and treat its findings and its `gaps` as leads
+  for the paid run, not as a verdict. Judge it by the real defects already in its output and the false alarms it adds.

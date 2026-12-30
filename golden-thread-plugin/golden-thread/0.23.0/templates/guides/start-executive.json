@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "name": "start-executive",
+ "title": "Get started",
+ "guide": {
+  "page": "overview",
+  "button": "Get started",
+  "personas": [
+   "executive"
+  ]
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "To hear the one best next step, type /gt:gt-next"
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "To look something up in your notes, type /gt:gt-query"
+    },
+    {
+     "id": "n3",
+     "type": "info",
+     "text": "To see how any command works, type /gt:gt-help"
+    }
+   ]
+  }
+ ]
+}

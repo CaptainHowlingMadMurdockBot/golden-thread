@@ -1,0 +1,3 @@
+- **Changed:** on the phone page, the New session sheet now shows its messages (for example "Write a first message for the new session.") inside the sheet, above the Start button; before, they appeared behind the sheet and nothing seemed to happen. The sheet's model, folder and message boxes now have a border and background, and the message box is taller.
+- **Added:** the pairing app (`Golden Thread Phone Pairing.app`) now has its own icon: the Golden Thread mark with a phone behind the ribbon. `gt_phone_pair_app.py create` installs it.
+- **Changed:** starting sessions from a phone needs the console server to be running on the Mac (`gt_ui.py open --no-browser` starts it); the pairing app does not start it.

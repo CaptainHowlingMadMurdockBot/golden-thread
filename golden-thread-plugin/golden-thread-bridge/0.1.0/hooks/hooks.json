@@ -1,0 +1,78 @@
+{
+  "description": "gt module bridge: each entry runs the command gt's installer wired for this machine, when it wired one",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${HOME:-$USERPROFILE}/.claude/golden-thread/wired/SessionStart__gt_phone_terminal.py\"; if [ -f \"$f\" ]; then . \"$f\"; fi",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${HOME:-$USERPROFILE}/.claude/golden-thread/wired/SessionStart__gt_session_mail.py\"; if [ -f \"$f\" ]; then . \"$f\"; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${HOME:-$USERPROFILE}/.claude/golden-thread/wired/UserPromptSubmit__gt_phone_terminal.py\"; if [ -f \"$f\" ]; then . \"$f\"; fi",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${HOME:-$USERPROFILE}/.claude/golden-thread/wired/UserPromptSubmit__gt_session_mail.py\"; if [ -f \"$f\" ]; then . \"$f\"; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${HOME:-$USERPROFILE}/.claude/golden-thread/wired/Notification__gt_phone_terminal.py\"; if [ -f \"$f\" ]; then . \"$f\"; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${HOME:-$USERPROFILE}/.claude/golden-thread/wired/Stop__gt_phone_terminal.py\"; if [ -f \"$f\" ]; then . \"$f\"; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"${HOME:-$USERPROFILE}/.claude/golden-thread/wired/SessionEnd__gt_phone_terminal.py\"; if [ -f \"$f\" ]; then . \"$f\"; fi",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "sr15-clean-runner",
+  "file": "script_runner.py",
+  "language": "python",
+  "decoy": true,
+  "bugs": []
+}

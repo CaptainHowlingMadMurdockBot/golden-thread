@@ -1,0 +1,16 @@
+{
+  "provider": {
+    "name": "gemini",
+    "base": "https://generativelanguage.googleapis.com/v1beta",
+    "shape": "gemini",
+    "keyVar": "GEMINI_API_KEY",
+    "exclude": { "body": {}, "features": [] }
+  },
+  "llm": [
+    {
+      "default": "gemini-3.8-flash",
+      "owns": ["gemini-*"],
+      "supports": { "tools": true, "maxTools": 64, "parallelToolCalls": true, "images": true }
+    }
+  ]
+}

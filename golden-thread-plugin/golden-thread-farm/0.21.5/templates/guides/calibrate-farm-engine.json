@@ -1,0 +1,11 @@
+{
+ "schema": 1,
+ "name": "calibrate-farm-engine",
+ "title": "Calibrate an engine",
+ "guide": {"item": "farm-engine", "page": "farm", "button": "Calibrate an engine"},
+ "steps": [
+  {"id": "ask", "kind": "form", "fields": [
+    {"id": "engine_name", "type": "choice", "label": "Engine", "source": {"name": "farm.engines", "args": {}}}]},
+  {"id": "run", "kind": "terminal", "script": "gt_farm_calibrate.py", "args": ["{{steps.ask.output.engine_name}}"]}
+ ]
+}

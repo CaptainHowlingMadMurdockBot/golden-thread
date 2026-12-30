@@ -1,0 +1,1 @@
+- gt can now open a form in a fixed order: it fills the values it knows itself, takes model suggestions for what is left (each checked by the form engine), and leaves the rest for you, with every field labelled. Not yet wired into the console pages.

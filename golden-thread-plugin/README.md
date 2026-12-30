@@ -1,9 +1,30 @@
 # Golden Thread Plugin
 
 > **Reader:** someone who has installed it and wants the reference
-> **Stamped for gt 0.22.1:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
+> **Stamped for gt 0.23.0:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
 
 A Claude Code plugin that turns an Obsidian vault into the single source of truth for all AI memory across every project and every session.
+
+## Start here
+
+**Watch the two-minute install video** — [docs/install-replay.mp4](docs/install-replay.mp4) (a replay of the real steps, with soft music; captions in [docs/install-video.srt](docs/install-video.srt)). Starting from a bare computer? Open the step-by-step [interactive install guide](docs/install-guide.html) (Mac and Windows, with git, Python, Claude Code and Obsidian), also published at https://claude.ai/artifact/S3NFgUSGuuoevyv1reZ8X3. The same steps, written out, are in [INSTALL.md](INSTALL.md) and [docs/install-video-script.md](docs/install-video-script.md).
+
+1. Update Claude Code: `claude update` (gt needs 2.1.300 or newer).
+2. In Claude Code: `/plugin marketplace add <github repo>/golden-thread.git`, where `<github repo>` is the GitHub address your team uses for the gt repository.
+3. Then `/plugin install gt-all@golden-thread-plugin`, restart, and run `/gt:gt-setup`. Choose **Install everything**.
+
+New to gt? The one-page [QUICKSTART.md](QUICKSTART.md) covers the five commands a normal day needs.
+
+More help, by task: see **Find what you need** in the [repository README](../README.md#find-what-you-need), or type `/gt:gt-help` in Claude Code.
+
+Prefer to be walked through it? Open Claude Code and paste: *"Install Golden Thread for me using INSTALL.md Option A, and ask me before each step."*
+
+**Prompt injection, plainly.** Text a model reads (a web page, a file, a reply from another AI engine) can hide instructions meant to steer it. That is a risk of every LLM, Claude included, and gt adds no new route for it. gt marks outside text and remote-engine replies as untrusted data and never follows them, and it offers two optional layers, both **off by default**:
+
+- *Cleaning* (`fetch_clean`): removes invisible and control characters, HTML comments and script/style blocks from fetched pages, and flags long encoded runs. It misses any instruction written in plain, visible words.
+- *Screening* (`fetch_screen`): counts common injection phrasing in fetched pages and says so; it changes nothing. It can miss a disguised or new wording, and it can flag harmless text.
+
+Neither replaces your own look: read what a step will do before you approve it. Remote engines in plain words: [FARM-LOCAL-ENGINES.md, section 16](FARM-LOCAL-ENGINES.md#16-single-shot-work-on-a-hosted-model-calibrate-it-then-let-gt-route-to-it).
 
 ## What It Does
 
@@ -25,7 +46,7 @@ Facts move up the hierarchy as they prove themselves general. They never move ba
 
 ---
 
-## Forty Skills (plus modules)
+## Forty-Three Skills (plus modules)
 
 ### Setup
 
@@ -41,6 +62,7 @@ Facts move up the hierarchy as they prove themselves general. They never move ba
 |---|---|
 | `/gt:gt-open` | Load a project at the start of a session. Reads all project docs in order (idea → research → decisions → design → spec → runbook → memory), then summarizes the project state and asks where to pick up. Names that project's waiting handoffs without reading them. Since 0.18.1: leads with a generated catch-up brief after `brief_absence_days` away (`--brief` / `--no-brief`, `gt_catchup.py`), reads `research-digest.md` when it is current, says which repo a repo-scoped command will hit, and opens one handoff or task (`handoff [id]`, `task <id>`). |
 | `/gt:gt-route` | Mid-session check: what has this session actually become, where does its output belong, and is it happening in the right project, harness and model? Serves the middle of a session, where `gt-open` cannot see yet and `gt-work` sees too late. Cheap and repeatable — not a gate. |
+| `/gt:gt-console` | Moves this terminal session into gt-console: the console carries the same conversation on once you end it here. |
 | `/gt:gt-next` | Says the one best next action from the vault, and why, in under five lines. No model call; shaped by your role. |
 | `/gt:gt-work` | Write back session findings at the end of a session. Appends to `research.md`, adds ADRs to `decisions.md`, refines `design.md`, creates `spec.md` when design is complete, and flags content for PROTOCOL.md. Offers a handoff for what did not reach a file — which the next session is now shown at start. Since 0.18.1 it asks about ADR supersession and expiry and memory entities, regenerates `research-digest.md` (`gt_digest.py`), flags contradicting memory notes (`gt_memory_check.py`) and promotion candidates (`gt_promote_detect.py`), and ends with a *Learn* step for reusable patterns. |
 | `/gt:gt-ingest` | Bulk-import an existing project's memory files, CLAUDE.md rules, and notes into the vault. External sources are stored immutably in `Sources/` before being synthesized into Knowledge pages. Since 0.18.1 an interrupted ingest resumes from any session (`gt_checkpoint.py`). Since 0.18.1 it runs as a staged pipeline (`gt_ingest_pipeline.py`): per-unit extract in parallel, reconcile against gt, drafts through the broker. |
@@ -110,12 +132,12 @@ nothing is deleted.
 | `/gt:gt-validation` | Record what a validation established, and what it could not determine, stamped with the file's content hash so the definition expires when the file changes. |
 | `/gt:gt-lint` | Audit the vault for structural problems: broken wikilinks, orphaned pages, missing index entries, unlisted memory files, Knowledge pages citing superseded sources, stale pages, and Core rules that are stored but not enforced. Since 0.18.1 four checks file questions to the review queue: `adr-expires`, `bundled-concept`, `decision-candidate`, `memory-entity-orphan` — and `release-pipeline` checks each project's `release_pipeline:` flag. Applies fixes with your approval. |
 | `/gt:gt-runbook-lint` | Scan all project `runbook.md` files for content that has drifted into multiple runbooks. Classifies duplicated content by type and routes it to the right shared layer (PROTOCOL.md, Knowledge page, or repo CLAUDE.md) via `gt-promote`. |
-| `/gt:gt-settings` | View and change what Golden Thread does automatically. 229 settings ship with gt (`gt_settings.py show` lists the common ones, `show --all` every one) — among them `component_updates`, `version_check`, `orphan_check`, `push_check`, `surface`, `daily_comms_content`, `daily_finalize`, `release_announce`, `agent_specialization`, `skeptic_pass`, `handoff_surface`, `task_surface`, `test_gate`, `parallel_work`, `parallel_max`, `protected_paths`, and, from 0.18.1, `brief_absence_days`, `foreign_checkout_guard`, `decision_signals`, `knowledge_access_log`, `optimize_session_days`, `optimize_avoidable_pct`, `memory_contradiction_check`, `promotion_candidates`, `promotion_overlap`, `review_stamp`, `sync_check`, `reminder_days`, `reminder_macos`, `reminder_relay`, `reminder_email`, `commit_checks`, `addon_fixes`, `addon_fix_size_limit`, `execution_metrics`, `scoped_receipts`, `test_tmpdir`, `runners` — plus every setting an installed module adds (`report_card`, `closeout_check`, `usage_meter`, `usage_alert`, `visualize_publish`, `visualize_publish_visibility`, `watch`). Every automatic behaviour can be switched off. |
+| `/gt:gt-settings` | View and change what Golden Thread does automatically. 333 settings ship with gt (`gt_settings.py show` lists the common ones, `show --all` every one) — among them `component_updates`, `version_check`, `orphan_check`, `push_check`, `surface`, `daily_comms_content`, `daily_finalize`, `release_announce`, `agent_specialization`, `skeptic_pass`, `handoff_surface`, `task_surface`, `test_gate`, `parallel_work`, `parallel_max`, `protected_paths`, and, from 0.18.1, `brief_absence_days`, `foreign_checkout_guard`, `decision_signals`, `knowledge_access_log`, `optimize_session_days`, `optimize_avoidable_pct`, `memory_contradiction_check`, `promotion_candidates`, `promotion_overlap`, `review_stamp`, `sync_check`, `reminder_days`, `reminder_macos`, `reminder_relay`, `reminder_email`, `commit_checks`, `addon_fixes`, `addon_fix_size_limit`, `execution_metrics`, `scoped_receipts`, `test_tmpdir`, `runners` — plus every setting an installed module adds (`report_card`, `closeout_check`, `usage_meter`, `usage_alert`, `visualize_publish`, `visualize_publish_visibility`, `watch`). Every automatic behaviour can be switched off. |
 
 ### Modules
 
 Optional parts of Golden Thread, each a separate plugin in the same marketplace, installed
-by `install.sh` while it is on. There are twelve; `lotr` joined in 0.17.11 and `recall` in 0.22.0.
+by `install.sh` while it is on. There are sixteen; `lotr` joined in 0.17.11, `recall` in 0.22.0, and `ai-translator`, `bridge` and `dart` in 0.23.0.
 
 | Module (plugin) | Default | Command | What it does |
 |---|---|---|---|
@@ -127,12 +149,15 @@ by `install.sh` while it is on. There are twelve; `lotr` joined in 0.17.11 and `
 | `farm`, agent farming (0.22.0) | off until set up | `/gt-farm:gt-farm agent farming` | A hosted model fixes a code task with tools on a copy of your repo, in an operating-system sandbox. It is accepted only when your tests pass on a clean copy, and what comes back is a candidate patch you review; nothing is applied for you. A share of eligible tasks (`farm_share`, off by default), a daily dollar limit (`farm_agent_budget_usd_day`) and an off switch bound it. Sandbox runs on Linux and Windows are not done yet. |
 | `flow` (`gt-flow`) | on | `/gt-flow:gt-flow` | Render the vault's event stream as one offline HTML page: a lane per project, an arrow each time knowledge climbed a level. Add `--redact` before sharing it. |
 | `visualize` (`gt-visualize`) | on | `/gt-visualize:gt-visualize` | Explain a codebase as a scroll-driven 3D walkthrough of how its parts work together, or render it as a 3D code city — one offline HTML page (three.js inlined): directories are districts, files are buildings, height is lines, colour is language or git churn. `--redact` before sharing. |
-| `workflow` (`gt-workflow`) | off | `/gt-workflow:gt-workflow` | Workflows you own (0.1.0): save a chain of steps as a workflow, or pipeline, and run it by name. Steps run a gt tool, call a connected service through LOTR, send routine work to a local engine, or stop and wait for you or Claude. A write runs on its own only after you approve that exact step, at your own terminal (a keyed approval, and a write fed by an earlier step asks every run); a send, merge or delete always waits for you. Step outputs are saved with credentials masked and pruned after 7 days. Fifteen starters, including the 13 workflows on the help page. |
+| `workflow` (`gt-workflow`) | off | `/gt-workflow:gt-workflow` | Workflows you own (0.1.0): save a chain of steps as a workflow, or pipeline, and run it by name. Steps run a gt tool, call a connected service through LOTR, send routine work to a local engine, wait a set time, branch (if, then, else), make a value from earlier results (set: a closed table, no code), list or write the workflow's own folder, or stop and wait for you or Claude. A write (a folder write included) runs on its own only after you approve that exact step, at your own terminal (a keyed approval, and a write fed by an earlier step asks every run); a send, merge or delete always waits for you. Step outputs are saved with credentials masked and pruned after 7 days. Fifteen starters, including the 13 workflows on the help page. |
 | `lotr` (`gt-lotr`) | off | `/gt-lotr:gt-lotr` | LOTR, also called gt MCP: one gateway to rule them all. A fixed four-tool MCP surface (`find`, `call_read`, `call_write`, `call_consent`) in front of any number of downstream connections (GitHub, Jira, Microsoft Graph, other REST APIs), with a registry of who talks to whom, as whom, from which machine. The gateway, not the assistant, sets each operation's tier; consent operations are confirmed in a dialog the daemon raises. Credentials are references (keychain, store, file), never values. Since lotr 0.4.0 (gt 0.20.2) it ships eight agents, split so that no one agent holds private data, untrusted text and a way to act: four readers — `gt-lotr:jira`, `gt-lotr:m365`, `gt-lotr:github`, `gt-lotr:runner`, given `find` and `call_read` only — that do bulk and multi-call gateway work in their own context over the session's own connection (no new seat) and hand back a short answer with IDs and `next_cursor`, and four writers — `gt-lotr:jira-writer`, `gt-lotr:m365-writer`, `gt-lotr:github-writer`, `gt-lotr:writer`, given no read tool and told not to read — that perform one exact change the main session composed from your own words; a single small read stays direct. The split is a guard, not a security boundary: the main session can call the same tools and the gateway enforces neither side (a writer's `call_write` also accepts read-tier ops). Turn on with `./install.sh --with lotr`. |
 | `lotr` (`gt-lotr`) | off | `/gt-lotr:gt-lotr-research` | The LOTR research run (0.5.0): turn a service name into a template and a sourced fact sheet from the vendor's own documentation, picking one of nine archetypes (`lotr template guide` has the decision table). The execution run is `lotr setup NAME`: runtime check, credential by reference, add, smoke test. Templates for named services are released separately from gt, in the repository's `lotr-templates/` catalog (`lotr template update`). |
 | `pane` (`gt-pane`) | asked at install | `/gt-pane:gt-pane` | The gt button pane (Claude Code mods, 2.1.287 or later): twelve plain-words buttons in a side pane; press one and it sends its prompt as if you had typed it. The list is yours to reorder, rename, add to and remove from. |
 | `recall` (`gt-recall`) | off | `/gt-recall:gt-recall` | Rank the vault's pages for a question by BM25 over page name, headings and the index line above body text, in the standard library, read-only; each hit says which method found it. |
 | `usage` (`gt-usage`) | on | `/gt-usage:gt-usage` | Where this account stands against its Claude plan allowance — the 5-hour, weekly and monthly-spend windows. Records a reading a minute and says nothing until one is worth acting on; `usage_alert always` keeps it on screen. |
+| `ai-translator` (`gt-ai-translator`) | off | `/gt-ai-translator:gt-ai-translator` | A loopback translator (a single Node file) that lets a Claude Code session run on OpenAI or Gemini, or on a provider you describe in a template, as its main provider: a background daemon with one provider-bound token per session, or a translator of its own for one session (`gt_provider.py run translator-openai`); keys come from the OS key store. Turn on with `./install.sh --with ai-translator`. |
+| `dart` (`gt-dart`) | off | `/gt-dart:gt-dart` | DART builds (0.1.0, preview, macOS): a failing test and a short brief go to an engine, the change is tested in a sandbox and held until you approve it. Needs `farm`. |
+| `bridge` (`gt-bridge`) | off | `/gt-bridge:gt-bridge` and `/gt-bridge:gt-bridge-replay` | An encrypted, authenticated mailbox in a private Git repository so Claude sessions on different machines can message each other, with an optional runner that answers listed senders in a headless session; macOS only for now. Turn on with `./install.sh --with bridge`. |
 | `usage` (`gt-usage`) | on | `/gt-usage:usage-plan` | gt's token-saving settings as one plan (0.22.1): `min` the safe few, `max` all of them, `off` puts back what was there, `changes` lists what the plan changed. `hold` stops all four automatic cuts for this session only; `farm --base-url URL` calibrates your own engine and turns `farm_share` on only when it passes. |
 
 #### What flow shows
@@ -164,10 +189,11 @@ it would recover from git and `log.md`. Use `--redact` before the page leaves yo
 ## Install
 
 See [INSTALL.md](INSTALL.md) for step-by-step instructions, including how to install from a GitHub release.
+A two-minute replay walkthrough of the install from the Claude prompt (a replay of recorded text, not a screen recording) has its script and captions in [docs/install-video-script.md](docs/install-video-script.md) and [docs/install-video.srt](docs/install-video.srt).
 
 ```bash
 bash install.sh --vault <vault>     # gt plus every module that is on; then restart Claude Code
-bash install.sh --list-modules      # the twelve modules, each one's state and why
+bash install.sh --list-modules      # the sixteen modules, each one's state and why
 bash install.sh --without demo      # leave one out; remembered
 ```
 
@@ -216,6 +242,11 @@ If you ever need to rewire them manually:
 ```bash
 python3 <scripts>/vault_init.py install-core-rules --vault <vault>
 ```
+
+> **The published copy has no `tests/` or `dev/`.** The plugin's own test suite and its release and
+> maintainer tools (`tests/run.sh`, `dev/release-check.sh`, `dev/render-pdfs.sh` and the rest) live in the
+> development repository. Commands below that begin `tests/` or `dev/` run there; `selftest.sh` is the check
+> that ships with this copy.
 
 ### Standing behaviour: parallel work, and the gates
 
@@ -394,14 +425,14 @@ second level is a genuine sub-project created with `--parent`.
 
 ## Lockdown levels (0.20.5; renamed in 0.21.0)
 
-How much Claude may run without asking: strict (the default), trust local, trust network or insecure. Most of the friction in a session is approval prompts; a lockdown level is a set of Claude Code allow rules that gt writes into `~/.claude/settings.json` for the level **you** choose, so routine work stops asking. The installer asks for it (`./install.sh --lockdown <level>` to answer in advance; with no terminal a new install stays strict and an upgrade keeps its level). Change it any time with `/gt:gt-settings lockdown <level>` (`gt_settings.py set lockdown <level>`), then restart Claude Code. gt writes and removes only its own rules, records them, backs `settings.json` up first and logs every change (`~/.claude/golden-thread/lockdown/`); uninstall takes them out. With gt unlock on, changing the level needs a fresh confirmation. gt never changes the level by itself.
+How much Claude may run without asking: strict, trust local (the default), trust network or insecure. Most of the friction in a session is approval prompts; a lockdown level is a set of Claude Code allow rules that gt writes into `~/.claude/settings.json` for the level **you** choose, so routine work stops asking. The installer asks for it (`./install.sh --lockdown <level>` to answer in advance; with no terminal a new install stays strict and an upgrade keeps its level). Change it any time with `/gt:gt-settings lockdown <level>` (`gt_settings.py set lockdown <level>`), then restart Claude Code. gt writes and removes only its own rules, records them, backs `settings.json` up first and logs every change (`~/.claude/golden-thread/lockdown/`); uninstall takes them out. With gt unlock on, changing the level needs a fresh confirmation. gt never changes the level by itself.
 
 <!-- lockdown-chart:start -->
 | Level | Runs without a prompt | Still asks |
 |---|---|---|
-| **strict** | nothing added -- exactly what Claude Code asks today (default) | everything Claude Code asks today |
-| **trust local** | read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit | network, remote hosts, pushes, installs, deletes, anything not listed |
-| **trust network** | trust local, plus ssh/scp/rsync, git push/pull/fetch, web fetch; curl/wget and npm/pip/brew install while install_guard is on | any other shell command or edit outside the project |
+| **strict** | nothing is added: exactly Claude Code's default (its own prompts, and gt's tools ask too) | everything Claude Code asks today |
+| **trust local** | gt's read tools (vault, disk, LOTR find/read); read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit | network, remote hosts, pushes, installs, deletes, anything not listed |
+| **trust network** | trust local, plus web fetch; curl and npm/pip/brew install while install_guard is on | any other shell command or edit outside the project |
 | **insecure** | trust network, plus any shell command, any edit, web search | LOTR send/merge/delete still ask for consent |
 
 At every level above strict, Claude's Read tool is denied credential files (ssh keys, cloud and gh credentials, Claude Code's login, .env). That guards the Read tool only: from trust local up a shell command can still print a file, so Core rule 3 (no secret's value in the session) remains the line. These levels reduce prompts; they are not a security boundary.
@@ -489,7 +520,7 @@ Python scripts can also be run directly from the command line. One variable, so 
 bump does not strand eight copied paths — from the release tree, or from the install:
 
 ```bash
-GT=golden-thread/0.22.1/scripts
+GT=golden-thread/0.23.0/scripts
 # installed instead:  GT=$(ls -d ~/.claude/plugins/cache/golden-thread-plugin/gt/*/scripts | sort -V | tail -1)
 
 # Create a new vault
@@ -708,11 +739,15 @@ Two scripts in `golden-thread-wiki` come directly from Jonathan's work:
 
 Newest first. Each entry is the note that used to sit at the top of this file.
 
+### 0.23.0 (unreleased)
+
+**0.23.0: a session-only provider picker, one optional translator module, and a stricter farm.** `gt_provider.py run NAME` starts one session with one named provider; `gt-ai-translator` (off by default) is the single optional translator module that lets a Claude Code session run on OpenAI, Gemini, OpenRouter, or your own gateway as its main provider. The picker entries are: `anthropic-direct`; `translator-chatgpt`; `translator-openai` (key `OPENAI_API_KEY`); `translator-gemini` (key `GEMINI_API_KEY`); `translator-openrouter` (key `GT_AI_OPENROUTER_KEY`, model named in `GT_AI_OPENROUTER_MODEL`); and `translator-localengine` (a farm local engine named in `GT_AI_LOCAL_ENGINE`, no key). `translator-openrouter` and `translator-localengine` always run a translator of their own, never the daemon. `gt-bridge` is an encrypted mailbox between Claude sessions on different machines; gt-farm 0.21.5 refuses a send to an engine without a determined max context and gates review and agent work on bug checks and orchestration grades. The full list is in the [CHANGELOG](../CHANGELOG.md).
+
 ### 0.22.1
 
 **0.22.1: one setting for the token-saving settings, a hold for automatic cuts, and a clear that reads its own handoff.** `gt_settings.py set usage_plan max` (or `/gt-usage:usage-plan max`) sets the whole group, `min` the safe few, and `off` puts back exactly what you had; change one setting afterwards and it reads `custom (based on max)`, and `usage-plan changes` lists what was changed. `/gt-usage:usage-plan hold` stops all four automatic cuts for one session. An automatic clear now loads its handoff into the fresh session with nothing to press. The cut advisor stays quiet while a cut happens by itself. No default changes.
 
-### 0.22.0
+### 0.22.0 (unreleased)
 
 **0.22.0: gt checks more of what it writes, reads and installs before trusting it, and the savings report has measured rows.** An install guard scans what a command is about to install (`install_guard`), add-on writes to skills, plugins and MCP config always prompt (`addon_writes`), new or changed skills, plugins and CLAUDE.md files are scanned once (`addon_scan`), MCP tool descriptions are pinned (`mcp_pin`), unused skills of your own are listed (`gt_skill_report.py`), and past sessions can be searched on request (`session_search`, off by default). Several checks run on an island with no network and no disk writes. The install guide gains optional LOTR and farm steps. Opt-in agent farming lets a hosted model fix code on a copy of your repo and hand back a patch to review. Its breaking changes (among them a person gate on LOTR's `--yes`, no https-to-http redirects, the vault manifest rules, only two release folders kept per module, and the public repository as the default `gt_release_source`) are listed in the CHANGELOG.
 

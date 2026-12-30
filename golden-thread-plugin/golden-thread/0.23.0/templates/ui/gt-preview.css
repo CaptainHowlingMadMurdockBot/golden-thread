@@ -1,0 +1,12 @@
+/* gt-preview.css (0.23.0): the sample reply (gt-preview.js) in the console's Appearance menu and on the Settings page.
+   Its rows take the console's own row and answer rules; only the frame and the three samples below them are here. */
+.gt-pv { min-width: 0; padding: 0.6em 0.7em; border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-bg);
+  color: var(--c-fg); font-family: var(--gt-font, var(--c-font)); font-size: var(--gt-size, var(--c-size));
+  line-height: var(--gt-lh, var(--c-lh)); overflow-wrap: anywhere; }
+.gt-pv .cl-ts { display: inline; }
+.gt-pv .cl-body { padding-right: 0; }
+.gt-pv pre { margin: 0; font: inherit; white-space: pre-wrap; }
+.gt-pv-more { display: flex; flex-wrap: wrap; gap: 0.3em 1em; margin-top: 0.6em; }
+.gt-pv-more a { color: var(--c-acc); text-decoration: underline; }
+.gt-pv-sel { background: var(--c-sel); }
+.gt-pv-hit { background: var(--c-hit); color: inherit; }

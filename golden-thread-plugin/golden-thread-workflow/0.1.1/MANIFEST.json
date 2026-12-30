@@ -1,12 +1,32 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 455,
+   "sha256": "09eb0d3f03d8287d940a82298b80bae54f6cc68992cab9bb6892adb1d62c9147"
+  },
+  "demo/act.md": {
+   "bytes": 767,
+   "sha256": "6d3f7b51879a6ff7a63f22ada3218a95ec678aa593e18d91448b0d08f8c67156"
+  },
+  "help/help-data-workflow.js": {
+   "bytes": 14323,
+   "sha256": "5d4751b849dbd349fcf31c5371a851f791c44780947acadde083dbd93ffd1db8"
+  },
   "hooks/hooks.json": {
    "bytes": 421,
    "sha256": "30b990375a731b7b952b2476790d0836392cb91ab00f7a867ab046bf400812ae"
   },
+  "module.json": {
+   "bytes": 1501,
+   "sha256": "a17670a71c65bd88d601cc3806e30c0b695b6221c1f05b5023619c1728d0ac62"
+  },
   "scripts/gt_workflow.py": {
    "bytes": 141572,
    "sha256": "e0a27d943bcd1773aa41d2c685e8082ed028c6d1a0d59718c80a30afe10ea90e"
+  },
+  "skills/gt-workflow/SKILL.md": {
+   "bytes": 15780,
+   "sha256": "c197abc050a64544a49449f214dc045b36c285d0a15d14a7f7b8b6f44a26b772"
   },
   "templates/workflows/hand-over.json": {
    "bytes": 1406,
@@ -69,6 +89,6 @@
    "sha256": "887a09a23f704918be5e4e7cc3e9c40f62efaa2277742ffb29d1d67fe8d04226"
   }
  },
- "generated": "2026-10-29T06:55:16",
+ "generated": "2026-11-03T06:07:38",
  "version": "0.1.1"
 }

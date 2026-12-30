@@ -1,0 +1,2 @@
+gt-hermes is based on PR #33 by CaptainHowlingMadMurdockBot ("feat(hermes): Golden Thread memory
+provider + guardrails"), rewritten for gt's vault layout, write broker and security rules.

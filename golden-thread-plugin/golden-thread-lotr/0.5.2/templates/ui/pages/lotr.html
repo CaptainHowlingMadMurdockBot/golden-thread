@@ -1,0 +1,1574 @@
+<style nonce="{{NONCE}}">
+/* The LOTR page (gt-lotr): what LOTR reaches, whether it works, who may use it and what protects each kind of
+   operation. It changes nothing itself: every action is a request to Claude, a command to copy, or one gt
+   setting through the presence gate (Touch ID names the exact change). Text goes in with textContent only. */
+.lt { display: flex; flex-direction: column; gap: var(--s5); max-width: 64rem; margin: 0 auto; }
+.lt-panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow);
+  padding: var(--s3); display: flex; flex-direction: column; gap: var(--s3);
+}
+@media (min-width: 600px) { .lt-panel { padding: var(--s5); } }
+.lt-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.lt-live { display: flex; align-items: center; gap: var(--s2); }
+.lt-word { display: none; font-weight: 700; color: var(--info); }
+.tone-good { --tone: var(--good); --tone-bg: var(--good-bg); }
+.tone-warn { --tone: var(--warn); --tone-bg: var(--warn-bg); }
+.tone-unknown { --tone: var(--unknown); --tone-bg: var(--unknown-bg); }
+.tone-info { --tone: var(--info); --tone-bg: var(--info-bg); }
+.tone-muted { --tone: var(--muted); --tone-bg: var(--muted-bg); }
+.lt-badge {
+  display: inline-flex; align-items: center; gap: var(--s1); padding: var(--s1) var(--s2); border-radius: var(--r-md);
+  background: var(--tone-bg); color: var(--tone); font-size: var(--t-sm); font-weight: 700;
+}
+.lt-tabs { display: flex; gap: var(--s2); margin: var(--s2) 0; }
+.lt-tab { padding: var(--s1) var(--s3); border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg2); color: var(--fg); cursor: pointer; }
+.lt-tab[aria-selected="true"] { background: var(--card); border-color: var(--accent); font-weight: 650; }
+.lt-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); max-height: 24rem; overflow: auto; background: var(--bg2); padding: var(--s2); border-radius: var(--r-sm); }
+.lt-list { display: flex; flex-direction: column; gap: var(--s3); }
+.lt-item {
+  display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-md);
+  border: 1px solid var(--line); border-left: 4px solid var(--tone, var(--line)); background: var(--bg);
+}
+.lt-item .row, .lt-acts, .lt-routes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.lt-name { font-weight: 700; }
+.lt-id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); color: var(--muted); }
+.lt-tiers { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.lt-tier { padding: var(--s1) var(--s2); border-radius: var(--r-sm); background: var(--bg2); font-size: var(--t-sm); }
+details.lt-ops summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.lt-ops ul { margin: 0; padding-left: var(--s5); }
+.lt-prot { display: grid; grid-template-columns: 1fr; gap: var(--s3); }
+@media (min-width: 600px) { .lt-prot { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 960px) { .lt-prot { grid-template-columns: 1fr 1fr 1fr; } }
+.lt-act { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-sm);
+  border: 1px solid var(--line); background: var(--bg2); }
+.lt-act .lt-access { font-weight: 700; color: var(--warn); }
+.lt-say { margin: 0; }
+.lt-say.warn { color: var(--warn); font-weight: 600; }
+.lt-say.good { color: var(--good); font-weight: 600; }
+/* the connect-a-service wizard (gt 0.23.0, read-only: it ends in one command to copy) */
+.lt-wiz section { display: flex; flex-direction: column; gap: var(--s3); }
+.lt-wiz h3:focus { outline: 2px solid var(--info); outline-offset: 2px; }
+.lt-stepno { color: var(--muted); font-size: var(--t-sm); }
+.lt-wiz fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.lt-wiz legend { font-weight: 700; padding: 0; margin-bottom: var(--s2); }
+.lt-choice { display: flex; align-items: flex-start; gap: var(--s2); min-height: 44px; padding: var(--s2) var(--s3);
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg); cursor: pointer; }
+.lt-choice input { margin-top: 0.3rem; flex: none; }
+.lt-choice.off { opacity: 0.6; cursor: default; }
+.lt-choice .lt-badge { margin-left: var(--s1); }
+.lt-field { display: flex; flex-direction: column; gap: var(--s1); }
+.lt-field input[type="text"] { min-height: 44px; width: 100%; box-sizing: border-box; font: inherit; padding: var(--s2);
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); color: inherit; }
+.lt-help { color: var(--muted); font-size: var(--t-sm); margin: 0; }
+.lt-plan { margin: 0; padding-left: var(--s5); display: flex; flex-direction: column; gap: var(--s1); }
+.lt-pre { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.lt-link { min-height: 44px; background: none; border: 0; padding: 0 var(--s1); color: var(--info); text-decoration: underline;
+  cursor: pointer; font: inherit; }
+.lt-nav { display: flex; flex-wrap: wrap; gap: var(--s2); justify-content: flex-end; }
+.lt-nav button, .lt-acts button, .lt-routes button { min-height: 44px; }
+@media (max-width: 599px) {
+  .lt-nav { flex-direction: column; }
+  .lt-nav button { width: 100%; }
+}
+.lt-skel { min-height: 4rem; border-radius: var(--r-md); background: var(--bg2); animation: lt-pulse 1.4s ease-in-out infinite; }
+@keyframes lt-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .lt-word { display: inline; }
+  .lt-live .gt-spin { display: none; }
+  .lt-skel { animation: none; }
+}
+</style>
+<main id="page">
+  <div class="lt">
+    <section class="lt-panel" id="lotr-live" aria-busy="true" aria-labelledby="lotr-h">
+      <div class="lt-head">
+        <h2 id="lotr-h">LOTR</h2>
+        <div class="lt-live" role="status" aria-live="polite">
+          <span class="gt-spin" id="lotr-spin" aria-hidden="true"></span><span class="lt-word" id="lotr-word">Working</span>
+          <span id="lotr-status">Reading LOTR…</span>
+        </div>
+        <button type="button" id="lotr-reload">Check again</button>
+      </div>
+      <div id="lotr-hero"><div class="lt-skel"></div></div>
+      <p class="muted">This page only shows what LOTR knows. It changes nothing itself: an action is a request you send to Claude, or a command you copy into a terminal. It never shows or asks for a password, key or sign-in.</p>
+      <div class="lt-acts" id="lotr-wiz-open" hidden><button type="button" class="primary" id="lotr-connect" aria-controls="lotr-wizard" aria-expanded="false">Connect a service</button></div>
+      <div id="lotr-top"></div>
+    </section>
+    <div class="lt-tabs" role="tablist" aria-label="LOTR">
+      <button type="button" class="lt-tab" role="tab" id="lotr-tab-conn" aria-selected="true" aria-controls="lotr-conns">Connections</button>
+      <button type="button" class="lt-tab" role="tab" id="lotr-tab-maker" aria-selected="false" aria-controls="lotr-maker">Agent maker</button>
+    </div>
+    <section class="lt-panel lt-wiz" id="lotr-wizard" hidden aria-label="Connect a service"></section>
+    <section class="lt-panel" id="lotr-maker" hidden aria-labelledby="lotr-maker-h">
+      <div class="lt-head">
+        <h2 id="lotr-maker-h">Agent maker: an agent of your own for one connection</h2>
+        <button type="button" id="lotr-agents-open">LOTR agents</button>
+      </div>
+      <p class="muted">Each connection below gets a reader (it can only read) and, where the connection can change things, a writer (it can only change). They are built from what the gateway itself knows about the connection, so the lists match what LOTR allows. Nothing is installed until you press Install and confirm; new agents load in your next Claude Code session.</p>
+      <div id="lotr-maker-list" class="lt-list"></div>
+    </section>
+    <section class="lt-panel" aria-labelledby="lotr-conn-h">
+      <h2 id="lotr-conn-h">Connections: what Claude can reach through LOTR</h2>
+      <div id="lotr-conns" class="lt-list"><div class="lt-skel"></div><div class="lt-skel"></div></div>
+    </section>
+    <section class="lt-panel" aria-labelledby="lotr-mach-h">
+      <h2 id="lotr-mach-h">Machines allowed to use this gateway</h2>
+      <div id="lotr-machines" class="lt-list"><div class="lt-skel"></div></div>
+    </section>
+    <section class="lt-panel" aria-labelledby="lotr-prot-h">
+      <h2 id="lotr-prot-h">What protects each kind of operation</h2>
+      <p class="muted" id="lotr-unlock"></p>
+      <div id="lotr-prot" class="lt-prot"><div class="lt-skel"></div></div>
+      <p class="muted" id="lotr-blocked"></p>
+    </section>
+    <section class="lt-panel" aria-labelledby="lotr-out-h">
+      <h2 id="lotr-out-h">Not covered by LOTR</h2>
+      <p id="lotr-out-note"></p>
+      <div id="lotr-out" class="lt-list"><div class="lt-skel"></div></div>
+    </section>
+  </div>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+// gt-pure:begin -- the wizard's rules, with no DOM: which steps a service takes, the shape checks, the one
+// command it builds and the plain lines that say what that command will do. Node runs this block in the tests.
+var LOTRW = (function () {
+  var NAME = /^[a-z0-9][a-z0-9._-]*$/;               // the registry's connection name (before @zone)
+  var TEMPLATE_NAME = /^[a-z][a-z0-9_.-]*$/;          // onboard writes a template by this name
+  var PACKAGE = {                                    // an exact version (or a digest): the same program every time
+    npx: /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*@[0-9][0-9A-Za-z.+-]*$/,
+    uvx: /^[A-Za-z0-9][A-Za-z0-9._-]*(\[[A-Za-z0-9,._-]+\])?==[0-9][0-9A-Za-z.+!-]*$/,
+    docker: /^[a-z0-9][a-z0-9._\/:-]*@sha256:[0-9a-f]{64}$/
+  };
+  var RUNNER = { npx: "npx -y", uvx: "uvx", docker: "docker run -i --rm" };
+  var UNSAFE = /[\s;|&$<>`"'\\(){}*?!#~%]/;
+  // P4 (wizard-ux-spec A2): the name is one line on the review ("It will be called ... (change)"), not a step;
+  // "Before you start" is said on the review too; the zone is asked only when both gateways exist
+  var STEPS = {
+    github: ["service", "zone", "review"],
+    jira: ["service", "zone", "review"],
+    m365: ["service", "zone", "checklist", "review"],
+    stdio: ["service", "zone", "program", "review"],
+    template: ["service", "zone", "pick", "review"],
+    url: ["service", "zone", "url", "review"],
+    "import": ["service", "zone", "import", "review"]
+  };
+  var CONN_ID = /^[a-z0-9][a-z0-9._-]*@[a-z0-9][a-z0-9._-]*$/;
+  var HOST_LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+  var URL_PATH = /^[A-Za-z0-9._~\/%-]*$/;
+  var PRIVATE_SUFFIXES = [".localhost", ".local", ".internal", ".intranet", ".lan", ".home", ".home.arpa", ".corp"];
+  var GENERIC_LABELS = ["www", "mcp", "api"];
+  var RESERVED = ["discover", "agent", "compare", "tune"];
+  var CHECKLIST = [
+    "I have registered an app for this in my organisation's Entra admin centre.",
+    "My IT admin has allowed the Work IQ server for my account.",
+    "I have the app's client id ready to paste."
+  ];
+  var PREP = {
+    github: "Before you start: make a token on GitHub (Settings, Developer settings, Personal access tokens). Give it read access to the repositories you want Claude to see. Keep it ready to paste. You will paste it into a terminal window, not into this page.",
+    jira: "You will sign in to Atlassian in your web browser. LOTR keeps the sign-in; you never type a password here."
+  };
+  var KIND_LINES = {
+    "mcp-oauth": ["Your browser opens the service's sign-in page. Sign in there; you never type a password into this page."],
+    "mcp-http": ["If it needs a key, it asks you to paste it. Nothing is shown while you paste, and it is stored for LOTR only."],
+    "http": ["If it needs a key, it asks you to paste it. Nothing is shown while you paste, and it is stored for LOTR only."],
+    "mcp-stdio": ["It shows the exact program it will run and asks: Run that program on this machine? Type y only if it is what you expect."]
+  };
+  var RUN = "In a terminal of your own, run the command below (Copy, then paste it there and press Enter).";
+
+  // the one gateway home when there is exactly one (the zone question is then skipped and that zone used)
+  function singleZone(w) {
+    var keys = Object.keys((w && typeof w === "object" && w.zones) || {});
+    return keys.length === 1 ? keys[0] : "";
+  }
+  function steps(service, w) {
+    var list = (STEPS[service] || ["service"]).slice();
+    if (w && typeof w === "object" && singleZone(w)) { list = list.filter(function (s) { return s !== "zone"; }); }
+    return list;
+  }
+  function service(w, id) {
+    var s = ((w && w.services) || []).filter(function (x) { return x.id === id; });
+    return s.length ? s[0] : null;
+  }
+  function template(w, name) {
+    var t = ((w && w.templates) || []).filter(function (x) { return x.name === name; });
+    return t.length ? t[0] : null;
+  }
+  // the zone step: a work account never lands on the personal gateway (owner ruling 2026-11-12)
+  function zone(w, z) {
+    var zs = (w && w.zones) || {};
+    if (z !== "work" && z !== "personal") { return { ok: false, why: "Choose Work or Personal." }; }
+    var g = zs[z];
+    if (g && g.can_add) { return { ok: true, gateway: g }; }
+    if (g) { return { ok: false, why: g.why || "This gateway cannot take a new connection." }; }
+    var other = z === "work" ? "personal" : "work";
+    var why = zs[other]
+      ? "This gateway is for " + other + " accounts. Work and personal accounts are kept apart, so a " + z +
+        " account needs its own gateway. Ask Claude to set one up, or choose " +
+        (other === "work" ? "Work" : "Personal") + "."
+      : "LOTR has no gateway for " + z + " accounts on this machine yet. Set one up first.";
+    return { ok: false, why: why, offer: ((w && w.setup_zone) || {})[z] || null };
+  }
+  // a name fit for a setup file (onboard writes one): lower case, starts with a letter, at most 40 characters
+  function tidyName(text, fallback) {
+    var n = String(text || "").toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^[^a-z]+/, "")
+      .replace(/[-._]+$/, "").slice(0, 40).replace(/[-._]+$/, "");
+    return n || fallback;
+  }
+  // a program's name from its package: @scope/notes-mcp@1.2.3 -> notes-mcp, srv[extra]==1.0 -> srv,
+  // ghcr.io/acme/srv@sha256:... -> srv
+  function packageName(c) {
+    var p = String(c.package || "");
+    if (c.runner === "npx") { p = p.replace(/@[^@\/]*$/, ""); }
+    else if (c.runner === "uvx") { p = p.replace(/==.*$/, "").replace(/\[.*\]$/, ""); }
+    else if (c.runner === "docker") { p = p.replace(/@sha256:.*$/, "").replace(/:[^\/:]*$/, ""); }
+    var parts = p.split("/");
+    return tidyName(parts[parts.length - 1], "program");
+  }
+  // an MCP server's name from its host's first label, a generic first label (www, mcp, api) skipped:
+  // mcp.linear.app -> linear, example.com -> example
+  function addressName(host) {
+    var labels = String(host || "").toLowerCase().split(".").filter(function (x) { return x; });
+    while (labels.length > 2 && GENERIC_LABELS.indexOf(labels[0]) >= 0) { labels.shift(); }
+    return tidyName(labels[0], "server");
+  }
+  // the address the person pastes, checked as the server checks it (lotr_ui_wizard.check_url)
+  function checkAddress(u) {
+    u = String(u || "");
+    var bad = { ok: false, error: "Paste the whole address, starting with https, as the server's own page gives it." };
+    if (u.length < 12 || u.length > 300 || /[\s\x00-\x1f\x7f"'`\\<>^{}|]/.test(u)) { return bad; }
+    if (/^http:\/\//i.test(u)) { return { ok: false, error: "The address must start with https, not http: plain http is not used." }; }
+    if (!/^https:\/\//i.test(u)) { return { ok: false, error: "Paste the whole address, starting with https." }; }
+    if (u.indexOf("#") >= 0) { return { ok: false, error: "Paste the address without the part after #." }; }
+    if (u.indexOf("?") >= 0) { return { ok: false, error: "Paste the address without the part after ?: a key or a token never goes in an address." }; }
+    var rest = u.slice(8), slash = rest.indexOf("/");
+    var hostport = slash >= 0 ? rest.slice(0, slash) : rest, path = slash >= 0 ? rest.slice(slash) : "";
+    if (hostport.indexOf("@") >= 0) { return { ok: false, error: "The address must not carry a user name or password." }; }
+    var m = /^([^:\[\]]+)(:[0-9]{1,5})?$/.exec(hostport);
+    if (!m) { return { ok: false, error: "That is not an address LOTR can use." }; }
+    var host = m[1].toLowerCase().replace(/\.$/, "");
+    var priv = { ok: false, error: "That address is a private network address. The page connects only to public https servers." };
+    if (host === "localhost" || host.indexOf(".") < 0) { return priv; }
+    for (var i = 0; i < PRIVATE_SUFFIXES.length; i++) {
+      var s = PRIVATE_SUFFIXES[i];
+      if (host.slice(-s.length) === s) { return priv; }
+    }
+    var ip = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+    var numeric = host.split(".").every(function (x) { return /^(0x[0-9a-f]*|[0-9]+)$/.test(x); });
+    if (ip) {
+      var a = +ip[1], b = +ip[2];
+      if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
+          (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 192 && b === 0) ||
+          (a === 198 && (b === 18 || b === 19 || b === 51)) || (a === 203 && b === 0)) { return priv; }
+    } else if (numeric) { return priv; }               // 0x7f.1, 127.1 and other spellings of an address
+    if (host.length > 253 || !host.split(".").every(function (x) { return HOST_LABEL.test(x); }) || !URL_PATH.test(path)) {
+      return { ok: false, error: "The address has characters LOTR does not take here." };
+    }
+    return { ok: true, host: host };
+  }
+  function baseName(w, c) {
+    if (c.service === "template") { return c.template || ""; }
+    if (c.service === "stdio") { return packageName(c); }
+    if (c.service === "url") { var u = checkAddress(c.url); return u.ok ? addressName(u.host) : ""; }
+    var s = service(w, c.service);
+    return (s && s.name) || "";
+  }
+  // the suggested name: the service's own, or the next free one (github, github-2, ...), so the person
+  // usually never has to type one
+  function defaultName(w, c) {
+    var base = baseName(w, c);
+    if (!base || c.service === "import") { return base; }
+    for (var i = 1; i < 10; i++) {
+      var n = i === 1 ? base : base + "-" + i;
+      if (checkName(w, { service: c.service, zone: c.zone, name: n }).ok) { return n; }
+    }
+    return base;
+  }
+  function checkName(w, c) {
+    var n = String(c.name || "");
+    var g = ((w && w.zones) || {})[c.zone];
+    if (!n) { return { ok: false, error: "Give it a name." }; }
+    if (!NAME.test(n) || n.indexOf("..") >= 0 || n.length > 60) {
+      return { ok: false, error: "Use lower-case letters, digits, dots, dashes and underscores, starting with a letter or digit." };
+    }
+    var writes = c.service === "stdio" || c.service === "url";       // onboard writes a setup file by this name
+    if (writes && !TEMPLATE_NAME.test(n)) {
+      return { ok: false, error: c.service === "url" ? "The name starts with a letter." : "A program's name starts with a letter." };
+    }
+    if (c.service === "url" && (n.length > 40 || RESERVED.indexOf(n) >= 0)) {
+      return { ok: false, error: "Use another name: at most 40 characters, and not discover, agent, compare or tune." };
+    }
+    var id = n + "@" + c.zone;
+    if (g && (g.ids || []).indexOf(id) >= 0) {
+      return { ok: false, error: id + " is already connected. Choose another name." };
+    }
+    // for an address, prepare decides: the same address continues its unfinished setup file (design v2, S10)
+    if (c.service === "stdio" && template(w, n)) {
+      return { ok: false, error: "LOTR already has a setup file named " + n + ". Choose another name." };
+    }
+    return { ok: true, id: id };
+  }
+  // P4b: the servers the page may offer for one gateway, and the chosen ones checked against them
+  function importRows(w, z) { return ((((w && w.imports) || {})[z] || {}).rows || []).slice(); }
+  function checkImport(w, c) {
+    var ids = c.servers || [], can = importRows(w, c.zone).filter(function (r) { return r.can; })
+      .map(function (r) { return r.id; });
+    if (!can.length) { return { ok: false, error: "There is nothing to bring in from Claude Code right now." }; }
+    if (!ids.length) { return { ok: false, error: "Tick at least one server." }; }
+    if (ids.length > 20) { return { ok: false, error: "Choose at most 20 servers at a time." }; }
+    for (var i = 0; i < ids.length; i++) {
+      if (!CONN_ID.test(ids[i]) || can.indexOf(ids[i]) < 0) { return { ok: false, error: "Reload the page and choose again." }; }
+    }
+    return { ok: true };
+  }
+  function checkPackage(c) {
+    var p = String(c.package || "");
+    if (!RUNNER[c.runner]) { return { ok: false, error: "Choose how it is started." }; }
+    if (p.length < 3 || p.length > 200 || UNSAFE.test(p) || !PACKAGE[c.runner].test(p)) {
+      return { ok: false, error: c.runner === "docker" ? "Give the image with its digest, like name@sha256:..." :
+        c.runner === "uvx" ? "Give the package with an exact version, like name==1.2.3" :
+        "Give the package with an exact version, like name@1.2.3" };
+    }
+    return { ok: true };
+  }
+  function templateName(c) {
+    if (c.service === "template") { return c.template; }
+    return { github: "github", jira: "atlassian", m365: "m365" }[c.service] || null;
+  }
+  // the one command, from shape-checked parts only; null when a part is missing or fails its check
+  function command(w, c) {
+    var z = zone(w, c.zone);
+    if (!z.ok) { return null; }
+    var pre = z.gateway.prefix;
+    if (c.service === "import") {
+      if (!checkImport(w, c).ok) { return null; }
+      return pre + " setup-all --apply --no-desktop" + c.servers.map(function (i) { return " --only " + i; }).join("");
+    }
+    var n = checkName(w, c);
+    if (!n.ok) { return null; }
+    if (c.service === "url") {
+      if (!checkAddress(c.url).ok) { return null; }
+      return pre + " onboard " + c.name + " --url \"" + c.url + "\"";
+    }
+    if (c.service === "stdio") {
+      if (!checkPackage(c).ok) { return null; }
+      return pre + " onboard " + c.name + " --package \"" + RUNNER[c.runner] + " " + c.package + "\"";
+    }
+    var t = templateName(c);
+    if (!t || !TEMPLATE_NAME.test(t) || !template(w, t)) { return null; }
+    return pre + " setup " + t + " --id " + n.id;
+  }
+  // an address: what is asked of the server and when (design v2, section 2)
+  var UNLESS = " how it signs in (unless LOTR already knows the service)";
+  var URL_THEN = "If it uses a key, it asks you to paste it: nothing shows while you paste, and it is kept for LOTR only. If it uses a browser sign-in, your browser opens the service's own page.";
+  function hostOf(c) { return checkAddress(c.url).host || "that address"; }
+  function plan(w, c) {
+    var id = c.name + "@" + c.zone, lines = [RUN];
+    if (c.service === "github") {
+      lines.push("It asks you to paste the token. Nothing is shown while you paste, and it is stored for LOTR only.",
+                 "It adds " + id + " and tests it with one harmless read.");
+    } else if (c.service === "jira") {
+      lines.push("Your browser opens Atlassian's sign-in page. Sign in and press Accept.",
+                 "Then it adds " + id + " and tests it with one harmless read.");
+    } else if (c.service === "m365") {
+      lines.push("It shows the address to register in your app, then asks you to paste the client id (not shown).",
+                 "Your browser opens Microsoft's sign-in page.", "Then it adds " + id + " and tests it.");
+    } else if (c.service === "stdio") {
+      lines.push("LOTR looks at the program's description without starting it, then shows the exact command and asks: Run that program on this machine? Type y only if it is what you expect.",
+                 "If the program needs a key, it tells you the one command that stores it (typed in your terminal, not shown).",
+                 "Then it adds " + id + " and tests it.");
+    } else if (c.service === "url") {
+      lines.push("The command asks the server at " + hostOf(c) + UNLESS + ". No key, password or cookie is sent.",
+                 URL_THEN, "Then it adds " + id + " and tests it.");
+    } else if (c.service === "import") {
+      var names = {};
+      importRows(w, c.zone).forEach(function (r) { names[r.id] = r.name; });
+      lines = [RUN].concat((c.servers || []).map(function (i) { return "Brings in " + (names[i] || i) + "."; }));
+      lines.push("LOTR shows the list again and asks y/N before it changes anything. No key or sign-in is copied from Claude Code.");
+    } else {
+      var t = template(w, c.template);
+      lines = lines.concat(KIND_LINES[(t && t.kind) || ""] || []);
+      lines.push("Then it adds " + id + " and tests it.");
+    }
+    return lines;
+  }
+  // S2-S5: what the page sends when gt_ui starts the command in a Terminal (lotr-connect). Exact key sets, the
+  // same shape checks as command(); the server builds the argv itself from a fixed table and checks again.
+  function payload(w, c) {
+    if (!command(w, c)) { return null; }
+    if (c.service === "import") { return { service: "import", zone: c.zone, servers: c.servers.join(" ") }; }
+    var id = c.name + "@" + c.zone;
+    if (c.service === "url") { return { service: "url", id: id, url: c.url }; }
+    if (c.service === "stdio") { return { service: "stdio", id: id, runner: c.runner, package: c.package }; }
+    if (c.service === "template") { return { service: "template", id: id, template: c.template }; }
+    return { service: c.service, id: id };
+  }
+  // the first plan line when the page starts it: the short lotr line the Terminal runs
+  function startLine(c) {
+    var id = c.name + "@" + c.zone;
+    if (c.service === "import") {
+      return "A Terminal window opens and runs: lotr setup-all --apply --no-desktop" +
+        (c.servers || []).map(function (i) { return " --only " + i; }).join("");
+    }
+    if (c.service === "stdio") {
+      return "A Terminal window opens and runs: lotr onboard " + c.name + " --package '" + RUNNER[c.runner] + " " + c.package + "'";
+    }
+    return "A Terminal window opens and runs: lotr setup " + templateName(c) + " --id " + id;
+  }
+  function terminalPlan(w, c) {
+    if (c.service === "url") {
+      // which command runs is known only after the check, whose card names it
+      return ["When you press it, gt first asks the server at " + hostOf(c) + UNLESS + " and shows what it found. Touch ID comes after.",
+              "After Touch ID a Terminal window opens. " + URL_THEN,
+              "Then it adds " + c.name + "@" + c.zone + " and tests it."];
+    }
+    var p = plan(w, c);
+    p[0] = startLine(c);
+    return p;
+  }
+  var TRY = { github: "my open pull requests", jira: "my open Jira issues", m365: "what is on my calendar today" };
+  function tryLine(c) {
+    return "Try: ask Claude \"" + (TRY[c.service] || ("what can you do with " + c.name + "@" + c.zone)) + "\".";
+  }
+  // the success line from the page's own check (spec W3); null when the check did not find it working
+  function worksLine(id, t) {
+    if (!t || t.state !== "connected") { return null; }
+    var o = t.ops || {};
+    return id + " works. Claude can now reach it: " + (o.read || 0) + " read, " + (o.write || 0) + " write, " +
+      (o.consent || 0) + " need your confirmation.";
+  }
+  // a manage button's payload (lotr-manage); rename carries the label, nothing else carries text
+  function manage(action, id, label) {
+    if (["disable", "enable", "sign-in", "remove", "rename"].indexOf(action) < 0) { return null; }
+    var p = { action: action, id: String(id || "") };
+    if (action === "rename") { p.label = String(label || "").trim(); if (!p.label || p.label.length > 60) { return null; } }
+    return p;
+  }
+  return { steps: steps, singleZone: singleZone, service: service, template: template, zone: zone,
+           defaultName: defaultName, checkName: checkName, checkPackage: checkPackage, checkAddress: checkAddress,
+           addressName: addressName, packageName: packageName, importRows: importRows, checkImport: checkImport,
+           command: command, plan: plan, payload: payload, startLine: startLine, terminalPlan: terminalPlan,
+           tryLine: tryLine, worksLine: worksLine, manage: manage, CHECKLIST: CHECKLIST, PREP: PREP, RUNNER: RUNNER };
+})();
+// gt-pure:end
+(function () {
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  var TONE = { "operational": "good", "needs attention": "warn", "unknown": "unknown", "information": "info",
+               "off": "muted", "not set up": "muted" };
+  var WORD = { "connected": "works", "needs sign-in": "needs sign-in", "error": "not working",
+               "not used yet": "not used yet", "disabled": "turned off", "unknown": "unknown" };
+  var TIER_WORDS = { read: "read", write: "write", consent: "need your confirmation", deny: "blocked" };
+  var live = document.getElementById("lotr-live");
+  var statusText = document.getElementById("lotr-status");
+  var reloadBtn = document.getElementById("lotr-reload");
+  var busy = false;
+
+  function badge(word, text) {
+    return el("span", "lt-badge tone-" + (TONE[word] || "unknown"), text || word);
+  }
+  function setBusy(on, text) {
+    busy = on;
+    live.setAttribute("aria-busy", on ? "true" : "false");
+    document.getElementById("lotr-spin").hidden = !on;
+    document.getElementById("lotr-word").hidden = !on;
+    reloadBtn.disabled = on;
+    statusText.textContent = text;
+  }
+  function say(box, text, tone) {
+    var p = el("p", "lt-say" + (tone ? " " + tone : ""), text);
+    p.setAttribute("role", "status");
+    box.appendChild(p);
+    return p;
+  }
+
+  // --- the three routes -----------------------------------------------------------------------------------
+  function commandRoute(box, a) {
+    // the shell's one fix box (G.runBox): a gt script's command gets "Run this in a terminal" (the server asks Touch ID,
+    // rate-limits and journals it); lotr.py's own commands, which ask for secrets at their prompt, stay Copy command
+    box.appendChild(G.runBox(a.command, { title: "LOTR: " + (a.label || a.kind || "a command") }));
+  }
+
+  function claudeRoute(box, a) {
+    var row = el("div", "lt-routes");
+    var ask = el("button", "primary", "Ask Claude to do this");
+    ask.type = "button";
+    row.appendChild(ask);
+    box.appendChild(row);
+    var out = el("div");
+    box.appendChild(out);
+    function send() {
+      clear(out);
+      ask.disabled = true;
+      var p = say(out, "Saving your request for Claude…");
+      var payload = { action: a.kind, label: a.label, summary: a.summary };
+      if (a.request && a.request.target) { payload.target = a.request.target; }
+      G.send("/api/propose", { page: G.page, kind: "lotr-request", payload: payload }).then(function (r) {
+        ask.disabled = false;
+        var d = r.data || {};
+        if (r.status === 200 && d.ok) {
+          p.className = "lt-say good";
+          p.textContent = "Saved for Claude. Tell Claude \"sent\": Claude reads it and asks you before anything runs.";
+          return;
+        }
+        if (r.status === 423) {
+          clear(out);
+          G.lockCard(out, { title: "Confirm it is you to ask Claude",
+                            why: "Requests to Claude need one Touch ID per browser session.",
+                            onUnlocked: function () { clear(out); send(); } });
+          return;
+        }
+        p.className = "lt-say warn";
+        p.textContent = "Not sent: " + (d.error || ("HTTP " + r.status));
+      }).catch(function () {
+        ask.disabled = false;
+        p.className = "lt-say warn";
+        p.textContent = "Not sent: the page could not reach its server.";
+      });
+    }
+    ask.addEventListener("click", function () {
+      G.read("/api/gate").then(function (r) {
+        var g = r.data || {};
+        if (r.status !== 200) { clear(out); say(out, "Not sent: " + (g.error || "the page could not read its lock."), "warn"); return; }
+        if (!g.claude_requests) {
+          clear(out);
+          say(out, "Requests to Claude are turned off, so nothing was sent. Use Copy command instead, or turn requests on with \"Let this page ask Claude\" at the top of the page.", "warn");
+          return;
+        }
+        send();
+      }).catch(function () { clear(out); say(out, "Not sent: the page could not reach its server.", "warn"); });
+    });
+  }
+
+  function settingRoute(box, a) {
+    var row = el("div", "lt-routes");
+    var go = el("button", "primary", "Change it (Touch ID)");
+    go.type = "button";
+    row.appendChild(go);
+    box.appendChild(row);
+    var confirmBox = el("div");
+    box.appendChild(confirmBox);
+    go.addEventListener("click", function () {
+      go.disabled = true;
+      G.change(confirmBox, "setting", { name: a.setting.name, value: String(a.setting.value) }, {
+        done: function (r) {
+          go.disabled = false;
+          if (r && r.applied) { setTimeout(load, 800); }
+        }
+      });
+    });
+  }
+
+  function actionButton(host, a) {
+    var b = el("button", null, a.label);
+    b.type = "button";
+    b.setAttribute("aria-expanded", "false");
+    var panel = el("div", "lt-act");
+    panel.hidden = true;
+    b.addEventListener("click", function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+      if (!open || panel.firstChild) { return; }
+      if (a.changes_access) { panel.appendChild(el("p", "lt-access", "This changes who or what can be reached.")); }
+      panel.appendChild(el("p", null, a.summary));
+      if (a.routes.indexOf("setting") >= 0 && a.setting) { settingRoute(panel, a); }
+      if (a.routes.indexOf("claude") >= 0) { claudeRoute(panel, a); }
+      if (a.routes.indexOf("command") >= 0 && a.command) {
+        if (a.routes.indexOf("claude") >= 0) { panel.appendChild(el("p", "muted", "Or do it yourself:")); }
+        commandRoute(panel, a);
+      }
+    });
+    host.appendChild(b);
+    return panel;
+  }
+  function actions(item, list) {
+    if (!list || !list.length) { return; }
+    var row = el("div", "lt-acts");
+    var panels = [];
+    list.forEach(function (a) { panels.push(actionButton(row, a)); });
+    item.appendChild(row);
+    panels.forEach(function (p) { item.appendChild(p); });
+  }
+
+  // --- sections ---------------------------------------------------------------------------------------------
+  function tiers(c) {
+    var box = el("div", "lt-tiers");
+    ["read", "write", "consent", "deny"].forEach(function (t) {
+      var n = (c.ops || {})[t] || 0;
+      if (n || t !== "deny") { box.appendChild(el("span", "lt-tier", n + " " + TIER_WORDS[t])); }
+    });
+    return box;
+  }
+  function opNames(c) {
+    var d = el("details", "lt-ops");
+    d.appendChild(el("summary", null, "Which operations are which"));
+    ["read", "write", "consent", "deny"].forEach(function (t) {
+      var names = (c.op_names || {})[t] || [];
+      if (!names.length) { return; }
+      d.appendChild(el("h3", null, names.length + " " + TIER_WORDS[t]));
+      var ul = el("ul");
+      names.forEach(function (n) { ul.appendChild(el("li", "lt-id", n)); });
+      d.appendChild(ul);
+    });
+    if (c.ops_note) { d.appendChild(el("p", "muted", c.ops_note)); }
+    return d;
+  }
+  function connection(c) {
+    var item = el("article", "lt-item tone-" + (TONE[c.word] || "unknown"));
+    item.setAttribute("data-gt-item", c.name);
+    var row = el("div", "row");
+    row.appendChild(el("span", "lt-name", c.name));
+    row.appendChild(badge(c.word, WORD[c.state] || c.state));
+    item.appendChild(row);
+    item.appendChild(el("span", "lt-id", c.id + " · " + c.kind));
+    if (c.description) { item.appendChild(el("p", "muted", c.description)); }
+    item.appendChild(el("p", null, c.plain));
+    if (c.credential_stored === false) { item.appendChild(el("p", "lt-say warn", "LOTR holds no sign-in or key for it yet.")); }
+    item.appendChild(tiers(c));
+    item.appendChild(opNames(c));
+    var wired = !!(W && W.wired);
+    actions(item, (c.actions || []).filter(function (a) { return !(wired && a.kind === "check-now"); }));
+    if (wired) { manageRow(item, c); }
+    return item;
+  }
+
+  // --- S3/S4: Check it again (read-only, no Touch ID), and Turn off / Turn on / Rename / Sign in again / Remove
+  // (each a lotr-manage change: the Touch ID dialog names it; Turn on, Sign in again and Remove then open a
+  // Terminal where lotr asks you itself).
+  function manageRow(item, c) {
+    var row = el("div", "lt-acts");
+    var box = el("div");
+    var out = el("p", "lt-say");
+    out.setAttribute("role", "status");
+    out.setAttribute("aria-live", "polite");
+    function button(label, fn) {
+      var b = el("button", null, label);
+      b.type = "button";
+      b.addEventListener("click", fn);
+      row.appendChild(b);
+      return b;
+    }
+    function tell(text, tone) { out.className = "lt-say" + (tone ? " " + tone : ""); out.textContent = text; }
+    var check = button("Check it again", function () {
+      check.disabled = true;
+      tell("Asking LOTR once whether " + c.id + " answers…");
+      G.send("/api/lotr/test", { id: c.id }).then(function (r) {
+        var d = r.data || {};
+        if (r.status !== 200) { tell(d.error || ("The check did not run (HTTP " + r.status + ")."), "warn"); return; }
+        tell((LOTRW.worksLine(c.id, d) || d.plain || "") + (d.checked_at ? " (checked " + d.checked_at + ")" : ""),
+             d.state === "connected" ? "good" : "warn");
+      }).catch(function () { tell("The page could not reach its server.", "warn"); })
+        .then(function () { setTimeout(function () { check.disabled = false; }, 1500); });
+    });
+    function change(action, label) {
+      var p = LOTRW.manage(action, c.id, label);
+      if (!p) { tell("Give a name of 1 to 60 characters.", "warn"); return; }
+      tell("");
+      G.change(box, "lotr-manage", p, {
+        done: function (r) {
+          if (!r || !r.applied) { return; }
+          if (r.attempt) { follow(r.attempt); return; }
+          tell(r.message || "Done.", "good");
+          setTimeout(load, 1500);
+        }
+      });
+    }
+    function follow(aid) {
+      tell("Waiting for you in the Terminal window. Follow what it says there; this updates by itself.");
+      (function again() {
+        G.read("/api/lotr/attempt?id=" + encodeURIComponent(aid)).then(function (r) {
+          var a = r.data || {};
+          if (r.status === 200 && a.state === "waiting") { setTimeout(again, 2500); return; }
+          if (r.status === 200 && a.state === "finished" && a.ok !== false) { tell("Done.", "good"); setTimeout(load, 1500); return; }
+          tell("It did not finish: " + (a.reason || a.step || a.error || "the Terminal window was closed.") , "warn");
+        }).catch(function () { setTimeout(again, 5000); });
+      })();
+    }
+    if (W.route === "terminal") {
+      var m = c.manage || {};
+      if (m.enabled) { button("Turn off", function () { change("disable"); }); }
+      else { button("Turn on", function () { change("enable"); }); }
+      button("Rename", function () {
+        clear(box);
+        var f = el("div", "lt-field");
+        var lab = el("label", null, "Name shown on this page");
+        var inp = el("input");
+        inp.type = "text";
+        inp.id = "lotr-rename-" + c.id.replace(/[^a-z0-9]/g, "-");
+        inp.autocomplete = "off";
+        inp.maxLength = 60;
+        inp.value = c.name || "";
+        lab.setAttribute("for", inp.id);
+        f.appendChild(lab);
+        f.appendChild(inp);
+        f.appendChild(el("p", "lt-help", "Only the name on this page changes; the id stays " + c.id + "."));
+        var go = el("button", "primary", "Rename (Touch ID)");
+        go.type = "button";
+        go.addEventListener("click", function () { change("rename", inp.value); });
+        f.appendChild(go);
+        box.appendChild(f);
+        inp.focus();
+      });
+      if (m.oauth) { button("Sign in again", function () { change("sign-in"); }); }
+      button("Remove", function () { change("remove"); });
+    } else if (W.route_why) {
+      item.appendChild(el("p", "muted", W.route_why));
+    }
+    item.appendChild(row);
+    item.appendChild(out);
+    item.appendChild(box);
+  }
+  function machine(m) {
+    var item = el("article", "lt-item tone-" + (m.revoked ? "muted" : "info"));
+    var row = el("div", "row");
+    row.appendChild(el("span", "lt-name", m.machine));
+    row.appendChild(badge(m.revoked ? "off" : "information", m.revoked ? "revoked" : "enrolled"));
+    item.appendChild(row);
+    item.appendChild(el("span", "lt-id", m.id));
+    item.appendChild(el("p", null, m.plain));
+    actions(item, m.actions);
+    return item;
+  }
+
+  function renderMaker(gws) {
+    var box = document.getElementById("lotr-maker-list");
+    clear(box);
+    var any = false;
+    gws.forEach(function (g) {
+      (g.connections || []).forEach(function (c) {
+        var m = c.agent_maker;
+        if (!m) { return; }
+        any = true;
+        var item = el("article", "lt-item tone-info");
+        var row = el("div", "row");
+        row.appendChild(el("span", "lt-name", c.name));
+        row.appendChild(el("span", "lt-id", c.id));
+        item.appendChild(row);
+        if (m.error) { item.appendChild(el("p", "lt-say warn", m.error)); box.appendChild(item); return; }
+        if (m.ops) {
+          item.appendChild(el("p", "muted", m.ops.read + " read, " + m.ops.write + " change and " + m.ops.consent + " confirm-first operations."));
+        }
+        (m.files || []).forEach(function (f) {
+          var kind = /-writer\.md$/.test(f.name) ? "Writer (changes only)" : "Reader (reads only)";
+          var line = el("div", "row");
+          line.appendChild(el("span", "lt-name", kind));
+          line.appendChild(el("span", "lt-tier", f.state === "installed" ? "installed" : f.state === "different" ? "a different file is already installed" : "not installed"));
+          item.appendChild(line);
+          var det = el("details");
+          det.appendChild(el("summary", null, "Show " + f.name));
+          det.appendChild(el("pre", "lt-pre", (f.lines || []).join("\n")));
+          item.appendChild(det);
+        });
+        if ((m.files || []).some(function (f) { return f.state !== "installed"; }) || !(m.files || []).length) {
+          item.appendChild(G.runBox(m.install, { title: "LOTR: make agents for " + c.id }));
+        }
+        box.appendChild(item);
+      });
+    });
+    if (!any) { box.appendChild(el("p", null, "No connections yet, so there is nothing to make an agent for.")); }
+  }
+  function showTab(name) {
+    var maker = name === "maker";
+    document.getElementById("lotr-tab-conn").setAttribute("aria-selected", maker ? "false" : "true");
+    document.getElementById("lotr-tab-maker").setAttribute("aria-selected", maker ? "true" : "false");
+    Array.prototype.forEach.call(document.querySelectorAll(".lt-panel"), function (p) {
+      if (p.id === "lotr-live") { return; }
+      if (p.id === "lotr-maker") { p.hidden = !maker; } else if (p.id === "lotr-wizard") { if (maker) { p.hidden = true; } } else { p.hidden = maker; }
+    });
+  }
+  document.getElementById("lotr-tab-conn").addEventListener("click", function () { showTab("conn"); });
+  document.getElementById("lotr-tab-maker").addEventListener("click", function () { showTab("maker"); });
+  document.getElementById("lotr-agents-open").addEventListener("click", function () {
+    var t = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+    window.open("/p/lotr-agents?frame=1#t=" + encodeURIComponent(t), "gt-lotr-agents", "popup,noopener,width=1000,height=800");
+  });
+  function render(d) {
+    var hero = document.getElementById("lotr-hero");
+    clear(hero);
+    var head = el("div", "row lt-head");
+    head.appendChild(el("h3", null, d.headline || "LOTR"));
+    head.appendChild(badge(d.state, d.state));
+    hero.appendChild(head);
+    hero.appendChild(el("p", null, d.summary || ""));
+    if (d.error) { hero.appendChild(el("p", "lt-say warn", d.error)); }
+    var top = document.getElementById("lotr-top");
+    clear(top);
+    actions(top, d.actions);
+
+    var conns = document.getElementById("lotr-conns");
+    var machines = document.getElementById("lotr-machines");
+    clear(conns);
+    clear(machines);
+    var gws = d.gateways || [];
+    if (!gws.length) {
+      conns.appendChild(el("p", null, "No connections: LOTR is not set up on this machine yet. Use \"Set up LOTR\" above."));
+      machines.appendChild(el("p", null, "No machines: there is no gateway for them to use."));
+    }
+    gws.forEach(function (g) {
+      var gh = el("div", "lt-item tone-" + (g.daemon && g.daemon.running === false ? "warn" : "info"));
+      var row = el("div", "row");
+      row.appendChild(el("span", "lt-name", "Gateway: " + g.zone));
+      row.appendChild(el("span", "lt-tier", g.mode + " mode"));
+      gh.appendChild(row);
+      gh.appendChild(el("span", "lt-id", g.home));
+      if (g.daemon && g.daemon.message) { gh.appendChild(el("p", null, g.daemon.message)); }
+      if (g.problem) { gh.appendChild(el("p", "lt-say warn", g.problem)); }
+      if (g.empty) { gh.appendChild(el("p", null, g.empty)); }
+      actions(gh, g.actions);
+      conns.appendChild(gh);
+      (g.connections || []).forEach(function (c) { conns.appendChild(connection(c)); });
+      var mh = el("p", "muted", "Gateway " + g.zone + ": " + (g.machines_note || ""));
+      machines.appendChild(mh);
+      if (!(g.machines || []).length) { machines.appendChild(el("p", null, "No machines enrolled: only this machine uses it.")); }
+      (g.machines || []).forEach(function (m) { machines.appendChild(machine(m)); });
+    });
+
+    renderMaker(gws);
+    var p = d.protection || {};
+    document.getElementById("lotr-unlock").textContent = p.unlock_plain || "";
+    var prot = document.getElementById("lotr-prot");
+    clear(prot);
+    (p.rows || []).forEach(function (r) {
+      var lv = r.level === "open" || r.level === "off" ? "information" : r.level === "unknown" ? "unknown" :
+               r.level === "locked" || r.level === "deny" ? "needs attention" : "operational";
+      var item = el("article", "lt-item tone-" + TONE[lv]);
+      var row = el("div", "row");
+      row.appendChild(el("span", "lt-name", r.label));
+      if (typeof r.operations === "number") { row.appendChild(el("span", "lt-tier", r.operations + " operations")); }
+      item.appendChild(row);
+      item.appendChild(el("p", "muted", r.what));
+      item.appendChild(el("p", null, r.plain));
+      if (r.also) { item.appendChild(el("p", null, r.also)); }
+      item.appendChild(el("span", "lt-id", "gt unlock scope " + r.scope + ": " + r.level));
+      prot.appendChild(item);
+    });
+    document.getElementById("lotr-blocked").textContent = p.note || "";
+
+    var o = d.outside || {};
+    document.getElementById("lotr-out-note").textContent = o.note || "";
+    var out = document.getElementById("lotr-out");
+    clear(out);
+    if (!(o.servers || []).length) { out.appendChild(el("p", "muted", "Claude Code lists no MCP servers of its own on this machine.")); }
+    (o.servers || []).forEach(function (s) {
+      var item = el("article", "lt-item tone-warn");
+      var row = el("div", "row");
+      row.appendChild(el("span", "lt-name", s.name));
+      row.appendChild(el("span", "lt-tier", s.kind));
+      item.appendChild(row);
+      item.appendChild(el("p", null, s.where + (s.also_in_lotr ? ". Also in LOTR as " + s.also_in_lotr + ", but Claude Code's direct link to it is still not covered." : ". Not in LOTR.")));
+      out.appendChild(item);
+    });
+    (o.problems || []).forEach(function (t) { out.appendChild(el("p", "lt-say warn", t)); });
+  }
+
+  // --- the connect-a-service wizard (read-only: it ends in one command to copy) -------------------------
+  var wizBox = document.getElementById("lotr-wizard");
+  var wizOpenRow = document.getElementById("lotr-wiz-open");
+  var wizOpen = document.getElementById("lotr-connect");
+  var W = null;                                   // the page data's wizard block, refreshed on every load
+  var ws = null;                                  // {i, choice, error}: the wizard's state while it is open
+  var STEP_TITLES = {
+    service: "What should Claude reach?", zone: "Is this a work account or a personal one?",
+    pick: "Which setup file?", checklist: "Before you start: Microsoft 365 needs your IT admin",
+    program: "How is it started?", url: "Paste the server's address",
+    "import": "Which of Claude Code's MCP servers?", review: "Connect"
+  };
+
+  function wizSteps() { return LOTRW.steps(ws.choice.service, W); }
+  function wizClose() {
+    pollGen += 1;
+    ws = null;
+    wizBox.hidden = true;
+    clear(wizBox);
+    wizOpen.setAttribute("aria-expanded", "false");
+    wizOpen.focus();
+  }
+  function wizStart() {
+    ws = { i: 0, choice: { service: "", zone: LOTRW.singleZone(W), name: "", template: "", runner: "npx", package: "",
+                           url: "", servers: null, ticks: [] },
+           error: "", phase: null, nameEdited: false, nameOpen: false };
+    wizBox.hidden = false;
+    wizOpen.setAttribute("aria-expanded", "true");
+    wizRender(true);
+  }
+  function radio(group, value, label, checked, onPick, extra) {
+    var lab = el("label", "lt-choice" + (extra && extra.off ? " off" : ""));
+    var r = el("input");
+    r.type = "radio";
+    r.name = group;
+    r.value = value;
+    r.checked = !!checked;
+    r.disabled = !!(extra && extra.off);
+    r.addEventListener("change", function () { if (r.checked) { onPick(value); } });
+    lab.appendChild(r);
+    var body = el("span");
+    body.appendChild(el("strong", null, label));
+    if (extra && extra.what) { body.appendChild(document.createTextNode(": " + extra.what)); }
+    if (extra && extra.badge) { body.appendChild(el("span", "lt-badge tone-info", extra.badge)); }
+    if (extra && extra.note) { body.appendChild(el("span", "lt-help", " " + extra.note)); }
+    lab.appendChild(body);
+    return lab;
+  }
+  function errorLine(sec, input) {
+    var p = el("p", "lt-say warn", ws.error || "");
+    p.id = "lotr-wiz-err";
+    p.setAttribute("role", "status");
+    p.setAttribute("aria-live", "polite");
+    p.hidden = !ws.error;
+    if (input) { input.setAttribute("aria-describedby", (input.getAttribute("aria-describedby") || "") + " lotr-wiz-err"); }
+    sec.appendChild(p);
+    return p;
+  }
+  // can the person go on from this step? -> "" or the reason, in plain words
+  function wizBlocker(step) {
+    var c = ws.choice;
+    if (step === "service") { return c.service ? "" : "Choose what Claude should reach."; }
+    if (step === "zone") { var z = LOTRW.zone(W, c.zone); return z.ok ? "" : (c.zone ? z.why : "Choose Work or Personal."); }
+    if (step === "pick") { return c.template ? "" : "Choose a setup file."; }
+    if (step === "checklist") {
+      return ws.choice.ticks.filter(function (t) { return t === true; }).length === LOTRW.CHECKLIST.length ? "" :
+        "Microsoft 365 needs these from your IT admin first. When you have them, come back and press Next.";
+    }
+    if (step === "program") { var p = LOTRW.checkPackage(c); return p.ok ? "" : p.error; }
+    if (step === "url") { var u = LOTRW.checkAddress(c.url); return u.ok ? "" : u.error; }
+    if (step === "import") { var m = LOTRW.checkImport(W, c); return m.ok ? "" : m.error; }
+    return "";
+  }
+  function wizGo(delta) {
+    var list = wizSteps(), step = list[ws.i];
+    if (delta > 0) {
+      var why = wizBlocker(step);
+      if (why) { ws.error = why; wizRender(false); return; }
+    }
+    ws.error = "";
+    ws.i = Math.max(0, Math.min(list.length - 1, ws.i + delta));
+    if (list[ws.i] === "review" && ws.choice.service !== "import") {
+      // the name is suggested, free and valid when it can be (github, github-2, ...); one the person typed stays
+      if (!ws.nameEdited) { ws.choice.name = LOTRW.defaultName(W, ws.choice); }
+      ws.nameOpen = ws.nameOpen || !LOTRW.checkName(W, ws.choice).ok;
+    }
+    wizRender(true);
+  }
+  // L0 (wizard-ux-spec A2): what must be true first, shown only when something is missing, each with its fix
+  function prereqPanel(sec) {
+    var p = W.prereq;
+    if (!p || !p.missing) { return; }
+    var box = el("div", "lt-item tone-warn");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "Before you connect");
+    box.appendChild(el("p", "lt-name", "Before you connect"));
+    (p.rows || []).forEach(function (r) {
+      var row = el("div", "lt-pre");
+      row.appendChild(badge(r.ok ? "operational" : "needs attention", r.ok ? "ok" : "missing"));
+      row.appendChild(el("span", null, r.text));
+      box.appendChild(row);
+      if (!r.ok && r.fix) { actions(box, [r.fix]); }
+    });
+    sec.appendChild(box);
+  }
+  function stepService(sec) {
+    prereqPanel(sec);
+    var fs = el("fieldset");
+    fs.appendChild(el("legend", null, "Choose one"));
+    (W.services || []).forEach(function (s) {
+      fs.appendChild(radio("lotr-wiz-service", s.id, s.title, ws.choice.service === s.id, function (v) {
+        if (ws.choice.service !== v) { ws.nameEdited = false; ws.nameOpen = false; ws.choice.servers = null; }
+        ws.choice.service = v;
+        ws.choice.template = "";
+        ws.error = "";
+      }, { what: s.what, off: !s.available,
+           note: s.available ? "" : (s.note ? "(" + s.note + ")" : "(LOTR has no setup file for it here yet.)") }));
+    });
+    sec.appendChild(fs);
+  }
+  function stepZone(sec) {
+    var fs = el("fieldset");
+    fs.appendChild(el("legend", null, "Work and personal accounts are kept apart: each has a gateway of its own."));
+    var out = el("div");
+    function why() {
+      clear(out);
+      var z = LOTRW.zone(W, ws.choice.zone);
+      if (!ws.choice.zone || z.ok) { return; }
+      out.appendChild(el("p", "lt-say warn", z.why));
+      if (z.offer) { actions(out, [z.offer]); }
+    }
+    [["work", "Work"], ["personal", "Personal"]].forEach(function (p) {
+      fs.appendChild(radio("lotr-wiz-zone", p[0], p[1], ws.choice.zone === p[0], function (v) {
+        ws.choice.zone = v;
+        ws.error = "";
+        why();
+      }));
+    });
+    sec.appendChild(fs);
+    sec.appendChild(out);
+    why();
+  }
+  function stepPick(sec) {
+    var list = W.templates || [];
+    if (!list.length) {
+      sec.appendChild(el("p", null, W.templates_problem || "LOTR has no setup file for this service yet. Claude can research one for you."));
+      if (W.claude_requests && W.research) { actions(sec, [W.research]); }
+      return;
+    }
+    var fs = el("fieldset");
+    fs.appendChild(el("legend", null, "Setup files LOTR has on this machine"));
+    list.forEach(function (t) {
+      fs.appendChild(radio("lotr-wiz-template", t.name, t.name, ws.choice.template === t.name, function (v) {
+        ws.choice.template = v;
+        ws.error = "";
+      }, { what: t.summary, badge: t.badge,
+           note: t.facts_unverified ? "Some facts in this setup file have not been checked." : "" }));
+    });
+    sec.appendChild(fs);
+    sec.appendChild(el("p", "lt-help", "Not in the list? LOTR has no setup file for it yet." +
+                       (W.claude_requests ? " Claude can research one for you:" : "")));
+    if (W.claude_requests && W.research) { actions(sec, [W.research]); }
+  }
+  // the name, as one line on the review: "It will be called github@personal (change)"; Change opens the field
+  function nameLine(sec) {
+    var c = ws.choice, n = LOTRW.checkName(W, c);
+    var line = el("p", "lt-say");
+    line.appendChild(document.createTextNode("It will be called "));
+    line.appendChild(el("strong", null, (c.name || "NAME") + "@" + c.zone));
+    line.appendChild(document.createTextNode(" "));
+    var ch = el("button", "lt-link", ws.nameOpen ? "(keep it)" : "(change)");
+    ch.type = "button";
+    ch.setAttribute("aria-expanded", ws.nameOpen ? "true" : "false");
+    ch.setAttribute("aria-controls", "lotr-wiz-name");
+    ch.addEventListener("click", function () {
+      if (ws.nameOpen && !LOTRW.checkName(W, ws.choice).ok) { return; }
+      ws.nameOpen = !ws.nameOpen;
+      wizRender(false);
+    });
+    line.appendChild(ch);
+    sec.appendChild(line);
+    if (!ws.nameOpen) { return null; }
+    var f = el("div", "lt-field");
+    var lab = el("label", null, "Name");
+    var inp = el("input");
+    inp.type = "text";
+    inp.id = "lotr-wiz-name";
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.maxLength = 60;
+    inp.value = c.name;
+    lab.setAttribute("for", inp.id);
+    var help = el("p", "lt-help");
+    help.id = "lotr-wiz-name-help";
+    var err = el("p", "lt-say warn", n.ok ? "" : n.error);
+    err.setAttribute("role", "status");
+    err.setAttribute("aria-live", "polite");
+    function say() {
+      help.textContent = "Lower-case letters, digits, dots and dashes. It becomes " +
+        (ws.choice.name || "NAME") + "@" + ws.choice.zone + ". Press Enter to use it.";
+      var k = LOTRW.checkName(W, ws.choice);
+      err.textContent = k.ok ? "" : k.error;
+    }
+    inp.setAttribute("aria-describedby", help.id);
+    inp.addEventListener("input", function () { ws.choice.name = inp.value.trim(); ws.nameEdited = true; say(); });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") { return; }
+      e.preventDefault();
+      if (LOTRW.checkName(W, ws.choice).ok) { ws.nameOpen = false; wizRender(false); }
+    });
+    say();
+    f.appendChild(lab);
+    f.appendChild(inp);
+    f.appendChild(help);
+    f.appendChild(err);
+    var z = LOTRW.singleZone(W);
+    if (z) {
+      // the zone question was skipped: say where it goes, and how a work (or personal) account gets its own
+      var other = z === "work" ? "personal" : "work";
+      f.appendChild(el("p", "lt-help", "This goes on your " + z + " gateway. Work and personal accounts are kept apart: for a " +
+                       other + " account, set up a " + other + " gateway first."));
+      var offer = (W.setup_zone || {})[other];
+      if (offer) { actions(f, [offer]); }
+    }
+    sec.appendChild(f);
+    return inp;
+  }
+  function stepChecklist(sec) {
+    var fs = el("fieldset");
+    fs.appendChild(el("legend", null, "Tick each one that is true. These stay on this page and are not sent anywhere."));
+    LOTRW.CHECKLIST.forEach(function (text, i) {
+      var lab = el("label", "lt-choice");
+      var cb = el("input");
+      cb.type = "checkbox";
+      cb.checked = !!ws.choice.ticks[i];
+      cb.addEventListener("change", function () { ws.choice.ticks[i] = cb.checked; ws.error = ""; });
+      lab.appendChild(cb);
+      lab.appendChild(el("span", null, text));
+      fs.appendChild(lab);
+    });
+    sec.appendChild(fs);
+  }
+  function stepProgram(sec) {
+    var fs = el("fieldset");
+    fs.appendChild(el("legend", null, "How is it started?"));
+    // the runtime is checked only now, and only for the runner picked (wizard-ux-spec A2, L0)
+    var rt = el("p", "lt-say");
+    rt.setAttribute("role", "status");
+    rt.setAttribute("aria-live", "polite");
+    function runtime() {
+      var r = (W.runtimes || {})[ws.choice.runner];
+      rt.className = "lt-say" + (r && !r.ok ? " warn" : "");
+      rt.textContent = !r ? "" : r.ok ? ws.choice.runner + " is installed on this " + (W.platform === "mac" ? "Mac." : "computer.") :
+        r.fix + " You can still go on: LOTR says the same in the Terminal and stops before it runs anything.";
+    }
+    ["npx", "uvx", "docker"].forEach(function (r) {
+      fs.appendChild(radio("lotr-wiz-runner", r, r, ws.choice.runner === r, function (v) {
+        ws.choice.runner = v;
+        ws.error = "";
+        runtime();
+      }));
+    });
+    sec.appendChild(fs);
+    runtime();
+    sec.appendChild(rt);
+    var f = el("div", "lt-field");
+    var lab = el("label", null, "Its package, with an exact version");
+    var inp = el("input");
+    inp.type = "text";
+    inp.id = "lotr-wiz-package";
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.maxLength = 200;
+    inp.value = ws.choice.package;
+    lab.setAttribute("for", inp.id);
+    var help = el("p", "lt-help", "An exact version means the same program runs every time: name@1.2.3 (npx), name==1.2.3 (uvx), or an image with its digest (docker).");
+    help.id = "lotr-wiz-package-help";
+    inp.setAttribute("aria-describedby", help.id);
+    inp.addEventListener("input", function () { ws.choice.package = inp.value.trim(); });
+    f.appendChild(lab);
+    f.appendChild(inp);
+    f.appendChild(help);
+    sec.appendChild(f);
+    return inp;
+  }
+  // L2-url: one field. The server checks it again and never echoes it
+  function stepAddress(sec) {
+    var f = el("div", "lt-field");
+    var lab = el("label", null, "The server's address");
+    var inp = el("input");
+    inp.type = "text";
+    inp.id = "lotr-wiz-url";
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.maxLength = 300;
+    if (W.address_example) { inp.placeholder = W.address_example; }
+    inp.value = ws.choice.url;
+    lab.setAttribute("for", inp.id);
+    var help = el("p", "lt-help", (W.route === "terminal" ?
+      "On the next step, the button there asks the server at this address how it signs in (unless LOTR already knows the service), before Touch ID." :
+      "The command on the next step asks the server at this address how it signs in (unless LOTR already knows the service).") +
+      " No key, password or cookie is sent. You never type a key here.");
+    help.id = "lotr-wiz-url-help";
+    inp.setAttribute("aria-describedby", help.id);
+    inp.addEventListener("input", function () {
+      if (ws.choice.url !== inp.value.trim()) { ws.nameEdited = false; }
+      ws.choice.url = inp.value.trim();
+    });
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); wizGo(1); } });
+    f.appendChild(lab);
+    f.appendChild(inp);
+    f.appendChild(help);
+    sec.appendChild(f);
+    return inp;
+  }
+  // L2-import: what `lotr setup-all` (no --apply) would do with each of Claude Code's MCP servers; the ones it
+  // would add are ticked, the rest say why not
+  function stepImport(sec) {
+    var rows = LOTRW.importRows(W, ws.choice.zone), can = rows.filter(function (r) { return r.can; });
+    if (ws.choice.servers === null) { ws.choice.servers = can.slice(0, 20).map(function (r) { return r.id; }); }
+    var block = ((W.imports || {})[ws.choice.zone]) || {};
+    if (!rows.length) {
+      sec.appendChild(el("p", null, "Claude Code has no MCP servers of its own on this machine, so there is nothing to bring in."));
+    }
+    if (can.length) {
+      var fs = el("fieldset");
+      fs.appendChild(el("legend", null, "Ticked ones come into LOTR, where its read, write and confirmation rules apply. Nothing changes until you say yes in the Terminal."));
+      can.forEach(function (r) {
+        var lab = el("label", "lt-choice");
+        var cb = el("input");
+        cb.type = "checkbox";
+        cb.name = "lotr-wiz-import";
+        cb.value = r.id;
+        cb.checked = ws.choice.servers.indexOf(r.id) >= 0;
+        cb.addEventListener("change", function () {
+          var have = ws.choice.servers.filter(function (x) { return x !== r.id; });
+          if (cb.checked) { have.push(r.id); }
+          ws.choice.servers = can.map(function (x) { return x.id; }).filter(function (x) { return have.indexOf(x) >= 0; });
+          ws.error = "";
+        });
+        lab.appendChild(cb);
+        var body = el("span");
+        body.appendChild(el("strong", null, r.name));
+        body.appendChild(document.createTextNode(" (" + r.kind + "): " + r.creates));
+        lab.appendChild(body);
+        fs.appendChild(lab);
+      });
+      sec.appendChild(fs);
+    }
+    var other = rows.filter(function (r) { return !r.can; });
+    if (other.length) {
+      var more = el("details", "lt-ops");
+      more.appendChild(el("summary", null, other.length + " not offered here"));
+      var ul = el("ul", "lt-plan");
+      other.forEach(function (r) { ul.appendChild(el("li", null, r.name + ": " + r.why)); });
+      more.appendChild(ul);
+      sec.appendChild(more);
+    }
+    (block.problems || []).forEach(function (t) { sec.appendChild(el("p", "lt-say warn", t)); });
+  }
+  function stepReview(sec) {
+    var c = ws.choice, cmd = LOTRW.command(W, c), inp = null;
+    if (LOTRW.PREP[c.service]) { sec.appendChild(el("p", null, LOTRW.PREP[c.service])); }
+    if (c.service !== "import") { inp = nameLine(sec); }
+    if (ws.nameOpen) { return inp; }                // the name first; the plan and Start come back with it
+    if (!cmd) {
+      sec.appendChild(el("p", "lt-say warn", "Something in the earlier steps is missing. Press Back and check them."));
+      return null;
+    }
+    var start = W.route === "terminal";
+    sec.appendChild(el("p", "lt-name", "What will happen:"));
+    var ul = el("ul", "lt-plan");
+    (start ? LOTRW.terminalPlan(W, c) : LOTRW.plan(W, c)).forEach(function (line) { ul.appendChild(el("li", null, line)); });
+    sec.appendChild(ul);
+    var g = LOTRW.zone(W, c.zone).gateway || {};
+    if (g.running === false) {
+      sec.appendChild(el("p", "lt-say warn", "The LOTR gateway is not running. Setup still adds the connection, but Claude can use it only once the gateway is started."));
+    }
+    if (start) {
+      // S2: the server builds the command from a fixed table and hashes it; the Touch ID dialog names that hash
+      var row = el("div", "lt-routes");
+      // for an address, preparing asks the server, so one press is one request until prepare has answered
+      var go = el("button", "primary", c.service === "url" ? "Check the server, then start" : "Start in Terminal (Touch ID)");
+      go.type = "button";
+      go.disabled = !!ws.preparing;
+      ws.go = go;                                    // a redraw while preparing makes a new button
+      row.appendChild(go);
+      sec.appendChild(row);
+      var box = el("div");
+      sec.appendChild(box);
+      go.addEventListener("click", function () {
+        var mine = ws;
+        mine.preparing = true;
+        go.disabled = true;
+        G.change(box, "lotr-connect", LOTRW.payload(W, c), {
+          sentences: true,                           // the card is read before Touch ID: it wraps, never scrolls
+          prepared: function () { mine.preparing = false; mine.go.disabled = false; },
+          done: function (r) { if (r && r.applied && r.attempt) { wizWait(r.attempt); } }
+        });
+      });
+      sec.appendChild(el("p", "muted", "Anything secret is typed in that Terminal window or on the service's own sign-in page, never on this page."));
+      var own = el("details", "lt-ops");
+      own.appendChild(el("summary", null, "Or run it in a terminal yourself"));
+      commandRoute(own, { command: cmd });
+      sec.appendChild(own);
+      return null;
+    }
+    if (W.route_why) { sec.appendChild(el("p", "lt-say warn", W.route_why)); }
+    commandRoute(sec, { command: cmd });
+    sec.appendChild(el("p", "muted", c.service === "import" ?
+      "LOTR asks y/N in that terminal before it changes anything. When it has finished, press Check again at the top of this page." :
+      "Anything secret is typed in that terminal or on the service's own sign-in page, never on this page. When the terminal says \"Result: set up and working.\", press Check again at the top of this page."));
+    return null;
+  }
+
+  // --- S2/S3: waiting for the Terminal, then the page's own test ------------------------------------------
+  var pollGen = 0;
+  function wizId() { return ws.choice.name + "@" + ws.choice.zone; }
+  function wizWait(aid) {
+    ws.phase = "waiting";
+    ws.attempt = aid;
+    ws.view = null;
+    ws.test = null;
+    pollGen += 1;
+    wizRender(true);
+    wizPoll(pollGen);
+  }
+  function wizPoll(gen) {
+    if (!ws || gen !== pollGen || ws.phase !== "waiting") { return; }
+    G.read("/api/lotr/attempt?id=" + encodeURIComponent(ws.attempt)).then(function (r) {
+      if (!ws || gen !== pollGen) { return; }
+      var a = r.data || {};
+      if (r.status !== 200) {
+        ws.phase = "failed";
+        ws.view = { reason: a.error || "The page could not read this setup.", fix: { kind: "again", label: "Start again" } };
+        wizRender(true);
+        return;
+      }
+      if (a.state === "waiting") { setTimeout(function () { wizPoll(gen); }, 2500); return; }
+      ws.view = a;
+      if (a.state === "finished" && a.ok !== false && (a.result || {}).ok !== false && ws.choice.service === "import") {
+        ws.phase = "done";                         // several servers: the list below is the check
+        wizRender(true);
+        load();
+        return;
+      }
+      if (a.state === "finished" && a.ok !== false && (a.result || {}).ok !== false) {
+        ws.phase = "testing";
+        wizRender(true);
+        wizTest(gen);
+        return;
+      }
+      ws.phase = "failed";
+      wizRender(true);
+    }).catch(function () { setTimeout(function () { wizPoll(gen); }, 5000); });
+  }
+  function wizTest(gen) {
+    G.send("/api/lotr/test", { id: wizId() }).then(function (r) {
+      if (!ws || gen !== pollGen) { return; }
+      var d = r.data || {};
+      ws.test = r.status === 200 ? d : { state: "unknown", plain: d.error || ("The check did not run (HTTP " + r.status + ").") };
+      ws.phase = "done";
+      wizRender(true);
+      load();
+    }).catch(function () {
+      if (!ws || gen !== pollGen) { return; }
+      ws.test = { state: "unknown", plain: "The page could not reach its server to check it." };
+      ws.phase = "done";
+      wizRender(true);
+    });
+  }
+  function stepsList(result) {
+    var ul = el("ul", "lt-plan");
+    ((result || {}).steps || []).forEach(function (st) {
+      ul.appendChild(el("li", null, "[" + (st.mark || "") + "] " + (st.step || "") + (st.text ? ": " + st.text : "")));
+    });
+    return ul;
+  }
+  function wizFix(sec, fix) {
+    if (!fix) { return; }
+    if (fix.kind === "copy" && fix.command) {
+      sec.appendChild(el("p", "lt-name", fix.label));
+      commandRoute(sec, { command: fix.command });
+      return;
+    }
+    if (fix.kind === "next") {
+      (fix.lines || []).forEach(function (line) { sec.appendChild(el("pre", "cmd", line)); });
+      return;
+    }
+    if (fix.kind === "claude") {
+      if (W.claude_requests && W.research) { actions(sec, [W.research]); }
+      return;
+    }
+    var b = el("button", "primary", fix.label);
+    b.type = "button";
+    b.addEventListener("click", function () {
+      if (fix.kind === "check") { ws.phase = "testing"; pollGen += 1; wizRender(true); wizTest(pollGen); return; }
+      ws.phase = null;
+      var list = wizSteps();
+      var to = fix.kind === "checklist" ? "checklist" : fix.step === "url" ? "url" : "";
+      ws.i = to && list.indexOf(to) >= 0 ? list.indexOf(to) : list.length - 1;
+      if (fix.step === "name") { ws.nameOpen = true; }
+      wizRender(true);
+    });
+    var row = el("div", "lt-routes");
+    row.appendChild(b);
+    sec.appendChild(row);
+  }
+  function wizPhase(sec, h) {
+    var id = wizId(), live = el("div");
+    live.setAttribute("role", "status");
+    live.setAttribute("aria-live", "polite");
+    sec.appendChild(live);
+    if (ws.phase === "waiting") {
+      h.textContent = "Waiting for you";
+      var spin = el("p", "lt-live");
+      spin.appendChild(el("span", "gt-spin"));
+      spin.appendChild(el("span", "lt-word", "Waiting"));
+      spin.appendChild(el("span", null, "Follow what the Terminal window says."));
+      live.appendChild(spin);
+      var svc = LOTRW.service(W, ws.choice.service);
+      var t = LOTRW.template(W, (svc && svc.template) || ws.choice.template);
+      if ((t && t.kind === "mcp-oauth") || ws.choice.service === "jira" || ws.choice.service === "m365") {
+        live.appendChild(el("p", null, "Your browser will open for the sign-in. When it says you are done, come back here."));
+      } else if (ws.choice.service === "url") {
+        live.appendChild(el("p", null, "If the server uses a browser sign-in, your browser opens; if it uses a key, the Terminal asks for it."));
+      } else if (ws.choice.service === "import") {
+        live.appendChild(el("p", null, "LOTR lists the servers there and asks y/N before it changes anything."));
+      }
+      live.appendChild(el("p", "muted", "This page updates by itself."));
+      var row = el("div", "lt-routes");
+      var stop = el("button", null, "Stop waiting");
+      stop.type = "button";
+      stop.addEventListener("click", wizClose);
+      row.appendChild(stop);
+      sec.appendChild(row);
+      return;
+    }
+    if (ws.phase === "testing") {
+      h.textContent = "Testing the connection…";
+      var sp = el("p", "lt-live");
+      sp.appendChild(el("span", "gt-spin"));
+      sp.appendChild(el("span", "lt-word", "Testing"));
+      sp.appendChild(el("span", null, "Asking LOTR once whether " + id + " answers."));
+      live.appendChild(sp);
+      if (ws.view && ws.view.result) { sec.appendChild(stepsList(ws.view.result)); }
+      return;
+    }
+    if (ws.phase === "done" && ws.choice.service === "import") {
+      h.textContent = "Brought in from Claude Code";
+      live.appendChild(el("p", "lt-say good", "Done. The connections below now include them, and LOTR's read, write and confirmation rules apply to each."));
+      live.appendChild(el("p", null, "Claude Code can still reach them directly too. To have only LOTR's way, remove them from Claude Code's own list (see \"Not covered by LOTR\" below)."));
+      return;
+    }
+    if (ws.choice.service === "import") {
+      var iv = ws.view || {};
+      h.textContent = "Not everything came in";
+      live.appendChild(el("p", "lt-say warn", iv.reason || iv.step || "The Terminal window says what happened to each server."));
+      wizFix(sec, iv.fix || { kind: "again", label: "Start again" });
+      return;
+    }
+    if (ws.phase === "done") {
+      var works = LOTRW.worksLine(id, ws.test);
+      if (works) {
+        h.textContent = id;
+        h.appendChild(document.createTextNode(" "));
+        h.appendChild(badge("operational", "works"));
+        live.appendChild(el("p", "lt-say good", works));
+        live.appendChild(el("p", null, LOTRW.tryLine(ws.choice)));
+      } else if ((ws.test || {}).state === "not_checked") {
+        h.textContent = id + " was added";
+        live.appendChild(el("p", "lt-say good", "Works, but not checked by the page."));
+        live.appendChild(el("p", null, ws.test.plain || ""));
+      } else {
+        h.textContent = id + " was added";
+        live.appendChild(el("p", "lt-say warn", "The Terminal's setup finished, but the page's own check says: " + ((ws.test || {}).plain || "nothing.")));
+        wizFix(sec, { kind: "check", label: "Check it again" });
+      }
+      return;
+    }
+    var v = ws.view || {};
+    h.textContent = id;
+    h.appendChild(document.createTextNode(" "));
+    h.appendChild(badge("needs attention", "not working"));
+    live.appendChild(el("p", "lt-say warn", "It did not work: " + (v.reason || v.step || "the setup stopped.")));
+    if (v.result && (v.result.steps || []).length) {
+      var said = el("details", "lt-ops");
+      said.appendChild(el("summary", null, "What the Terminal said"));
+      said.appendChild(stepsList(v.result));
+      sec.appendChild(said);
+    }
+    wizFix(sec, v.fix || { kind: "again", label: "Start again" });
+  }
+  function wizRender(focus) {
+    if (!ws || !W) { return; }
+    clear(wizBox);
+    var list = wizSteps(), step = ws.phase ? "phase" : list[ws.i];
+    var sec = el("section");
+    sec.setAttribute("aria-labelledby", "lotr-wiz-h");
+    var head = el("div", "lt-head");
+    var title = step !== "review" ? (STEP_TITLES[step] || "") : ws.choice.service === "import" ?
+      "Bring in " + (ws.choice.servers || []).length + " from Claude Code" : "Connect " + ws.choice.name + "@" + ws.choice.zone;
+    var h = el("h3", null, title);
+    h.id = "lotr-wiz-h";
+    h.tabIndex = -1;
+    head.appendChild(h);
+    if (step !== "phase") {
+      head.appendChild(el("span", "lt-stepno", ws.choice.service ? "Step " + (ws.i + 1) + " of " + list.length : "Step 1"));
+    }
+    sec.appendChild(head);
+    var inp = null;
+    if (step === "phase") {
+      wizPhase(sec, h);
+      var pnav = el("div", "lt-nav");
+      if (ws.phase !== "waiting" && ws.phase !== "testing") {
+        var fin = el("button", null, "Done");
+        fin.type = "button";
+        fin.addEventListener("click", wizClose);
+        pnav.appendChild(fin);
+        var more = el("button", null, "Connect another");
+        more.type = "button";
+        more.addEventListener("click", wizStart);
+        pnav.appendChild(more);
+      }
+      sec.appendChild(pnav);
+      wizBox.appendChild(sec);
+      h.focus();
+      return;
+    }
+    if (step === "service") { stepService(sec); }
+    else if (step === "zone") { stepZone(sec); }
+    else if (step === "pick") { stepPick(sec); }
+    else if (step === "checklist") { stepChecklist(sec); }
+    else if (step === "program") { inp = stepProgram(sec); }
+    else if (step === "url") { inp = stepAddress(sec); }
+    else if (step === "import") { stepImport(sec); }
+    else if (step === "review") { inp = stepReview(sec); }
+    errorLine(sec, inp);
+    var nav = el("div", "lt-nav");
+    var cancel = el("button", null, step === "review" ? "Done" : "Cancel");
+    cancel.type = "button";
+    cancel.addEventListener("click", wizClose);
+    nav.appendChild(cancel);
+    if (ws.i > 0) {
+      var back = el("button", null, "Back");
+      back.type = "button";
+      back.addEventListener("click", function () { wizGo(-1); });
+      nav.appendChild(back);
+    }
+    if (step === "review") {
+      var again = el("button", null, "Connect another");
+      again.type = "button";
+      again.addEventListener("click", wizStart);
+      nav.appendChild(again);
+    } else {
+      var next = el("button", "primary", "Next");
+      next.type = "button";
+      next.addEventListener("click", function () { wizGo(1); });
+      nav.appendChild(next);
+    }
+    sec.appendChild(nav);
+    wizBox.appendChild(sec);
+    if (focus || !inp) { h.focus(); } else { inp.focus(); }
+  }
+  wizOpen.addEventListener("click", function () { if (ws) { wizClose(); } else { wizStart(); } });
+  wizBox.addEventListener("keydown", function (e) { if (e.key === "Escape" && ws) { e.preventDefault(); wizClose(); } });
+  var wizOpenNote = null;
+  function wizData(d) {
+    W = d && d.wizard && !d.wizard.problem ? d.wizard : null;
+    wizOpenRow.hidden = !W;
+    if (!W && ws) { wizClose(); }
+    if (wizOpenNote) { wizOpenNote.remove(); wizOpenNote = null; }
+    var waiting = ((W && W.open_attempts) || []).filter(function (a) { return a.kind === "lotr-connect"; });
+    if (!waiting.length || ws) { return; }
+    var a = waiting[0], parts = String(a.id || "").split("@");
+    wizOpenNote = el("p", "lt-say");
+    wizOpenNote.appendChild(document.createTextNode("A setup started from this page is still waiting in a Terminal window: " +
+      (a.service === "import" ? "bringing in Claude Code's MCP servers" : a.id) + ". "));
+    var f = el("button", null, "Follow it");
+    f.type = "button";
+    f.addEventListener("click", function () {
+      wizStart();
+      ws.choice.service = a.service || "";
+      ws.choice.name = parts[0] || "";
+      ws.choice.zone = parts[1] || "";
+      wizWait(a.attempt);
+    });
+    wizOpenNote.appendChild(f);
+    wizOpenRow.appendChild(wizOpenNote);
+  }
+
+  function load() {
+    if (busy) { return; }
+    if (!G.hasToken) { setBusy(false, "This page needs the link gt_ui.py open printed."); return; }
+    setBusy(true, "Reading LOTR…");
+    G.api("/api/page/lotr").then(function (d) {
+      wizData(d);
+      render(d);
+      setBusy(false, "Updated at " + new Date().toLocaleTimeString() + ".");
+    }).catch(function (e) {
+      setBusy(false, "Could not read LOTR: " + String(e.message || e));
+      var hero = document.getElementById("lotr-hero");
+      clear(hero);
+      hero.appendChild(el("p", "lt-say warn", "The page could not read LOTR's data. Press Check again."));
+    });
+  }
+  reloadBtn.addEventListener("click", load);
+  window.addEventListener("gtui:reselect", load);
+  load();
+})();
+</script>

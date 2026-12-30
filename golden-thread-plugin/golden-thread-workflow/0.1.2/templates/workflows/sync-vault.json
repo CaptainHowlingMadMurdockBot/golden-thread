@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "name": "sync-vault",
+  "title": "Sync the vault",
+  "description": "Shows how far the vault is ahead and behind, pulls new changes safely, and pushes yours only if you say yes.",
+  "personas": [],
+  "say": "Sync my vault.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "status",
+      "kind": "run",
+      "title": "Show ahead and behind",
+      "script": "gt_sync.py",
+      "args": [
+        "status",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "pull",
+      "kind": "run",
+      "title": "Pull new changes",
+      "script": "gt_sync.py",
+      "args": [
+        "pull",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "push",
+      "kind": "you",
+      "title": "Say whether to push",
+      "message": "Read the sync report above and decide whether your changes should be pushed.",
+      "question": "Should your changes be pushed? Answer yes or no."
+    },
+    {
+      "id": "send",
+      "kind": "claude",
+      "title": "Push if the owner said yes",
+      "prompt": "Use /gt:gt-sync to push only if the owner said yes; otherwise push nothing. The owner's answer: {{steps.push.output}}"
+    }
+  ]
+}

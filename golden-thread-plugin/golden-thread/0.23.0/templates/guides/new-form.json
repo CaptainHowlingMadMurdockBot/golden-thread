@@ -1,0 +1,27 @@
+{
+ "schema": 1,
+ "name": "new-form",
+ "title": "Make a form",
+ "guide": {
+  "page": "workflows",
+  "button": "Create new form"
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "A form can be made from a JSON Schema at a terminal you open yourself: gt_form.py from-schema"
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "Run it with --help first to see what it takes. It only proposes a form; nothing is saved or run."
+    }
+   ]
+  }
+ ]
+}

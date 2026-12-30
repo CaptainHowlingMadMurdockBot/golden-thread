@@ -1,0 +1,62 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 448,
+   "sha256": "0e40d9353902368d4eb93ac584c34380b07fe1a8b7cd987cd340409d305c32a6"
+  },
+  "docs/NOTICE": {
+   "bytes": 188,
+   "sha256": "4965e09256243a75c5657f4806e4c07be55a8eb670f86cb7bd834342ef975d4d"
+  },
+  "docs/README.md": {
+   "bytes": 12702,
+   "sha256": "ddd06ed0581bf00fd19188421750c1f44551be1ebfaec721d835a86941da7ff4"
+  },
+  "module.json": {
+   "bytes": 719,
+   "sha256": "b6babb1112c1e850a7ad5bd51c5417dac9db5a14a02965897dd0e96b228e5982"
+  },
+  "scripts/golden_thread_hermes/__init__.py": {
+   "bytes": 703,
+   "sha256": "937e2d085e6bc8709e3f203f9a4ac4558e5c9bafd0db13f8e9447f0a8aeb47f5"
+  },
+  "scripts/golden_thread_hermes/corelink.py": {
+   "bytes": 6905,
+   "sha256": "5dbecdb2b684d2485055b252d2e384379db1b341ab9b8655fb0e415b49cab31d"
+  },
+  "scripts/golden_thread_hermes/envelope.py": {
+   "bytes": 2327,
+   "sha256": "c9c2572da281d24f079b64eaa7e40b7bd3396d25469c82ba417046c6a42e5b06"
+  },
+  "scripts/golden_thread_hermes/guardrails.py": {
+   "bytes": 30459,
+   "sha256": "772c62178b5a06ced1958c107dbee31f7945f9c8ed134ed847c503790c3bc260"
+  },
+  "scripts/golden_thread_hermes/provider.py": {
+   "bytes": 8518,
+   "sha256": "34dcbfbe33cbc4c7e7be4185d7307d5100acaad7ac4bab1442e251e632f2ce0f"
+  },
+  "scripts/golden_thread_hermes/state.py": {
+   "bytes": 2028,
+   "sha256": "588789d9a5797b7af91a3339457b2fe684dbb263ca1749efc5afe8f23b1a3c5c"
+  },
+  "scripts/golden_thread_hermes/tools.py": {
+   "bytes": 24069,
+   "sha256": "2b1aea6f9a83e510b20bafe4e8e545fa2a140464f1e3933d9611b53bc3ef5f5d"
+  },
+  "scripts/golden_thread_hermes/vaultpath.py": {
+   "bytes": 12176,
+   "sha256": "842780776a86097c9843211071c709c6532f1452c8cdb2d57c6634d71967e2de"
+  },
+  "scripts/gt_hermes.py": {
+   "bytes": 1990,
+   "sha256": "08f90cf736deac2b0895c7420884af297d99a1a53419ddf8edd0f53c4de72501"
+  },
+  "scripts/pyproject.toml": {
+   "bytes": 812,
+   "sha256": "7746f41cb25d192c5e79c3087d200df145ab3320cd153752f06bbe4d8be65cfd"
+  }
+ },
+ "generated": "2026-12-29T12:50:43",
+ "version": "0.1.0"
+}

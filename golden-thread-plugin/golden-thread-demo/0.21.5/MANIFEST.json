@@ -1,5 +1,17 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 285,
+   "sha256": "e2b8aa9c4d17341759db2f5ae19150b2cffb42ac763bdaaf03a86b8f9290f8dc"
+  },
+  "help/help-data-demo.js": {
+   "bytes": 2254,
+   "sha256": "4568b6c08f3f8d28668616547dce3682c698269e687e3d59a74e194df8071841"
+  },
+  "module.json": {
+   "bytes": 869,
+   "sha256": "9831a203e0e69cc5c0801b2068b5199248db95b106eb5458746b35397ebe6cb0"
+  },
   "scripts/gt_demo.sh": {
    "bytes": 61829,
    "sha256": "463a878cf1a06ad46a77abbe1c9e86c0b2dbb6dbfff81dd82305e1a46df8f43b"
@@ -7,6 +19,10 @@
   "scripts/gt_demo_track.py": {
    "bytes": 11706,
    "sha256": "de6f877d0510ef6a6a7557a18213e117e101b80807dd1d34aa38e0ca3fd6f37a"
+  },
+  "skills/gt-demo/SKILL.md": {
+   "bytes": 11496,
+   "sha256": "ddde7d9b276347afd41b5a5d6aa5f61b544f037fdfce26a980015fd6d4d182a8"
   },
   "templates/demo-pizzabot/project/README.md": {
    "bytes": 1610,
@@ -59,8 +75,24 @@
   "templates/demo-tracks/pm.json": {
    "bytes": 2586,
    "sha256": "d41621b39cd19366a317cd4121964fb6a82632b1b6375d8919747458753c85a7"
+  },
+  "walkthroughs/developer.html": {
+   "bytes": 6924,
+   "sha256": "fae0241c5483a84d89727999bf4dafe2b6da11125f8eca714d1cf37a4c5d4ab5"
+  },
+  "walkthroughs/executive.html": {
+   "bytes": 6742,
+   "sha256": "acdaf606afdb160245243246966e956c9d07c77b3e82650cc990cd6a9da5ec74"
+  },
+  "walkthroughs/operations.html": {
+   "bytes": 6932,
+   "sha256": "ee93ece5938d09a546ed0866e779d2d9aa073cb86aad4d400737534da23caffd"
+  },
+  "walkthroughs/pm.html": {
+   "bytes": 7821,
+   "sha256": "088cea5abff101f5dfff0acd721a199ae585f7c8c6255af78d313a2750ddcd9d"
   }
  },
- "generated": "2026-10-29T06:55:15",
+ "generated": "2026-11-03T06:07:38",
  "version": "0.21.5"
 }

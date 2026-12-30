@@ -1,0 +1,116 @@
+{
+  "hints": [
+    {
+      "id": "H-start",
+      "level": "info",
+      "rule": "start",
+      "text": "Write what should happen, one step per line, in the order it happens. You can say who does a step, like 'me' or 'my local engine'.",
+      "screens": "1"
+    },
+    {
+      "id": "H-who",
+      "level": "info",
+      "rule": "who",
+      "text": "Line {n} does not say who does it. gt will ask.",
+      "screens": "1"
+    },
+    {
+      "id": "H-script",
+      "level": "info",
+      "rule": "script",
+      "text": "This looks like a script. gt will not run it and will not make steps that run it. Each command becomes a step that waits for you, with the command shown so you can run it yourself.",
+      "screens": "1,3"
+    },
+    {
+      "id": "H-command",
+      "level": "info",
+      "rule": "command",
+      "text": "Line {n} is a command. It becomes a step that waits for you, with the command shown.",
+      "screens": "1,3"
+    },
+    {
+      "id": "H-waits-maybe",
+      "level": "info",
+      "rule": "waits_maybe",
+      "text": "Line {n} may send, merge or delete something. If it does, it will always wait for you.",
+      "screens": "1"
+    },
+    {
+      "id": "H-waits",
+      "level": "info",
+      "rule": "waits",
+      "text": "Step {n} sends, merges or deletes. It always waits for you. It never happens on its own.",
+      "screens": "3"
+    },
+    {
+      "id": "H-schedule",
+      "level": "info",
+      "rule": "schedule",
+      "text": "You wrote '{words}'. You pick when it runs on the last screen, after it is saved.",
+      "screens": "1"
+    },
+    {
+      "id": "H-not-connected",
+      "level": "warn",
+      "rule": "not_connected",
+      "text": "{service} is not connected on this machine. The step will wait for you. To connect it: /gt-lotr.",
+      "screens": "1,2"
+    },
+    {
+      "id": "H-choose",
+      "level": "info",
+      "rule": "choose",
+      "text": "{service} can do this more than one way. gt will ask which.",
+      "screens": "1"
+    },
+    {
+      "id": "H-secret",
+      "level": "stop",
+      "rule": "secret",
+      "text": "Line {n} looks like a password or key. Remove it. A workflow never holds one, and gt will not go on while it is here.",
+      "screens": "1"
+    },
+    {
+      "id": "H-value",
+      "level": "info",
+      "rule": "value",
+      "text": "'{words}' looks like something that changes each run. gt will ask.",
+      "screens": "1"
+    },
+    {
+      "id": "H-prose",
+      "level": "info",
+      "rule": "prose",
+      "text": "gt split this into {count} steps at words like 'then'. Check the split, or put each step on its own line.",
+      "screens": "1"
+    },
+    {
+      "id": "H-repeat",
+      "level": "info",
+      "rule": "repeat",
+      "text": "A repeat stops after 10 passes at most.",
+      "screens": "1,3"
+    },
+    {
+      "id": "H-long",
+      "level": "info",
+      "rule": "long",
+      "text": "This is long. Two shorter workflows are easier to read and test.",
+      "screens": "1"
+    },
+    {
+      "id": "H-approve",
+      "level": "info",
+      "rule": "approve",
+      "text": "Step {n} changes something in {service}. It waits for you each time until you approve that exact step at your terminal.",
+      "screens": "3"
+    },
+    {
+      "id": "H-todo",
+      "level": "info",
+      "rule": "todo",
+      "text": "{count} lines are not finished. They are kept as steps that wait for you, so nothing is lost.",
+      "screens": "3"
+    }
+  ]
+}

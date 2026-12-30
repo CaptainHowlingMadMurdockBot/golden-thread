@@ -1,0 +1,1 @@
+- **gt-farm:** the next-engine override log and saved media files are written the same on Windows as elsewhere (LF line endings, binary mode).

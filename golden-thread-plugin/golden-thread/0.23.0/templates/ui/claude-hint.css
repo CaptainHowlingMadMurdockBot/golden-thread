@@ -1,0 +1,25 @@
+.cl-hint { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--c-line, currentColor); border-radius: 999px; font-size: 0.9em; max-width: 60%; }
+.cl-hint[data-level="warn"] { color: var(--c-warn); border-color: var(--c-warn); font-weight: 700; }
+.cl-hint[data-level="info"] { color: var(--c-fg); }
+.cl-hint #cl-hint-text { overflow-wrap: anywhere; }
+.cl-hint button { all: unset; cursor: pointer; padding: 0 4px; line-height: 1; }
+.cl-hint button:focus-visible { outline: 2px solid currentColor; }
+.cl-state-chip { font-weight: 700; white-space: nowrap; }
+.cl-state-chip[data-tone="calm"] { color: var(--c-fg); }
+.cl-state-chip[data-tone="warn"] { color: var(--c-warn); }
+.cl-state-chip[data-tone="ok"] { color: var(--c-ok); }
+.cl-state-chip[data-tone="alert"] { color: var(--c-bad); }
+/* the title bar at narrow widths: the model gives way (and, on a phone, the bar wraps) before a button leaves the screen */
+.cl-top > * { min-width: 0; }
+.cl-top #cl-model { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 599px) {
+  .cl-top { flex-wrap: wrap; gap: 0.1rem; padding-left: 0.4rem; }
+  .cl-top h2 { display: none; }                      /* the tab already names the console */
+  .cl-top #cl-model { flex: 1 1 1.5rem; max-width: max-content; }
+  .cl-top .cl-hint:not([hidden]) { order: 1; flex: 1 0 100%; max-width: 100%; box-sizing: border-box; }
+}
+/* the footer strip: a button is never cut; what does not fit (a long message too) goes to the next line */
+.cl-strip { flex-wrap: wrap; }
+.cl-strip button { flex: none; }
+#cl-other-box { flex: none; padding: 0.35rem 0.75rem; }
+#cl-other-box button { margin: 0.25rem 0.4rem 0 0; }

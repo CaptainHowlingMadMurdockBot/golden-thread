@@ -71,7 +71,8 @@ Type:
 
 On screen:
     Installed gt-all, with gt and every module:
-    gt-demo, gt-farm, gt-flow, gt-lotr, gt-pane, gt-recall,
+    gt-ai-translator, gt-bridge, gt-dart, gt-demo, gt-farm,
+    gt-flow, gt-hermes, gt-lotr, gt-pane, gt-recall,
     gt-report-card, gt-usage, gt-visualize, gt-watch,
     gt-wiki, gt-workflow
 

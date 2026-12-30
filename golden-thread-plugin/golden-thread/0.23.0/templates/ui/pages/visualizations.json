@@ -1,0 +1,9 @@
+{
+  "id": "visualizations",
+  "title": "Visualizations",
+  "template": "visualizations.html",
+  "help": "visualizations",
+  "data": ["scripts/gt_vis_pages_data.py"],
+  "proposals": [],
+  "description": "Every recorded visualization render, newest first, with its kind, project, title and file path."
+}

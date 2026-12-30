@@ -1,5 +1,13 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 579,
+   "sha256": "2b1af7d5cb2d15aafc025e1a03b4be8bc34a900ddf3572e85cf26db1d90e7c1e"
+  },
+  "SPEC.md": {
+   "bytes": 106078,
+   "sha256": "2a52a44f1570e5b2c44b55a59a9498dc9cde0165165ba56e6e8b981aa352a329"
+  },
   "agents/gateway.md": {
    "bytes": 4614,
    "sha256": "a8c26380a1667067968ce07ff85c23e2403b67f17264f71ed6491567bf640ea7"
@@ -36,6 +44,22 @@
    "bytes": 4469,
    "sha256": "617be846fe1b20f0354666a20b72bb1f47d33102d39f122b21ec1f2642c77718"
   },
+  "demo/act.md": {
+   "bytes": 712,
+   "sha256": "c6eb416b3e02f1a0b7c87d1ba7aaf070c7093f73c554ddf6965868b7ef302373"
+  },
+  "docs/local-app-onboarding.md": {
+   "bytes": 1836,
+   "sha256": "b7ba50d14322adb5764c744a7eefaaddd291801be58b609172554c471ba0cc59"
+  },
+  "help/help-data-lotr.js": {
+   "bytes": 41587,
+   "sha256": "1549e6f2602d4f2b5b282ea7b43ffea3e5554e19cf40f9d00ce74ba9cc940fb7"
+  },
+  "module.json": {
+   "bytes": 3942,
+   "sha256": "42b0c88e58e493cd4223a234b3f3721a92df0ec25cc063677e9d123e66d6d6ea"
+  },
   "scripts/lotr.py": {
    "bytes": 128286,
    "sha256": "8fdedb611db277154552c2bfe80eb8cc833eb04ae57f75e2c5f3bbbc233e4dc6"
@@ -69,8 +93,8 @@
    "sha256": "9ef370959bd8af5d43e668f0c13ef7393650f307728cbf469dc2e63847357f66"
   },
   "scripts/lotrlib/catalog.py": {
-   "bytes": 17692,
-   "sha256": "b4fa9a6c5c4b5f12c0398eae6e28be1bd39736d63ffa03e8eb2348f974bd6d35"
+   "bytes": 17672,
+   "sha256": "0365e5b7baf475107dd0ccce0e8d5295e96ae382e48a6a1dce3df8405a921776"
   },
   "scripts/lotrlib/client.py": {
    "bytes": 10260,
@@ -275,6 +299,14 @@
   "scripts/mcp.py": {
    "bytes": 437,
    "sha256": "218338276a970641c1592e7e80789d5a52c71c31859b24e77982d221e1b4974c"
+  },
+  "skills/gt-lotr-research/SKILL.md": {
+   "bytes": 8589,
+   "sha256": "44afafff87bb1f644a2ddefdd45eda61e1c6cb8191caf0f126f47cc1ba6302bd"
+  },
+  "skills/gt-lotr/SKILL.md": {
+   "bytes": 37471,
+   "sha256": "7fec604321601790359b85519127e1c282d9809a03e44f1fdba40ee2ffa94d3d"
   },
   "templates/catalog/catalog-signing.pub": {
    "bytes": 190,
@@ -569,6 +601,6 @@
    "sha256": "0a5dc06c80759b3c11ce748a9cfea2213d37f4138bb4e97010ee01db27b6ea66"
   }
  },
- "generated": "2026-10-29T19:51:05",
+ "generated": "2026-11-19T14:18:58",
  "version": "0.5.1"
 }

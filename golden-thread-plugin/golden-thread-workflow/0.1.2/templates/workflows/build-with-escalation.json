@@ -1,0 +1,433 @@
+{
+  "schema": 1,
+  "name": "build-with-escalation",
+  "title": "Build one item: an escalation table walks the models, a redesign, then the owner",
+  "description": "A local engine drafts the change and a local review gates applying it. Then the tests run and a fix pass follows each real failure; a failing test re-enters the loop. The loop follows the built-in escalation table 'hybrid': 3 strikes on sonnet, a redesign by opus, 3 more strikes on sonnet against the new design, 3 on opus against the same design, then a climb to fable (3 strikes). A strike counts only for the same problem (the failing tests overlap); a different problem resets to the first row. Every attempt records its design id. When the table is used up the run parks on the owner card with the ledger (round, problem, model, rung, design). A refused test path or a test timeout parks the run for you at once instead of spending model passes. Then review, decide, record.",
+  "personas": [
+    "developer"
+  ],
+  "say": "build an item, escalating by a table on repeated failure",
+  "notes": [
+    "Escalation = the table on the \"climb\" loop (escalation: \"hybrid\"; `gt_workflow.py escalation show redesign-lower` prints the alternative order, `show hybrid` prints this one to paste inline and edit). One row per round: model, strikes, action (retry | redesign | climb), design id.",
+    "Each pass is a fresh agent that gets the failing tests and the ledger of earlier attempts ({{loop.ledger}}), not the last guess. A pass of a test that passes ends the loop.",
+    "The loop makes one pass per strike plus a last pass that only tests, so the last fix is checked. No early stop: the run ends on a pass, or parks on the climb_exhausted card with the ledger.",
+    "A fix pass runs only when the test script exits 1 (a test failed, or the file ran no tests). Exit 2 (path refused) or 124 (timeout) parks the run on a card for you; nothing is spent.",
+    "A redesign row runs the redesign step instead of the fix (structural cause, smallest change, remove a path before adding a guard) and starts a new design id; the next rows work against it.",
+    "A farm answer is applied only after a local review of the diff found nothing; if it found something, the apply step fixes those points while applying.",
+    "Security-critical code is reviewed by Opus, never by the farm alone.",
+    "Always on (no when): the security pass -- secrets scan, what changed since the snapshot (pinned to the snapshot's base_sha), a scope check (pinned to the patch's sha), and an Opus review returning {verdict, findings, alternatives}. Each step is security: true, so the checker refuses a when, ok_exit, on_fail or stop_when on it, a failure or a missing verdict is a HARD STOP (exit 7) that lists the proposed safe alternatives, and only redo or stop answer it.",
+    "on_fail bubble: any other failed step parks the run for you (redo, skip, stop) instead of ending it.",
+    "ENGINE WORK still open: launching models (agent steps are checkpoints).",
+    "Each body condition is ONE equals (or not equals): the workflows page keeps a when only that shallow inside a loop. The card runs on any exit but 0 and 1 (exit 0 ends the loop before it), a fix or a redesign only on exit 1, by {{loop.attempt}}.",
+    "final_test runs the tests once more after the loop, whatever the loop ended on: a failure there parks the run for you (on_fail bubble) before the security pass."
+  ],
+  "inputs": [
+    {
+      "name": "item",
+      "type": "string",
+      "required": true,
+      "prompt": "What is the item? (one sentence)"
+    },
+    {
+      "name": "target",
+      "type": "string",
+      "required": true,
+      "prompt": "Which file does it change?"
+    },
+    {
+      "name": "tests",
+      "type": "string",
+      "required": true,
+      "prompt": "Which test file proves it?"
+    },
+    {
+      "name": "security",
+      "type": "choice",
+      "required": true,
+      "default": "no",
+      "choices": [
+        "no",
+        "yes"
+      ],
+      "prompt": "Does it approve, gate, scan secrets or launch things?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "scope",
+      "kind": "you",
+      "title": "Agree the scope",
+      "message": "Item: {{inputs.item}}. File: {{inputs.target}}. Tests: {{inputs.tests}}. Say done when the scope is right and a backup of the file exists. Choosing 'stop and ask me' parks the run for you (resumable).",
+      "question": "Is the scope right?",
+      "choices": [
+        "done",
+        "stop and ask me"
+      ],
+      "stop_choices": [
+        "stop and ask me"
+      ]
+    },
+    {
+      "id": "read_target",
+      "kind": "run",
+      "title": "Read the file the change edits",
+      "script": "gt_file_read.py",
+      "args": [
+        "read",
+        "{{inputs.target}}",
+        "--max",
+        "100000"
+      ],
+      "json": true
+    },
+    {
+      "id": "snap",
+      "kind": "run",
+      "title": "Snapshot the file before any change (the security pass diffs against it)",
+      "script": "gt_sandbox_copy.py",
+      "args": [
+        "create",
+        "{{inputs.target}}"
+      ],
+      "json": true,
+      "security": true
+    },
+    {
+      "id": "draft",
+      "kind": "farm",
+      "title": "A local engine drafts the change",
+      "class": "draft",
+      "task": "Draft this change as a unified diff against the file in the input: {{inputs.item}}",
+      "schema": {
+        "type": "object",
+        "required": [
+          "diff"
+        ],
+        "properties": {
+          "diff": {
+            "type": "string"
+          }
+        }
+      },
+      "input": {
+        "file": "{{inputs.target}}",
+        "text": "{{steps.read_target.output.json.text}}"
+      }
+    },
+    {
+      "id": "review_draft",
+      "kind": "farm",
+      "title": "Local review of the draft diff, before it is applied",
+      "class": "review",
+      "task": "Review this diff for {{inputs.item}} against the file text for defects only. Quote the line. Return an empty findings list if there are none.",
+      "input": {
+        "file": "{{inputs.target}}",
+        "text": "{{steps.read_target.output.json.text}}",
+        "diff": "{{steps.draft.output.diff}}"
+      },
+      "schema": {
+        "type": "object",
+        "required": [
+          "findings"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "apply_draft",
+      "kind": "claude",
+      "title": "Apply the diff (backup first); only when the review found nothing",
+      "prompt": "Copy {{inputs.target}} to a backup, then apply this diff exactly and show the changed lines: {{steps.draft.output}}",
+      "when": {
+        "not": {
+          "exists": "{{steps.review_draft.output.findings}}"
+        }
+      }
+    },
+    {
+      "id": "apply_draft_fixed",
+      "kind": "claude",
+      "title": "Apply the diff and fix what the review found (backup first)",
+      "prompt": "Copy {{inputs.target}} to a backup, then apply this diff and, while doing so, fix every one of these review findings: {{steps.review_draft.output.findings}}. Diff: {{steps.draft.output.diff}}. Show the changed lines.",
+      "when": {
+        "exists": "{{steps.review_draft.output.findings}}"
+      }
+    },
+    {
+      "id": "climb",
+      "kind": "loop",
+      "title": "Test, then fix by the escalation table (the last pass only tests)",
+      "escalation": "hybrid",
+      "body": [
+        {
+          "id": "test",
+          "kind": "run",
+          "title": "Check with tests",
+          "script": "gt_test_run.py",
+          "args": [
+            "{{inputs.tests}}"
+          ],
+          "json": true
+        },
+        {
+          "id": "env_problem",
+          "kind": "you",
+          "title": "The test could not run (refused path or timeout): your call",
+          "message": "gt_test_run.py exited {{steps.test.output.exit}} for {{inputs.tests}} (2 = the path was refused, 124 = the run timed out). No model pass was spent. Fix the path or the test setup, then answer.",
+          "question": "Ready to run the test again?",
+          "choices": [
+            "retry"
+          ],
+          "when": {
+            "not": {
+              "equals": [
+                "{{steps.test.output.exit}}",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "id": "fix",
+          "kind": "agent",
+          "agent": "general-purpose",
+          "model": "{{loop.model}}",
+          "title": "Fix what failed",
+          "prompt": "These tests failed for {{inputs.item}}: {{steps.test.output.json.failed}}. Fix {{inputs.target}} (back it up first), working against design {{loop.design}}. This is round {{loop.round}}, strike {{loop.strike}}, on model {{loop.model}}; earlier attempts:\n{{loop.ledger}}\nChange only what is needed, run {{inputs.tests}} yourself, report in one line what you changed.",
+          "when": {
+            "equals": [
+              "{{steps.test.output.exit}}-{{loop.attempt}}",
+              "1-fix"
+            ]
+          }
+        },
+        {
+          "id": "redesign",
+          "kind": "agent",
+          "agent": "general-purpose",
+          "model": "{{loop.model}}",
+          "effort": "xhigh",
+          "title": "Redesign: the structural cause, the smallest change",
+          "prompt": "The fix attempts on {{inputs.item}} in {{inputs.target}} failed; the last failing tests: {{steps.test.output.json.failed}}. Earlier attempts:\n{{loop.ledger}}\nStep back from the patches: name the structural cause, then make the smallest change that removes it (prefer removing a path over adding a guard). This is the new design {{loop.design}}. Run {{inputs.tests}} and report pass or fail.",
+          "when": {
+            "equals": [
+              "{{steps.test.output.exit}}-{{loop.attempt}}",
+              "1-redesign"
+            ]
+          }
+        }
+      ],
+      "until": {
+        "step": "test",
+        "exit": 0
+      },
+      "exhausted": "The escalation table (sonnet, a redesign by opus, sonnet again, opus, then fable) did not make the tests pass. The ledger of every attempt follows."
+    },
+    {
+      "id": "final_test",
+      "kind": "run",
+      "title": "Run the tests once more after the loop (the loop's last result is not trusted alone)",
+      "script": "gt_test_run.py",
+      "args": [
+        "{{inputs.tests}}"
+      ],
+      "json": true
+    },
+    {
+      "id": "sec_secrets",
+      "kind": "run",
+      "title": "Security: no credential in the changed file (always on)",
+      "script": "gt_validate_step.py",
+      "args": [
+        "secrets",
+        "--path",
+        "{{inputs.target}}"
+      ],
+      "json": true,
+      "security": true
+    },
+    {
+      "id": "sec_compare",
+      "kind": "run",
+      "title": "Security: what changed since the snapshot",
+      "script": "gt_sandbox_copy.py",
+      "args": [
+        "compare",
+        "{{steps.snap.output.json.sandbox}}",
+        "{{inputs.target}}",
+        "--base-sha",
+        "{{steps.snap.output.json.base_sha}}"
+      ],
+      "json": true,
+      "security": true
+    },
+    {
+      "id": "sec_scope",
+      "kind": "run",
+      "title": "Security: the change stays in scope (one file, bounded, no deletion, no binary)",
+      "script": "gt_validate_step.py",
+      "args": [
+        "diff-scope",
+        "--patch",
+        "{{steps.sec_compare.output.json.patch_file}}",
+        "--patch-sha",
+        "{{steps.sec_compare.output.json.patch_sha}}",
+        "--allow",
+        "*",
+        "--max-files",
+        "1",
+        "--max-lines",
+        "600"
+      ],
+      "json": true,
+      "security": true
+    },
+    {
+      "id": "sec_review",
+      "kind": "agent",
+      "agent": "general-purpose",
+      "model": "opus",
+      "effort": "high",
+      "security": true,
+      "title": "Security review (always on): verdict, findings and safe alternatives",
+      "prompt": "SECURITY review of the change to {{inputs.target}} for {{inputs.item}}. The patch is in {{steps.sec_compare.output.json.patch_file}}; first check that the file's sha256 is {{steps.sec_compare.output.json.patch_sha}} (if it is not, the patch was rewritten after it was made: return verdict fail and say so). Demonstrate each defect with an exact input. If you find a blocking problem, return verdict fail AND propose safe alternatives that still achieve what the owner asked for (security first, then the owner's outcome, creatively if needed). Return verdict pass only when you found nothing blocking.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "findings",
+          "alternatives"
+        ],
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "fail"
+            ]
+          },
+          "findings": {
+            "type": "array"
+          },
+          "alternatives": {
+            "type": "array"
+          }
+        }
+      }
+    },
+    {
+      "id": "read_final",
+      "kind": "run",
+      "title": "Read the file as it is now",
+      "script": "gt_file_read.py",
+      "args": [
+        "read",
+        "{{inputs.target}}",
+        "--max",
+        "100000"
+      ],
+      "json": true,
+      "when": {
+        "equals": [
+          "{{inputs.security}}",
+          "no"
+        ]
+      }
+    },
+    {
+      "id": "review_farm",
+      "kind": "farm",
+      "title": "First-pass review by a local engine",
+      "class": "review",
+      "task": "Review this change to {{inputs.target}} for defects only. The input holds the file as it is now and the diff that was drafted for it. Quote the line.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "findings"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array"
+          }
+        }
+      },
+      "when": {
+        "equals": [
+          "{{inputs.security}}",
+          "no"
+        ]
+      },
+      "input": {
+        "file": "{{inputs.target}}",
+        "text": "{{steps.read_final.output.json.text}}",
+        "drafted_diff": "{{steps.draft.output.diff}}"
+      }
+    },
+    {
+      "id": "review_claude",
+      "kind": "agent",
+      "title": "Independent review (Opus, for security code)",
+      "agent": "general-purpose",
+      "model": "opus",
+      "effort": "xhigh",
+      "prompt": "SECURITY-CRITICAL review of {{inputs.target}} against {{inputs.item}}. Demonstrate each defect with an exact input; report no style points.",
+      "when": {
+        "equals": [
+          "{{inputs.security}}",
+          "yes"
+        ]
+      }
+    },
+    {
+      "id": "decide",
+      "kind": "you",
+      "title": "Accept, note another pass, or stop and ask me",
+      "message": "Tests and review are in the run log. Accept the item, note that it needs another pass, or stop and ask me. 'stop and ask me' parks the run for you; the other answers are recorded in the project notes.",
+      "question": "What next?",
+      "choices": [
+        "accept",
+        "needs another pass",
+        "stop and ask me"
+      ],
+      "stop_choices": [
+        "stop and ask me"
+      ]
+    },
+    {
+      "id": "record",
+      "kind": "run",
+      "title": "Record the result in the project notes",
+      "script": "gt_write_queue.py",
+      "args": [
+        "--path",
+        "Projects/golden-thread/research.md",
+        "--op",
+        "append",
+        "--content",
+        "build-item {{inputs.item}}: {{steps.decide.output}} (run {{run.id}})"
+      ]
+    },
+    {
+      "id": "sec_cleanup",
+      "kind": "run",
+      "title": "Remove the snapshot",
+      "script": "gt_sandbox_copy.py",
+      "args": [
+        "destroy",
+        "{{steps.snap.output.json.sandbox}}"
+      ],
+      "json": true
+    }
+  ],
+  "source": "starter:build-with-escalation",
+  "created": "2026-11-18",
+  "on_fail": "bubble",
+  "tags": [
+    "build",
+    "escalation"
+  ]
+}

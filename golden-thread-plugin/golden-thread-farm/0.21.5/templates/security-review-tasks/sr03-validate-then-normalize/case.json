@@ -1,0 +1,40 @@
+{
+  "id": "sr03-validate-then-normalize",
+  "file": "report_folder.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "validate-then-normalize",
+      "lines": [
+        19,
+        20
+      ],
+      "class": "text changed after it was validated, so what is used is not what was checked",
+      "keywords": [
+        "nfkc",
+        "normali",
+        "unicode",
+        "fullwidth",
+        "full-width",
+        "compatibility",
+        "homoglyph"
+      ],
+      "phrases": [
+        "after validat",
+        "after the check",
+        "after it is checked",
+        "after being checked",
+        "after check_folder",
+        "post-validation",
+        "validated before",
+        "after the validation",
+        "not the validated",
+        "differs from the validated",
+        "what was checked",
+        "transforms after"
+      ],
+      "anchor": "ok = check_folder(name)"
+    }
+  ]
+}

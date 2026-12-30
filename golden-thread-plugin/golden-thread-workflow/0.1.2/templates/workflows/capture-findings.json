@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "name": "capture-findings",
+  "title": "Save what this session found",
+  "description": "Writes this session's findings into the project through the safe queue, then applies the queued write.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Save what we found in this session to my project.",
+  "inputs": [
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "Which project should the findings go into?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "capture",
+      "kind": "claude",
+      "title": "Write the findings to the project",
+      "prompt": "Use /gt:gt-work to write this session's findings for {{inputs.project}} through the write queue."
+    },
+    {
+      "id": "drain",
+      "kind": "run",
+      "title": "Apply the queued write",
+      "script": "gt_broker.py",
+      "args": [
+        "drain",
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

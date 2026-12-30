@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "file-inbox",
+  "title": "File your inbox",
+  "description": "Goes through your inbox and daily notes, suggests where each line belongs, and files them once you agree.",
+  "personas": [
+    "dba"
+  ],
+  "say": "File my inbox.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "sweep",
+      "kind": "claude",
+      "title": "Suggest a place for each line",
+      "prompt": "Use /gt:gt-review to sweep INBOX.md and daily notes and propose a destination for each line. Change nothing yet."
+    },
+    {
+      "id": "accept",
+      "kind": "you",
+      "title": "Accept or change the routing",
+      "message": "Read the suggested destinations. Accept them as they are, or say what should go somewhere else.",
+      "question": "Which routing do you accept (say 'all as suggested' or list your changes)?"
+    },
+    {
+      "id": "file",
+      "kind": "claude",
+      "title": "File the lines as agreed",
+      "prompt": "File exactly the accepted routing: {{steps.accept.output}}"
+    }
+  ]
+}

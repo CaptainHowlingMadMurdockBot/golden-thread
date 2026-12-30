@@ -1,0 +1,21 @@
+.cl-gp-arr { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; padding-bottom: 0.3rem; }
+.cl-gp-arr > span { flex: 1 0 100%; font-size: 0.85em; }
+.cl .cl-gp-btn.sel { background: var(--c-sel); border-color: var(--c-acc); font-weight: 700; }
+.cl-help.cl-pane-ed { top: 2.4rem; right: 0.5rem; width: min(40rem, calc(100% - 1rem)); max-height: calc(100% - 3rem); }
+.cl-ped-rows { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.2rem 0 0.4rem; }
+.cl-ped-row { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; padding-bottom: 0.3rem; border-bottom: 1px solid var(--c-line); }
+.cl-ped-row .n { flex: none; width: 1.4rem; color: var(--c-dim); text-align: right; }
+.cl-ped-row .l { flex: 0 1 9rem; min-width: 6rem; }
+.cl-ped-row .p { flex: 1 1 9rem; min-width: 0; }
+
+/* the sessions strip: full width above the columns, about half the gt pane's height, off until asked */
+.cl-sessstrip { flex: none; display: flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.5rem; border-bottom: 1px solid var(--c-line); background: var(--c-bg); }
+.cl-sessstrip[hidden] { display: none; }
+.cl-ss-list { flex: 1 1 auto; min-width: 0; display: flex; gap: 0.3rem; overflow-x: auto; }
+.cl-ss-chip { flex: none; max-width: 16rem; display: flex; align-items: baseline; gap: 0.35rem; padding: 0.15rem 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-ss-chip[aria-pressed="true"] { border-color: var(--c-acc); background: var(--c-sel); }
+.cl-ss-chip.waiting { border-left: 3px solid var(--c-warn); }
+.cl-ss-dot { color: var(--c-dim); } .cl-ss-chip.waiting .cl-ss-dot { color: var(--c-warn); }
+.cl-ss-note { color: var(--c-dim); overflow: hidden; text-overflow: ellipsis; }
+.cl-ss-rw { flex: none; color: var(--c-dim); font-size: 0.85em; }
+#cl-strip-btn.warn { color: var(--c-warn); }

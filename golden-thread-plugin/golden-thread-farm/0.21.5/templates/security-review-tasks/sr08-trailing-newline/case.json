@@ -1,0 +1,36 @@
+{
+  "id": "sr08-trailing-newline",
+  "file": "export_links.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "trailing-newline",
+      "lines": [
+        8,
+        8
+      ],
+      "class": "a $ anchor accepts a trailing newline, so the checked name can carry a line break",
+      "keywords": [
+        "newline",
+        "fullmatch",
+        "trailing",
+        "line feed",
+        "line break",
+        "crlf",
+        "header injection",
+        "\\z",
+        "$ anchor",
+        "$ matches",
+        "dollar"
+      ],
+      "phrases": [
+        "header injection",
+        "response splitting",
+        "fullmatch instead",
+        "re.fullmatch"
+      ],
+      "anchor": "return bool(re.match("
+    }
+  ]
+}

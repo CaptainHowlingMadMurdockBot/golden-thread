@@ -100,7 +100,7 @@ DEFAULT_POLICY = "report"
 # source tree on purpose: no account name is committed, and an empty value reads as "no release source set" (the release
 # watch stays quiet, nothing breaks). The PUBLISH step stamps the real address here, in this one line, and nowhere else in
 # this plugin (the gt-lotr module has its own line, lotrlib/catalog.py REPO, stamped the same way).
-DEFAULT_RELEASE_SOURCE = "https://github.com/shaven/golden-thread"
+DEFAULT_RELEASE_SOURCE = ""
 VALID_POLICIES = ("off", "report", "confirm", "auto")
 
 

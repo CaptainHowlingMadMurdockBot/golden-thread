@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "name": "github-rest",
+  "archetype": "http-rest",
+  "summary": "GitHub's REST API with a personal access token: pull requests, issues, search, Actions runs; the route the gt-lotr:github agent and the recipes use",
+  "kind": "http",
+  "docs": "https://docs.github.com/en/rest",
+  "connect": {
+    "base_url": "https://api.github.com",
+    "profile": "github",
+    "auth_scheme": "bearer",
+    "credential_ref": "store:github-pat",
+    "trust": "T1",
+    "identity": "<your GitHub login>",
+    "description": "GitHub REST API (personal access token)",
+    "locality": "remote",
+    "policy": {
+      "consent": [
+        "DELETE *"
+      ],
+      "write": []
+    }
+  },
+  "network": {
+    "hosts": [
+      "api.github.com"
+    ]
+  },
+  "smoke": {
+    "op": "GET /user",
+    "args": {}
+  },
+  "notes": [
+    "The same token as the hosted MCP template (store:github-pat): one token serves both, so setting up either asks for it once.",
+    "A fine-grained token is GitHub's recommendation: give it read access to the repositories Claude should see, and write access only where Claude may comment, open issues or merge.",
+    "Merging a pull request needs your confirmation (the github profile rates it consent); any DELETE does too."
+  ]
+}

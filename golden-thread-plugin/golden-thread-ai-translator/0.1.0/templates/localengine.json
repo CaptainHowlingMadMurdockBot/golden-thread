@@ -1,0 +1,26 @@
+{
+  "provider": {
+    "name": "localengine",
+    "shape": "openai",
+    "keyVar": null,
+    "atRun": [
+      "base",
+      "model"
+    ],
+    "exclude": {
+      "body": {},
+      "features": []
+    }
+  },
+  "llm": [
+    {
+      "supports": {
+        "tools": true,
+        "maxTools": 128,
+        "parallelToolCalls": true,
+        "images": true,
+        "tokenParam": "max_completion_tokens"
+      }
+    }
+  ]
+}

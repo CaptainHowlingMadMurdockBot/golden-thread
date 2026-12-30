@@ -1,0 +1,746 @@
+{
+  "version": 1,
+  "plan_id": "mc-loop-template",
+  "title": "One iteration of the Mission Control loop: define, design, plan, prototype, build, instrument, test",
+  "budget": {
+    "max_usd": 20.0,
+    "max_wall_minutes": 240
+  },
+  "parallel_max": 4,
+  "orchestrator": {
+    "backend": "local",
+    "model": "ling-iq3xxs"
+  },
+  "escalate_on": [
+    "missing_information",
+    "production",
+    "money",
+    "secrets",
+    "destruction",
+    "market_hours",
+    "budget_overrun",
+    "repeated_failure",
+    "acceptance_failed"
+  ],
+  "units": [
+    {
+      "id": "def_research",
+      "goal": "Read the named sources and write the facts the brief needs, each with its source",
+      "depends_on": [],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write"
+      ],
+      "scope": {
+        "paths": [
+          "./src",
+          "./docs",
+          "./mc/define"
+        ],
+        "writes": [
+          "./mc/define"
+        ]
+      },
+      "budget": {
+        "max_usd": 0.8,
+        "max_turns": 20
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "./mc/define/research.md"
+          },
+          {
+            "type": "review",
+            "question": "Does every claim in research.md cite a source file or line, and is any claim unsupported?"
+          }
+        ],
+        "verifier_unit": "def_review"
+      }
+    },
+    {
+      "id": "def_review",
+      "goal": "Independently check the research notes against their cited sources",
+      "depends_on": [
+        "def_research"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "haiku"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob"
+      ],
+      "scope": {
+        "paths": [
+          "./src",
+          "./docs",
+          "./mc/define"
+        ],
+        "writes": []
+      },
+      "budget": {
+        "max_usd": 0.3,
+        "max_turns": 10
+      },
+      "result": {
+        "max_bytes": 2048
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "./mc/define/research.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "des_product",
+      "goal": "Write the product design: structure, interfaces, data, failure modes, each tied to a success measure",
+      "depends_on": [
+        "def_review"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write"
+      ],
+      "scope": {
+        "paths": [
+          "./src",
+          "./mc/define",
+          "./mc/design"
+        ],
+        "writes": [
+          "./mc/design/product.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 1.2,
+        "max_turns": 24
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "./mc/design/product.md"
+          },
+          {
+            "type": "review",
+            "question": "Does every success measure in the brief map to a design element, and does every interface name its failure mode?"
+          }
+        ],
+        "verifier_unit": "des_review"
+      }
+    },
+    {
+      "id": "des_instr",
+      "goal": "Write the measurement plan: for each success measure the signal, threshold, collection point and test oracle",
+      "depends_on": [
+        "def_review"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write"
+      ],
+      "scope": {
+        "paths": [
+          "./src",
+          "./mc/define",
+          "./mc/design"
+        ],
+        "writes": [
+          "./mc/design/measurement.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 1.0,
+        "max_turns": 20
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "./mc/design/measurement.md"
+          },
+          {
+            "type": "review",
+            "question": "Is every success measure observable by a named signal with a numeric or yes/no threshold?"
+          }
+        ],
+        "verifier_unit": "des_review"
+      }
+    },
+    {
+      "id": "des_review",
+      "goal": "Independently review the product design and the measurement plan against the brief; list blocking findings",
+      "depends_on": [
+        "des_product",
+        "des_instr"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "opus"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write"
+      ],
+      "scope": {
+        "paths": [
+          "./src",
+          "./mc/define",
+          "./mc/design",
+          "./mc/gates"
+        ],
+        "writes": [
+          "./mc/gates/G2-review.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 1.5,
+        "max_turns": 20
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "./mc/gates/G2-review.md",
+            "text": "VERDICT:"
+          }
+        ]
+      }
+    },
+    {
+      "id": "plan_review",
+      "goal": "Independently review the draft plan.json against the brief and design; list blocking findings",
+      "depends_on": [
+        "des_review"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write"
+      ],
+      "scope": {
+        "paths": [
+          "./mc/define",
+          "./mc/design",
+          "./mc/plan",
+          "./mc/gates"
+        ],
+        "writes": [
+          "./mc/gates/G3-review.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 1.5,
+        "max_turns": 20
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "./mc/gates/G3-review.md",
+            "text": "VERDICT:"
+          }
+        ]
+      }
+    },
+    {
+      "id": "proto_build",
+      "goal": "Build the smallest thing that tests the riskiest assumption named in the design, in the workspace copy",
+      "depends_on": [
+        "plan_review"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/design",
+          "./mc/proto"
+        ],
+        "writes": [
+          "./work/proto",
+          "./mc/proto"
+        ]
+      },
+      "budget": {
+        "max_usd": 1.5,
+        "max_turns": 30
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "command",
+            "run": "python3 -m unittest discover -s work/proto"
+          },
+          {
+            "type": "review",
+            "question": "Does the prototype give a pass or fail on each risky assumption, with evidence?"
+          }
+        ],
+        "verifier_unit": "proto_check"
+      }
+    },
+    {
+      "id": "proto_check",
+      "goal": "Independently rerun the prototype checks and report each assumption as pass, fail or not measured",
+      "depends_on": [
+        "proto_build"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "haiku"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/proto",
+          "./mc/gates"
+        ],
+        "writes": [
+          "./mc/gates/G4-check.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 0.4,
+        "max_turns": 12
+      },
+      "result": {
+        "max_bytes": 2048
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "./mc/gates/G4-check.md",
+            "text": "VERDICT:"
+          }
+        ]
+      }
+    },
+    {
+      "id": "build_a",
+      "goal": "Implement the first build slice from the design, test first, inside its write scope only",
+      "depends_on": [
+        "proto_check"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/design"
+        ],
+        "writes": [
+          "./work/slice_a"
+        ]
+      },
+      "budget": {
+        "max_usd": 2.0,
+        "max_turns": 40
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "command",
+            "run": "python3 -m unittest discover -s work/slice_a"
+          }
+        ],
+        "verifier_unit": "build_review"
+      }
+    },
+    {
+      "id": "build_b",
+      "goal": "Implement the second build slice from the design, test first, inside its write scope only",
+      "depends_on": [
+        "proto_check"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/design"
+        ],
+        "writes": [
+          "./work/slice_b"
+        ]
+      },
+      "budget": {
+        "max_usd": 2.0,
+        "max_turns": 40
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "command",
+            "run": "python3 -m unittest discover -s work/slice_b"
+          }
+        ],
+        "verifier_unit": "build_review"
+      }
+    },
+    {
+      "id": "draft_docs",
+      "goal": "Draft the user-facing notes for the built slices from the design; a local open-weight model does this text work",
+      "depends_on": [
+        "proto_check"
+      ],
+      "profile": {
+        "backend": "local",
+        "model": "nemotron35",
+        "settings_file": "~/.claude/golden-thread/mc/local-nemotron35.settings.json"
+      },
+      "tools": [
+        "Read",
+        "Write"
+      ],
+      "scope": {
+        "paths": [
+          "./mc/design",
+          "./mc/docs"
+        ],
+        "writes": [
+          "./mc/docs"
+        ]
+      },
+      "budget": {
+        "max_usd": 0.1,
+        "max_turns": 12
+      },
+      "result": {
+        "max_bytes": 2048
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "./mc/docs/notes.md"
+          }
+        ]
+      }
+    },
+    {
+      "id": "build_review",
+      "goal": "Independently review both build slices against the design and the write scopes; list blocking findings",
+      "depends_on": [
+        "build_a",
+        "build_b"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "opus"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/design",
+          "./mc/gates"
+        ],
+        "writes": [
+          "./mc/gates/G5-review.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 2.0,
+        "max_turns": 30
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "./mc/gates/G5-review.md",
+            "text": "VERDICT:"
+          }
+        ]
+      }
+    },
+    {
+      "id": "instrument",
+      "goal": "Add the signals named in the measurement plan to the build and show each one firing in a run",
+      "depends_on": [
+        "build_review"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Edit",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/design",
+          "./mc/instrument"
+        ],
+        "writes": [
+          "./work",
+          "./mc/instrument"
+        ]
+      },
+      "budget": {
+        "max_usd": 1.5,
+        "max_turns": 30
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "./mc/instrument/signals-observed.md"
+          },
+          {
+            "type": "review",
+            "question": "Is every signal in the measurement plan shown firing with its expected shape, and is any secret value logged?"
+          }
+        ],
+        "verifier_unit": "instr_check"
+      }
+    },
+    {
+      "id": "instr_check",
+      "goal": "Independently confirm each signal fires and that no log line carries a secret value",
+      "depends_on": [
+        "instrument"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "haiku"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/instrument",
+          "./mc/gates"
+        ],
+        "writes": [
+          "./mc/gates/G6-check.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 0.4,
+        "max_turns": 12
+      },
+      "result": {
+        "max_bytes": 2048
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "./mc/gates/G6-check.md",
+            "text": "VERDICT:"
+          }
+        ]
+      }
+    },
+    {
+      "id": "test_run",
+      "goal": "Run the targeted, integration and acceptance tests against the success measures and write the test report",
+      "depends_on": [
+        "instr_check",
+        "draft_docs"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "sonnet"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/define",
+          "./mc/design",
+          "./mc/test"
+        ],
+        "writes": [
+          "./mc/test"
+        ]
+      },
+      "budget": {
+        "max_usd": 1.5,
+        "max_turns": 30
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_exists",
+            "path": "./mc/test/report.md"
+          }
+        ],
+        "verifier_unit": "test_verify"
+      }
+    },
+    {
+      "id": "test_verify",
+      "goal": "Independently judge the test report against the brief's success measures and name the stage to re-enter for each failure",
+      "depends_on": [
+        "test_run"
+      ],
+      "profile": {
+        "backend": "claude",
+        "model": "opus"
+      },
+      "tools": [
+        "Read",
+        "Grep",
+        "Glob",
+        "Write",
+        "Bash(python3 -m unittest *)"
+      ],
+      "scope": {
+        "paths": [
+          "./work",
+          "./mc/define",
+          "./mc/design",
+          "./mc/test",
+          "./mc/gates"
+        ],
+        "writes": [
+          "./mc/gates/G7-verdict.md"
+        ]
+      },
+      "budget": {
+        "max_usd": 2.0,
+        "max_turns": 30
+      },
+      "result": {
+        "max_bytes": 4096
+      },
+      "acceptance": {
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "./mc/gates/G7-verdict.md",
+            "text": "LOOP:"
+          }
+        ]
+      }
+    }
+  ]
+}

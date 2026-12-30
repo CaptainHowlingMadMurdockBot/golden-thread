@@ -1,0 +1,89 @@
+{
+ "schema": 1,
+ "name": "new-farm-engine-local",
+ "title": "Add a local engine",
+ "guide": {
+  "item": "farm-engine",
+  "page": "farm",
+  "button": "Add a local engine",
+  "order": 30,
+  "personas": [
+   "developer",
+   "operations"
+  ],
+  "settings": []
+ },
+ "steps": [
+  {
+   "id": "detect",
+   "kind": "check",
+   "page": "farm",
+   "test": "detect"
+  },
+  {
+   "id": "ask",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "name",
+     "type": "text",
+     "label": "Engine name",
+     "help": "A short identifier, 2\u201140 characters, lowercase letters, numbers and hyphens.",
+     "required": true,
+     "pattern": "engine-name",
+     "placeholder": "my-engine"
+    },
+    {
+     "id": "base_url",
+     "type": "text",
+     "label": "Base URL",
+     "help": "The HTTP URL where the engine is reachable.",
+     "required": true,
+     "pattern": "https-url",
+     "placeholder": "http://localhost:8000"
+    },
+    {
+     "id": "model",
+     "type": "text",
+     "label": "Model name",
+     "help": "The model identifier used by the engine.",
+     "required": true,
+     "placeholder": "my-model-name"
+    },
+    {
+     "id": "hf_repo",
+     "type": "text",
+     "label": "HF repo (optional)",
+     "help": "HuggingFace repository if the engine uses one.",
+     "required": false,
+     "pattern": "hf-repo",
+     "placeholder": "username/repo"
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "kind": "change",
+   "change": "farm-engine-add",
+   "payload": {
+    "transport": "local",
+    "name": "{{steps.ask.output.name}}",
+    "base_url": "{{steps.ask.output.base_url}}",
+    "model": "{{steps.ask.output.model}}",
+    "hf_repo": "{{steps.ask.output.hf_repo}}"
+   }
+  },
+  {
+   "id": "next",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "info",
+     "type": "info",
+     "text": "Local engine added. Next: test it, then calibrate it.",
+     "tone": "plain"
+    }
+   ]
+  }
+ ]
+}

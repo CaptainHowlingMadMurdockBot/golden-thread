@@ -1,0 +1,6 @@
+- Phone: Work and Builds in the sessions menu, for a pairing with the right `pages` (off by default; an existing pairing does not have it, pair again at the Mac with watch and pages).
+- Phone: usage alerts at your own numbers.
+- Phone: what a terminal session asks is shown, read only.
+- Phone: the home server, the Home and Away chip, and pasting the connection text.
+- Security: the two `pages` files are sealed with the pairing's own key and bound to their path; the server sees the pairing id, the two file names, sizes and times, not the content; they are deleted on expiry, on a change of server, one hour after the last request and on revoke.
+- Docs: MANUAL.md (phone section) and SECURITY.md (section 13a) describe the above.

@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "name": "dart-repair",
+  "title": "DART: repair a failed build",
+  "description": "Find why a DART build failed, remove the cause, and queue it again.",
+  "say": "repair the failed DART build",
+  "tags": [
+    "build",
+    "dart"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "inputs": [
+    {
+      "name": "title",
+      "type": "string",
+      "required": true,
+      "prompt": "Which job failed?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "alerts",
+      "kind": "run",
+      "title": "Read the loop watcher's alerts",
+      "script": "dart_watch.py",
+      "args": [
+        "alerts"
+      ],
+      "ok_exit": [
+        0,
+        3
+      ]
+    },
+    {
+      "id": "read",
+      "kind": "claude",
+      "title": "Read the failure",
+      "prompt": "Read the output and the run record of the failed job {{inputs.title}}. The loop watcher's alerts (empty when there are none): {{steps.alerts.output.text}}. If an alert names a crash, diagnose that crash and fix it in the steps that follow. State the cause in one line."
+    },
+    {
+      "id": "strikes",
+      "kind": "claude",
+      "title": "Count the strikes",
+      "prompt": "If this is the second failure with the same cause, stop retrying. Review the brief, the tests and the tool before trying again."
+    },
+    {
+      "id": "scope",
+      "kind": "claude",
+      "title": "Check the scope",
+      "prompt": "Say whether the cause touches this item only or several items. If several, fix the tool, not this brief."
+    },
+    {
+      "id": "fix",
+      "kind": "claude",
+      "title": "Remove the cause",
+      "prompt": "If the brief is at fault, fix the brief. If the tool is at fault, build the fix as its own item with dart-build-item."
+    },
+    {
+      "id": "requeue",
+      "kind": "claude",
+      "title": "Queue it again",
+      "prompt": "After the owner agrees and the fix commits, run {{inputs.title}} again with `dart.py build` and record the result."
+    },
+    {
+      "id": "stuck",
+      "kind": "you",
+      "title": "Queued again or stuck",
+      "message": "Is {{inputs.title}} queued again? Go on if it is, stop if it needs the owner.",
+      "choices": [
+        "go on",
+        "stop"
+      ],
+      "stop_choices": [
+        "stop"
+      ]
+    },
+    {
+      "id": "ack",
+      "kind": "run",
+      "title": "Acknowledge the alerts",
+      "script": "dart_watch.py",
+      "args": [
+        "ack"
+      ]
+    }
+  ],
+  "notes": [
+    "The loop watcher's alerts are read first and acknowledged last.",
+    "A second failure with the same cause stops the retries.",
+    "Nothing is queued again until the owner agrees and the fix commits."
+  ],
+  "source": "description",
+  "created": "2026-12-24"
+}

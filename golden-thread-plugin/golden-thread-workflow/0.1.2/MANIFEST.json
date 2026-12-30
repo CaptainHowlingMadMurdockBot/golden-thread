@@ -1,0 +1,398 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 455,
+   "sha256": "31631104ae4fd548d32501c5acd56ef7bcb9eb833d1e0d2794d8aa657b72a51f"
+  },
+  "demo/act.md": {
+   "bytes": 767,
+   "sha256": "6d3f7b51879a6ff7a63f22ada3218a95ec678aa593e18d91448b0d08f8c67156"
+  },
+  "help/help-data-workflow.js": {
+   "bytes": 17064,
+   "sha256": "f9c143db93190c83ab2bbc24579bd80dec23e7226d1748a5354f119d26042ac8"
+  },
+  "hooks/hooks.json": {
+   "bytes": 672,
+   "sha256": "433ebb1956c3358b6207c9736ba641bc79eaca16c19818d9233ba6214f05a756"
+  },
+  "module.json": {
+   "bytes": 3663,
+   "sha256": "8cdcd9f4fdb77bcabc4750296eb234d1bbd2acbee5bec23a7b186d4da116bcb2"
+  },
+  "scripts/gt_file_read.py": {
+   "bytes": 7137,
+   "sha256": "18a52846066cb10c1316c45efdd58aec61439484f35da62fdb20aa1f8cc35028"
+  },
+  "scripts/gt_git_read.py": {
+   "bytes": 3360,
+   "sha256": "f798e3183059516e4eab8523177cf4cc7df5b7c1048c382df104caacb60df3cd"
+  },
+  "scripts/gt_host_read.py": {
+   "bytes": 7364,
+   "sha256": "5f8bdf612eeb997f3b564eb6a36680cfd5f4262bf4d4138fb5023029fbe560d6"
+  },
+  "scripts/gt_owner_request.py": {
+   "bytes": 21210,
+   "sha256": "205e32a2473f73501b813750b96730fa889c3422e60222b0229b90e54cc0e84e"
+  },
+  "scripts/gt_review_loop.py": {
+   "bytes": 325248,
+   "sha256": "9e32bf7f6ab3bfd5cb62bcdfa5c4065ad57b6a50cd7d1db1f60a9a4adf1c5105"
+  },
+  "scripts/gt_sandbox_copy.py": {
+   "bytes": 45240,
+   "sha256": "3afe19fe4048b0a1f1f955b6ecdd0ce4648b641c47eb212687e6640df36d94c2"
+  },
+  "scripts/gt_validate_step.py": {
+   "bytes": 37109,
+   "sha256": "2cb196cf60f7dc6e8898e937c409be284408583fb705ccd2c5f1c6f57183c669"
+  },
+  "scripts/gt_workflow.py": {
+   "bytes": 584702,
+   "sha256": "7e9e2e0b1e77a195e2ddc460f7052d1d5a5b7a705bbde380cac22010bc7559a2"
+  },
+  "scripts/gt_workflow_catalog.py": {
+   "bytes": 117856,
+   "sha256": "8567468da473de8bbb163a5fefd8a3e33f4c5e54327cd029020c2017ed667ae1"
+  },
+  "scripts/gt_workflow_compose.py": {
+   "bytes": 47227,
+   "sha256": "34c3c3a140780259ef72d2c39b372c5f75eacb50a73df1cabaf8f09d71b30a4c"
+  },
+  "scripts/gt_workflow_describe.py": {
+   "bytes": 45847,
+   "sha256": "809e4a8bbe674f7c4f16590e76df53f951604e8fbfc40b1d491e2c648c3aa499"
+  },
+  "scripts/gt_workflow_discover.py": {
+   "bytes": 23245,
+   "sha256": "689de417ca5b06707bb4d6577a5c44d78040b14213d689abf450a83392460b5d"
+  },
+  "scripts/gt_workflow_forms.py": {
+   "bytes": 10023,
+   "sha256": "ab4b550023009aa9f156b05cbdb7a2e83b9287fe01bd94bf594a0c3ef3c8942d"
+  },
+  "scripts/gt_workflow_graph.py": {
+   "bytes": 27028,
+   "sha256": "86e7a97b04de1c7c71d4bd82be489e085f5fc50411f53a2532d747313fcc435d"
+  },
+  "scripts/gt_workflow_layout.py": {
+   "bytes": 7014,
+   "sha256": "6efaf365d100ed1b404fb0d51d68b4411d21d30352b60f8cacbf89f2becfdc63"
+  },
+  "scripts/gt_workflow_mirrors.py": {
+   "bytes": 12089,
+   "sha256": "53cfa8d004aa1ed3bc18b9e641835318d0b819b80e79b8fa4836ab42194357d4"
+  },
+  "scripts/gt_workflow_overview.py": {
+   "bytes": 1112,
+   "sha256": "6653cd6ee0eca37fd265b3eee3bc201844cd326129b80d2e94e1354e34946749"
+  },
+  "scripts/gt_workflow_standard.py": {
+   "bytes": 30682,
+   "sha256": "7cf0bee35775a8d22e08161383b50e36c72dea761b11968a14da68c4d1c0db28"
+  },
+  "scripts/gt_workflow_ui.py": {
+   "bytes": 102146,
+   "sha256": "b08aed270298a90d575a06be9f4ba4aa5ef352a6e3f588118b5ddcc19ba26a9f"
+  },
+  "scripts/gt_workflow_view.py": {
+   "bytes": 23187,
+   "sha256": "eb172a61972562b368d98640393c78ddb15c6fc1ae99cf2b98829622900f4c4a"
+  },
+  "scripts/gt_workflow_wizard.py": {
+   "bytes": 14628,
+   "sha256": "f777fad9b3fbae8700a868f585fd22d24ffd73d3e6a6003c371cd0f71a0fbbd7"
+  },
+  "skills/gt-workflow/SKILL.md": {
+   "bytes": 31402,
+   "sha256": "59e8d6437608ae941221e744119ab949d0de04d024789338d4bb9955b356c6dd"
+  },
+  "templates/guides/approve-workflow-writes.json": {
+   "bytes": 507,
+   "sha256": "0faac3272fdbdcc23926abb2968eaadfbcb4ed263c1d7fe8eb1a5379560ca3ac"
+  },
+  "templates/guides/new-workflow.json": {
+   "bytes": 428,
+   "sha256": "a96819e57cbaaf34f752869688ce75f19b990f6682d9c9a1a26f485de402379e"
+  },
+  "templates/guides/schedule-a-workflow.json": {
+   "bytes": 466,
+   "sha256": "5eba1836e79c9aa1632ad2e61523f80c5a4a6efbf43f75a23beff5713e3b5305"
+  },
+  "templates/hints/describe-hints.json": {
+   "bytes": 3460,
+   "sha256": "191091eedbe7d9a15b20669b2ef9be5bc4bdcd3e92cdd99d0f0228b741d29751"
+  },
+  "templates/ingest/bring-in-a-workflow.md": {
+   "bytes": 2942,
+   "sha256": "fde4d1c02c5aa6e1af699267933f662f1860fba43dfb148e6166680bad342934"
+  },
+  "templates/review/validators.tsv": {
+   "bytes": 170,
+   "sha256": "beec3b30047fee9cf25e94ea196998fb44e0bbf3daa9a926739d362d93ca38e8"
+  },
+  "templates/sweep/draft-from-note.json": {
+   "bytes": 1136,
+   "sha256": "e7e9edfc36ee00d3a87c95d2377dbb657f36edaea1d26f681bc045652752a7b4"
+  },
+  "templates/ui/pages/orkflows.html": {
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "templates/ui/pages/workflow-view.html": {
+   "bytes": 34628,
+   "sha256": "7d468f4e66251ee7166966b1173059799a64c621b2d81df5312ba380057c3f67"
+  },
+  "templates/ui/pages/workflow-view.json": {
+   "bytes": 391,
+   "sha256": "8442f6d0917254eb2a98391be5989358b471c25f9576654003af0c380e8579d2"
+  },
+  "templates/ui/pages/workflows.html": {
+   "bytes": 305276,
+   "sha256": "df12c167a124c7ea526703a2b6626c60ab396d6961e396c0e3664eef44b0ec24"
+  },
+  "templates/ui/pages/workflows.json": {
+   "bytes": 371,
+   "sha256": "2a2b061a41b2e9c221872f788b0739b664c18870b0e97e1a95a8154218182a95"
+  },
+  "templates/ui/pages/workflows.overview.json": {
+   "bytes": 37,
+   "sha256": "5359eab31468cf24309dadc0aceff0ff6bf4e766bd586d8e9ab98c4489f9e400"
+  },
+  "templates/workflows/add-to-wiki.json": {
+   "bytes": 891,
+   "sha256": "14865ac0aefe9b6d58865eeb4c13977f478da94d835860d2b97ad7a95c999555"
+  },
+  "templates/workflows/build-item.json": {
+   "bytes": 6111,
+   "sha256": "f949549391df23710b21f080696cb2803c8fd6fdbe03db0b18e1dce2ba1e1534"
+  },
+  "templates/workflows/build-process.json": {
+   "bytes": 5629,
+   "sha256": "3c666cb20875101a1a9d50e036d5365715178810aa6d496c6c73fbbee2da22ca"
+  },
+  "templates/workflows/build-with-escalation.json": {
+   "bytes": 15894,
+   "sha256": "7775473d681f8b79a860b9395b2173abc3a5ce4bf153506d6b9dc36dc70259d2"
+  },
+  "templates/workflows/calibrate-models.json": {
+   "bytes": 1026,
+   "sha256": "238f3fe23bc52ff487d668d953d2ba433546c42e07acfe33827012ee124a13ff"
+  },
+  "templates/workflows/capture-findings.json": {
+   "bytes": 924,
+   "sha256": "bb04400976e80785a8c29256f7a145d964d16aa74efa8f2ed1a3d16259447359"
+  },
+  "templates/workflows/close-session.json": {
+   "bytes": 1131,
+   "sha256": "dd7689be17dd133f39018e19d9b1329e197db3117127b9cfe145290a1a7950b0"
+  },
+  "templates/workflows/commit-with-checks.json": {
+   "bytes": 965,
+   "sha256": "8ff7a68a39a84d711319d5b661d889da2f0520897afd93d543a5d9ccbd9c3aa8"
+  },
+  "templates/workflows/dart-build-item.json": {
+   "bytes": 3932,
+   "sha256": "5908bf87c1207ef476e0ea5dc57773917dfb483d77834782ff637d7d88bf9ab3"
+  },
+  "templates/workflows/dart-build-lane.json": {
+   "bytes": 4857,
+   "sha256": "23ed1bcf7164cb642e19b9f77ef518b4a1fb66401085411ed84ae2408f5c9669"
+  },
+  "templates/workflows/dart-build-line.json": {
+   "bytes": 7942,
+   "sha256": "991b2ae225ee0a62cb749b397685754a43e49248a1a5ba93f78fe62bab8bab1c"
+  },
+  "templates/workflows/dart-build-list.json": {
+   "bytes": 2178,
+   "sha256": "f5e08707c3a39aa2bf1d9cf9e4124e8e6c1efb68db95b9f09960d2de461235e8"
+  },
+  "templates/workflows/dart-full-tests.json": {
+   "bytes": 1218,
+   "sha256": "0878ec0459a230dcdbdaf6a81661b269bb22977ad1a42b7c1e8f8aa0fa2e2b85"
+  },
+  "templates/workflows/dart-install.json": {
+   "bytes": 1541,
+   "sha256": "1ec33042549a665dec8972264929bad4cefe87218a82b216f1b7e56026ac49d8"
+  },
+  "templates/workflows/dart-release-list.json": {
+   "bytes": 2046,
+   "sha256": "2c9aad2bcb176c275b6983ebd3205bdeb95802b1073a28acaa9e9867a563044b"
+  },
+  "templates/workflows/dart-repair.json": {
+   "bytes": 2709,
+   "sha256": "fb36cfe638a2bad6994ffab919ad71cf780ec0bff569d3038ac60b0d3bde583d"
+  },
+  "templates/workflows/dart-worker-update.json": {
+   "bytes": 3108,
+   "sha256": "4b7d4a19b29f631cb96ef5ab3a8e9cb0617d91c442483551397bc40a6c778e00"
+  },
+  "templates/workflows/escalate-on-failure.json": {
+   "bytes": 3918,
+   "sha256": "eff97747fc7c29614a233fb89f7206ac4c04208c6d441f6559d0ef7fb1f0e91b"
+  },
+  "templates/workflows/file-inbox.json": {
+   "bytes": 1017,
+   "sha256": "033d6775733b2139633d5e2d6c301b32c2ea369d36505ddb2d224071b7cfba92"
+  },
+  "templates/workflows/forget-fact.json": {
+   "bytes": 1181,
+   "sha256": "901c5b3f311b0fe38d718750a0d5cf4877d22e12aa17876be5884ebeeba1eb29"
+  },
+  "templates/workflows/hand-over.json": {
+   "bytes": 1406,
+   "sha256": "057bccfa85ccf86ab1285277c5ffba50aa6dc90d986d61f480e72054636aab31"
+  },
+  "templates/workflows/handle-handoffs.json": {
+   "bytes": 708,
+   "sha256": "b1ea4fd8ff45985d7a2c55e520d8118c7ad1d605ce39c68429512020e5ab29d1"
+  },
+  "templates/workflows/healthy.json": {
+   "bytes": 984,
+   "sha256": "1699fca4f3a759c441958614bb6ac3ff183a0895d2bd21116d2fc75d027788b1"
+  },
+  "templates/workflows/ingest-project.json": {
+   "bytes": 1458,
+   "sha256": "d7e2d8c391269472e78216614c6afff20b19f6512421f49235a33914bbb412fb"
+  },
+  "templates/workflows/ip-lookup.json": {
+   "bytes": 859,
+   "sha256": "7ae1772c7b3bc2d5ecd36cf48d2bc5eb561a41c42c6fae6e295ed687d18b7946"
+  },
+  "templates/workflows/jira-add-to-sprint.json": {
+   "bytes": 4236,
+   "sha256": "931c20096e5c3fa3758b8512707804fabca81d22a870e3d90b28ec623f4d12a5"
+  },
+  "templates/workflows/migration-record.json": {
+   "bytes": 1839,
+   "sha256": "5397f2cfc921c555194b0de782d78cf29583235fb386cbd2d38d8a5caca675a2"
+  },
+  "templates/workflows/minimize-session.json": {
+   "bytes": 1213,
+   "sha256": "ec33685fc0d63a19580d152f87b40547c2d4fc6f7b5bb143859a3d688879de74"
+  },
+  "templates/workflows/new-project.json": {
+   "bytes": 1171,
+   "sha256": "3c7fb4920b0a4b8b568af76e27ff7f86e928d11b3e7f1fe16d5316f7a77d04e9"
+  },
+  "templates/workflows/open-project.json": {
+   "bytes": 1015,
+   "sha256": "889e946b841c296d1b23f309f14f331bfc60e32f5f3b0c002b39ce0e7d37c470"
+  },
+  "templates/workflows/optimize-vault.json": {
+   "bytes": 1065,
+   "sha256": "32ce1132a2cbfd241df9226f22e49f35793f0d3f1728891e64d4cd35fd51bdad"
+  },
+  "templates/workflows/outage-log.json": {
+   "bytes": 2067,
+   "sha256": "f55be3b6eb0c0e8b7292ef18d0e9396c97bbf98b79f6a5330d18e862b159e8dc"
+  },
+  "templates/workflows/plan-and-build.json": {
+   "bytes": 1264,
+   "sha256": "42bd2dd09191cd494d173cc3dec69ac7f8b8f991f05338d5c20382ced60887d3"
+  },
+  "templates/workflows/project-brief.json": {
+   "bytes": 849,
+   "sha256": "0bcca1d6dc8ddd01d67c84510bf6e1423d149b8a23035bd559bd0ff49ecca167"
+  },
+  "templates/workflows/promote-finding.json": {
+   "bytes": 1207,
+   "sha256": "92bc8a21001d4558639cc35cf4e94da04052e23c40830af8c4cd9c55bc4d3ce1"
+  },
+  "templates/workflows/push-decision.json": {
+   "bytes": 1850,
+   "sha256": "a10b80f188762effec5d45b7ce1a0e62191aa85edbdecd069e72af86fd4a86d7"
+  },
+  "templates/workflows/refresh-catalog.json": {
+   "bytes": 929,
+   "sha256": "fbacc26cfa06de849d7eab26497aa1f6213d7dda288a1d48bc54988d18110e26"
+  },
+  "templates/workflows/refresh-sources.json": {
+   "bytes": 1090,
+   "sha256": "de2bb725b5993c2f45814a1255dee42d0b568dd0108d47deae381084f68ecda1"
+  },
+  "templates/workflows/review-loop.json": {
+   "bytes": 7926,
+   "sha256": "3537518a7a29296439ab86b090f8e1f33b6b39ef9b953061fec332285baeb745"
+  },
+  "templates/workflows/scan-repo.json": {
+   "bytes": 858,
+   "sha256": "09a9c111f98b2b53cf912bec01abb8647cd40f8cb94c14f3015abac2902ca0f8"
+  },
+  "templates/workflows/second-opinion.json": {
+   "bytes": 952,
+   "sha256": "7ce0a6f45138a6dcbd604e5b140e69c9826776dcf1f1035a57d0b0b53cb1eb4e"
+  },
+  "templates/workflows/sections/check-and-ask.json": {
+   "bytes": 1042,
+   "sha256": "094ba3cd2ba238eddf24fa2b6e5d891b9ecacf512c7ce6a8a14f4ea72225634a"
+  },
+  "templates/workflows/sections/owner-decision.json": {
+   "bytes": 540,
+   "sha256": "c61e81700539fd07c147c1b816ba4761a8890587f6a202203448fb8a17c2c200"
+  },
+  "templates/workflows/sections/run-check.json": {
+   "bytes": 537,
+   "sha256": "edc6d84d9480334b95d282e021f0242bdb765caf860bf1416eb22cd60d5103f1"
+  },
+  "templates/workflows/sections/viability-check.json": {
+   "bytes": 1069,
+   "sha256": "03daf388e319daf2fc27874ec73600e82f2b600faa3c0d1318e849392472ee34"
+  },
+  "templates/workflows/security-watch.json": {
+   "bytes": 683,
+   "sha256": "6588bdf30a3bd54a24f3d5a572c81a5e3f8b8f03d105a4de9c8d54a32b2cc47c"
+  },
+  "templates/workflows/session-claim.json": {
+   "bytes": 2550,
+   "sha256": "6241d2cce3ad4e87f59a83ca6c37dbbcc214a33533979ba0a8751968039e28e1"
+  },
+  "templates/workflows/setup-gt.json": {
+   "bytes": 853,
+   "sha256": "36b3177a98c8362e56330f1142bead254611dfc1fb501af2064259a25dc54021"
+  },
+  "templates/workflows/sync-vault.json": {
+   "bytes": 1179,
+   "sha256": "2848b12918ef80d11783b1640991ef9b01f4d0c06f745b62abce31675d5209e7"
+  },
+  "templates/workflows/triage-ticket.json": {
+   "bytes": 5383,
+   "sha256": "fe2e957a839bfa9adba6a47df98047ca0c80e2827d6c406e7a7742ac5b7ef576"
+  },
+  "templates/workflows/unblock.json": {
+   "bytes": 1110,
+   "sha256": "6e8a394d72687f856ddde4290a8d57e322b11488f59fb1fe0ff8f7a7149acac1"
+  },
+  "templates/workflows/upgrade-vault.json": {
+   "bytes": 1475,
+   "sha256": "bcd7798566632f4a52c894686ffd1694aad94bce8e6492b3da805f2868d7cfd9"
+  },
+  "templates/workflows/validate-claim.json": {
+   "bytes": 970,
+   "sha256": "3f3ef9ee9f4fb21e5886daa2954cafb46d27b9ad3bf431966d7d623befb58296"
+  },
+  "templates/workflows/vault-write.json": {
+   "bytes": 2114,
+   "sha256": "b47c334de5df9c267cc956a75b2b69b7b1bf35a08cc56e506c51f9658bc27d0e"
+  },
+  "templates/workflows/vlan-change.json": {
+   "bytes": 2008,
+   "sha256": "7edc75c40dcf441f726a9f3308942e39350bd63966aa2fcdefdac45a32167ecb"
+  },
+  "templates/workflows/weekly-health.json": {
+   "bytes": 1372,
+   "sha256": "ab1a9dab62b59a09f63e810ed3b67d12b3c2be56a9add638c84d4c5b0a60e65f"
+  },
+  "templates/workflows/what-to-decide.json": {
+   "bytes": 1235,
+   "sha256": "274a26ad0ed8a1462b32d2bf9bea91331e0798b56b80b40348cab21003d7db42"
+  },
+  "templates/workflows/wrap-up-project.json": {
+   "bytes": 1949,
+   "sha256": "4af59b8d0a24ff8c764a39b2ad94276761de73d5e32a0c1d6b17ef26c0459235"
+  }
+ },
+ "generated": "2026-12-29T12:50:45",
+ "version": "0.1.2"
+}

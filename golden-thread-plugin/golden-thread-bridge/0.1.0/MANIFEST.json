@@ -1,0 +1,198 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 482,
+   "sha256": "914f72fd6f37d01412dd15f68b2c016387bd7832dca4fd6e7c225435ef6d5d65"
+  },
+  "help/approval-protocol.md": {
+   "bytes": 17570,
+   "sha256": "0e2a752480447cd7c0f4355a9d12314a07f05aa3556a95e46f3d4ab5ecab3685"
+  },
+  "help/help-data-bridge.js": {
+   "bytes": 3358,
+   "sha256": "8a332643606aa1f8eda2b8eb4aad320ded109281bc4b1d508934a88ce15178ec"
+  },
+  "help/mobile-contract.md": {
+   "bytes": 9541,
+   "sha256": "cbeaa3ee91cf0862d7ef132386da2952ab186db7d2de2785511a903a49410a99"
+  },
+  "help/phone-relay-audit-cut.md": {
+   "bytes": 4275,
+   "sha256": "8572b8fd524513e4254c44e797fdd397663482a5de47096785069215b0502aab"
+  },
+  "hooks/hooks.json": {
+   "bytes": 2231,
+   "sha256": "c1ef6d4ad44608a4b1722d477291278efac7e48f585005701612856a0cdf5401"
+  },
+  "module.json": {
+   "bytes": 3613,
+   "sha256": "38dd57c459b98415bfeb5fb3149dafc02018a90dad63c5e1ea81728fc316f25d"
+  },
+  "scripts/google_attestation_roots.json": {
+   "bytes": 4486,
+   "sha256": "48f26aa8a9fb2957e3f06e8970434052432b045b78e6167a3bc281bf65278c42"
+  },
+  "scripts/gt_approval.py": {
+   "bytes": 49748,
+   "sha256": "96c9e59fad7a8c3606bf8f66f99009122d8de7b5bb7ba9ad7f3db1afcd574a24"
+  },
+  "scripts/gt_bridge.py": {
+   "bytes": 303802,
+   "sha256": "7cd4bc979f92017cee103707e800456eb197ed1fac2a02fd9f29ce8d175dd6a6"
+  },
+  "scripts/gt_bridge_cloud.py": {
+   "bytes": 8287,
+   "sha256": "25793a8228998295e4455d196b707a36571520b9885c80f2d96995695799689a"
+  },
+  "scripts/gt_bridge_cloud_prompt.py": {
+   "bytes": 3957,
+   "sha256": "569505827172983ed10524ece113c9b2728e75b06e6e2a857224f64ad6d6fcd2"
+  },
+  "scripts/gt_bridge_core.py": {
+   "bytes": 34147,
+   "sha256": "7d15873b96cce28cf1b2a2b93cb99754a951e024e939ea31dc5b537d8ca354af"
+  },
+  "scripts/gt_bridge_enrol_link.py": {
+   "bytes": 8479,
+   "sha256": "7eae5924a7c6c1d19f5e63c748e8738f4482d4f6984f741e2ba722cfcf64cf9b"
+  },
+  "scripts/gt_bridge_hook.sh": {
+   "bytes": 1416,
+   "sha256": "c8d99a68df9002d8e861a0f8a956e8621e5002d5893420fbdd8aa361615d5b09"
+  },
+  "scripts/gt_bridge_install.py": {
+   "bytes": 42585,
+   "sha256": "c333041a483af2fa0251aa5e72f6daf8fe2474b5780f56afc46549fd036e1827"
+  },
+  "scripts/gt_bridge_permission_hook.py": {
+   "bytes": 21836,
+   "sha256": "a4c2cc34a9abf588bcf647d5529d94ec02af821f02d7c1140995272bf3441475"
+  },
+  "scripts/gt_bridge_qr.py": {
+   "bytes": 15028,
+   "sha256": "ed69a4d71bed1a381a6e3f8ec88b5f7bf7913e1c5ebc486bbe419137c9219d67"
+  },
+  "scripts/gt_bridge_runner.py": {
+   "bytes": 109660,
+   "sha256": "a7fe4b95660e374803218536064806f3e7844856063153a7714d2cac32be14d9"
+  },
+  "scripts/gt_bridge_security_transport.py": {
+   "bytes": 17257,
+   "sha256": "2e80c8d717141cd8a339e2e3aa519cb7bc4c0693ff85b9476e04648137ac3cd0"
+  },
+  "scripts/gt_bridge_service.py": {
+   "bytes": 12281,
+   "sha256": "66ee90dcccd74c006f590763cd63c24d966604f4ddc1291b1961d73853705beb"
+  },
+  "scripts/gt_bridge_snapshot.py": {
+   "bytes": 28744,
+   "sha256": "49950ed65002dd1fccb4e295c9f8a35ac7b483bbe662aa44be62561cb6712556"
+  },
+  "scripts/gt_job.py": {
+   "bytes": 10225,
+   "sha256": "a42b360002087f9ab108f8d3e1049fc67814700b724119a31cc4f2893a695fb3"
+  },
+  "scripts/gt_mail_git.py": {
+   "bytes": 11304,
+   "sha256": "db9103efbd6207421dc9486fe928fc38dfe78bbdc9ab330bbb026138c112cfcd"
+  },
+  "scripts/gt_mail_remote.py": {
+   "bytes": 17891,
+   "sha256": "220818734f9c13e585034a82ac5054dd693bd4e9f9db6c98559a0b4acdd18471"
+  },
+  "scripts/gt_mail_sync.py": {
+   "bytes": 16295,
+   "sha256": "643ecf5d6da4c0aae81e1a708164747e06e849a46a617836a1cad31d36533d0b"
+  },
+  "scripts/gt_phone_alerts.py": {
+   "bytes": 12957,
+   "sha256": "379a4062103fc793a8aaae6b180f2b2bc19e20e47aa0b56b75d9fc7862d14b7b"
+  },
+  "scripts/gt_phone_attach.py": {
+   "bytes": 19133,
+   "sha256": "f98178a3233f620125c8340d76d4c1eab002d453e6e44e5913160fa081fb2ab4"
+  },
+  "scripts/gt_phone_home_server.sh": {
+   "bytes": 11462,
+   "sha256": "b0d0e2413437663070a1e13ee3f8fa2191b49a0640cabce1b8219c53ad7fac82"
+  },
+  "scripts/gt_phone_home_setup.py": {
+   "bytes": 9194,
+   "sha256": "f501b51b8e036ba6a3b5d143756cd86e37523b6682d802888787ce28d0c714f1"
+  },
+  "scripts/gt_phone_pair_app.py": {
+   "bytes": 14452,
+   "sha256": "a9e5a57f283b815e543ed8ba8cedaf1393e28854749162986ae934d07e1b45ba"
+  },
+  "scripts/gt_phone_push.py": {
+   "bytes": 7345,
+   "sha256": "2bbc4742f2d0ed8ce4161f3c918c74f51c97a8cf396691a64d4d3025a0b76f03"
+  },
+  "scripts/gt_phone_relay.py": {
+   "bytes": 372632,
+   "sha256": "5f36e03e7e92584c2264621f2c78a4a01a10c2e328383b80966c557b8e1388c3"
+  },
+  "scripts/gt_phone_repos.py": {
+   "bytes": 30663,
+   "sha256": "c910190c087a1feff57bbecd2daa153f2c7d51674a705d5a11e2b6a512724769"
+  },
+  "scripts/gt_phone_servers.py": {
+   "bytes": 29524,
+   "sha256": "836ce18f0938babe0ec5cb3112ae933823616abeb63a2f08e49f45868b5669a9"
+  },
+  "scripts/gt_phone_session_files.py": {
+   "bytes": 15082,
+   "sha256": "920e2bb11c64e3d0290225a6218b601a9366aa117eed71c4877c69713a051467"
+  },
+  "scripts/gt_phone_setup.py": {
+   "bytes": 7376,
+   "sha256": "bb4fe6b7ba41c1c7d11a98282a80b75ec4aefc1580f65312eb45858ef75597b9"
+  },
+  "scripts/gt_phone_terminal.py": {
+   "bytes": 10502,
+   "sha256": "00b30b5c80254cfbb94226554867d496110c2cd99fa211cf8bdcb5b128ddd9e8"
+  },
+  "scripts/gt_plan.py": {
+   "bytes": 25312,
+   "sha256": "712eb3e7c98d18fc5771423a5bea077cc2ba9ef56e02034573ad4724b01c67f4"
+  },
+  "scripts/gt_session_mail.py": {
+   "bytes": 27223,
+   "sha256": "b1ef291db10a37d50e7a41116b64dbdda0595a6887aaa54df5c119a2c11c0b7e"
+  },
+  "skills/gt-bridge-replay/SKILL.md": {
+   "bytes": 5919,
+   "sha256": "4a71c7bf63cfb43fd529569041d1fa1c0ea2dedc99b3e5e756df8626adc730bd"
+  },
+  "skills/gt-bridge/SKILL.md": {
+   "bytes": 71017,
+   "sha256": "3bb4f9d1990a0d76809e2fe347f48eb0d5658e64783b0bb1cac56a197d0d3b50"
+  },
+  "templates/icon-192.png": {
+   "bytes": 42983,
+   "sha256": "3155805ed33312d3bf51d28be8c91b855083707436da10f32671410aaf3c66b8"
+  },
+  "templates/icon-512.png": {
+   "bytes": 246133,
+   "sha256": "ff820a289b7d4f1bd304b3aa3c5dcf1c0df1d1df970f0f35c11a2b5e1d005035"
+  },
+  "templates/manifest.webmanifest": {
+   "bytes": 349,
+   "sha256": "e3f249cffec0bbe6bc5972f6ebe02614fcd72503afeaaf7d6ce6300f2b5ba948"
+  },
+  "templates/phone-pairing.icns": {
+   "bytes": 1426072,
+   "sha256": "69fc66974b062e62d0a751e36b30daa19880b18da043703fd3f02632b0f79a1f"
+  },
+  "templates/phone.html": {
+   "bytes": 391327,
+   "sha256": "0bb6da71d5285cbee650dd30252d06a1b734130b91503f60f0e7178d6f43dd32"
+  },
+  "templates/sw.js": {
+   "bytes": 6740,
+   "sha256": "8bafa26f54726c461ddb04f4a6db010d67dcbccaf7accc17fc9eb314a5da6e50"
+  }
+ },
+ "generated": "2026-12-29T12:50:41",
+ "version": "0.1.0"
+}

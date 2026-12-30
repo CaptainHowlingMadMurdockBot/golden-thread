@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "setup-gt",
+  "title": "Set up Golden Thread",
+  "description": "Sets up Golden Thread on this machine and in this project, then runs a health check and shows what is still missing.",
+  "personas": [],
+  "say": "Set up Golden Thread for this machine and project.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "setup",
+      "kind": "claude",
+      "title": "Set up this machine and project",
+      "prompt": "Use /gt:gt-setup, then /gt:gt-init, to set up this machine and this project."
+    },
+    {
+      "id": "doctor",
+      "kind": "run",
+      "title": "Run the health check",
+      "script": "gt_doctor.py",
+      "args": []
+    },
+    {
+      "id": "missing",
+      "kind": "you",
+      "title": "Read what is still missing",
+      "message": "Read the health check above and see what is still missing."
+    }
+  ]
+}

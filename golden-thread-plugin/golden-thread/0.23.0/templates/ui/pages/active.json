@@ -1,0 +1,9 @@
+{
+  "id": "active",
+  "title": "Build",
+  "template": "active.html",
+  "help": "build",
+  "data": ["scripts/gt_active_data.py"],
+  "proposals": [],
+  "description": "The build page. Its GT Live tab shows what is running on this machine, by project: sessions with their conversation, processes and agents, workflow runs, and what is waiting on you. Read only; it runs nothing."
+}

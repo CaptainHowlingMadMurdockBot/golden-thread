@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "name": "promote-finding",
+  "title": "Promote a finding",
+  "description": "Moves a finding out of one project into shared knowledge, then checks the vault for problems.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Promote what we learned about slow queries from the billing project.",
+  "inputs": [
+    {
+      "name": "finding",
+      "type": "string",
+      "required": true,
+      "prompt": "Which finding should be promoted?"
+    },
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "Which project does it come from?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "detect",
+      "kind": "run",
+      "title": "Detect what could be promoted",
+      "script": "gt_promote_detect.py",
+      "args": [
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "promote",
+      "kind": "claude",
+      "title": "Promote the finding",
+      "prompt": "Use /gt:gt-promote for: {{inputs.finding}} from project {{inputs.project}}"
+    },
+    {
+      "id": "lint",
+      "kind": "run",
+      "title": "Check the vault for problems",
+      "script": "gt_lint.py",
+      "args": [
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+ "schema": 1,
+ "name": "turn-on-unlock",
+ "title": "Turn on unlock",
+ "guide": {
+  "page": "settings",
+  "button": "Turn on unlock"
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "gt unlock asks you to prove you are present before agents do certain things."
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "See where you stand: gt_unlock.py status"
+    },
+    {
+     "id": "n3",
+     "type": "info",
+     "text": "Add Touch ID on a Mac: gt_unlock.py enroll touchid"
+    }
+   ]
+  }
+ ]
+}

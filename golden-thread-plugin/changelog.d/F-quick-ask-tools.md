@@ -1,0 +1,6 @@
+- **Added: Quick Ask tools, one per question (local and Claude engines; hosted engines and the phone stay tool-free).** A tool chooser sits under the model picker and shows what each tool sends and where. A question may use one tool:
+  - **Current time:** the date and time are added to the question. Nothing leaves this Mac.
+  - **Search my vault:** this program (not the engine) finds up to 3 matching vault pages by keyword, reads them as text inside the vault only, replaces control characters, removes credential lines, cuts each at 3000 characters and puts them in front of the question as data. With a Claude engine they go to Claude.
+  - **Read web pages I name:** the first 2 distinct http(s) addresses in the question are fetched through the gt network broker (it asks for approval, refuses private addresses, caps the size and withholds credential-shaped pages); each page is cleaned and cut like a vault page. A page that cannot be read is shown to the engine as a one-line note with the error code.
+  - **Web search (Claude Sonnet only):** as before.
+  The question itself is still limited to 4000 characters; the added context is not counted. `POST /api/quickask` takes `"tools": [id]` and refuses an id the engine does not offer. [tests: test_row_qa1, test_row_qa2, test_row_qa3, test_row_qa4, test_row_qa5, test_gt_quick_ask_tools]

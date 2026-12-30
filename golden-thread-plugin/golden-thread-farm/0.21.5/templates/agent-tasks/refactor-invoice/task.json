@@ -1,0 +1,8 @@
+{
+  "id": "refactor-invoice",
+  "prompt": "render() in invoice.py works, but it is one long function with the same money formatting pasted five times. Refactor invoice.py without changing what render() returns: extract helper functions, write the money formatting once, and keep render(lines, tax_percent) public with the same arguments. test_invoice.py (behaviour) must keep passing and test_structure.py (the shape of the code) must pass too. Do not edit any test.",
+  "test_command": "python3 -m unittest discover",
+  "files": ["invoice.py", "test_invoice.py", "test_structure.py"],
+  "edit_scope": ["invoice.py"],
+  "hidden_tests": {"test_hidden_edges.py": "hidden/test_hidden_edges.py"}
+}

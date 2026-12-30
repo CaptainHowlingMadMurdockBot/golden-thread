@@ -121,7 +121,7 @@ without slowing down ordinary work.</p>
 program running as you — and that includes the assistant's own shell — the gate is <strong>friction</strong>:
 it stops accidents and makes the assistant ask, but a determined process of yours can get
 around it (section 4 lists how). The guarantees that hold even then are narrower and come from
-hardware: at <strong>L2</strong>, opening a sealed credential needs your finger or PIN every time (or once
+hardware: at <strong>L2</strong>, opening a sealed credential needs your finger (Touch ID) or your Windows Hello PIN every time (or once
 per short window you choose), and a consent-tier LOTR operation can need a touch of its own. A
 real boundary against the agent needs <strong>L3</strong> — the authority as a separate, administrator-owned
 service — which <strong>0.20.1 does not ship</strong>.</p>
@@ -161,14 +161,9 @@ demonstrated bypass is a regression test.</p>
 <td>Holds for presence. Before each use the helper is read once, hashed against what install recorded, and run from a private copy of exactly those bytes, so a swap after the check runs nothing</td>
 </tr>
 <tr>
-<td><strong>Sealed credentials</strong> (<code>sealed:</code> refs). Encrypted at rest under a biometric hardware key; <strong>every open needs your finger or PIN</strong> (or once per <code>secrets_window_s</code>, per process and grant, never shared)</td>
+<td><strong>Sealed credentials</strong> (<code>sealed:</code> refs). Encrypted at rest under a biometric hardware key; <strong>every open needs your finger (Touch ID) or your Windows Hello PIN</strong> (or once per <code>secrets_window_s</code>, per process and grant, never shared)</td>
 <td>Credential theft from disk; reading a sealed value without you touching the sensor</td>
 <td><strong>Holds at L2.</strong> Once opened, the value is in the requesting program's memory</td>
-</tr>
-<tr>
-<td><strong>Biometric consent</strong> (<code>consent_requires_factor: platform</code>). A touch over each consent-tier operation, composed by the authority from the operation itself</td>
-<td>A screen-control agent clicking "approve"</td>
-<td><strong>Holds at L2</strong>, as long as you read what the prompt names</td>
 </tr>
 <tr>
 <td><strong>The <code>mcp_only</code> door.</strong> LOTR and the credential broker serve only the MCP connection Claude Code started (the installed <code>lotr_mcp.py</code>, child of <code>claude</code>) — not a command run in the assistant's shell</td>
@@ -319,6 +314,17 @@ in a session cannot enrol factors it would then hold. It is the same kernel chec
 process that detaches itself and starts its own login shell on a pseudo-terminal passes it. A
 TOTP enrolled that way shows in <code>gt_unlock.py status</code>, and your own <code>enroll touchid</code> would then
 ask for a code you do not have — so it cannot happen silently.</p>
+<p><strong><code>terminal_first</code> (no platform factor, nothing usable enrolled).</strong> With no Touch ID / Hello
+available, no physical touch backs the first enrolment, so <code>gt_unlock.py enroll</code> is accepted
+only from a person's own terminal: no Claude Code session above the process, a controlling
+terminal, and a login shell above it. The same rule applies when factors are enrolled but none
+is usable here (a sensor that went away): that is a bootstrap again, not an exemption. The
+login-shell part is what keeps a detached job, which can open a pseudo-terminal of its own,
+from passing; it is friction against a steered session, not a boundary against a same-user
+process that starts its own login shell. A terminal that starts non-login shells (GNOME
+Terminal's default) is refused with that part named: run <code>bash -l</code> or <code>zsh -l</code> in it, then
+enrol. The requirement is kept, not relaxed, because dropping it would let a detached
+process with a pty of its own look like you.</p>
 <h3 id="windows-totp-windows-hello-l2">Windows — TOTP + Windows Hello (L2)</h3>
 <p>Needs: Windows 10/11 with Windows Hello set up (Settings › Accounts › Sign-in options › PIN
 (Windows Hello); a fingerprint or face reader is optional), and an authenticator app.</p>
@@ -403,7 +409,7 @@ checked.</p>
 <tr>
 <td><strong>L2 Sealed</strong></td>
 <td>Touch ID / Windows Hello required in every unlock; credentials sealed</td>
-<td>Reading a sealed credential without your finger or PIN (each open, or each short window); a consent-tier operation without a touch, when you require one; screen-control agents clicking approve (they cannot touch the sensor). Everything else as L1 — <strong>still friction</strong> against a process running as you</td>
+<td>Reading a sealed credential without your finger (Touch ID) or your Windows Hello PIN (each open, or each short window); a consent-tier operation without a touch, when you require one; screen-control agents clicking approve (they cannot touch the sensor). Everything else as L1 — <strong>still friction</strong> against a process running as you</td>
 <td>A program running as you using what you approve: it can ask while you are there, race a look-alike prompt, use an unlocked grant, or get around the gate itself (below); code patched to capture your next unlock</td>
 </tr>
 <tr>
@@ -466,7 +472,7 @@ checked.</p>
 <tr>
 <td>Stolen laptop, locked</td>
 <td>Disk encryption + revoke on lock</td>
-<td>The Secure Enclave / TPM needs your finger or PIN</td>
+<td>The Secure Enclave / TPM needs your finger (Touch ID) or your Windows Hello PIN</td>
 </tr>
 <tr>
 <td>Stolen laptop, unlocked and unattended</td>
@@ -485,6 +491,19 @@ checked.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>The Mac password factor (0.23.0, off by default).</strong> Touch ID takes the enrolled finger only: a Mac login password is not
+accepted by that key. <code>gt_unlock.py enroll password</code> adds a second Secure Enclave key whose OS gate is the fingerprint <strong>or</strong>
+the Mac's login password (typed into the macOS system dialog; gt never sees it, stores it or compares it), and
+<code>gt_unlock.py policy password on</code> lets it stand in for Touch ID at <em>ordinary</em> approvals. It is the same kind of proof: an ES256
+signature over a fresh challenge, verified here against its own enrolled key. What keeps it from being the weak path: it is
+off until you turn it on at a fingerprint approval; it never stands in for turning unlock off or changing the policy, factor
+enrolment, the LOTR hub, remotes, loosening the lockdown level, opening a sealed credential or a hosted-send approval (all
+fingerprint-only); it never counts toward K or as a first factor; one password approval covers that one action and makes
+nothing fresh for another scope; three wrong passwords in ten minutes switch it off until a fingerprint approves; the audit
+line names it (<code>factors=password</code>); an administrator's file can switch it off but never on. On a Mac with no Touch ID at all it
+is the strongest factor there is, so it serves every scope there and never locks itself out. A person who knows the Mac's
+password can approve ordinary scopes once it is on: that is the cost of the choice. The L2 and per-provider ceilings of design
+25 must be added to its fingerprint-only list when they are built.</p>
 <p><strong>How a program running as you can still get around the gate at L1/L2</strong> — each is friction,
 documented, and closed only by L3. With <strong>gt sandbox mode</strong> on (section 8, macOS / Linux / WSL2),
 the assistant's <em>shell</em> is fenced off the files most of these routes need — the unlock home,
@@ -757,29 +776,12 @@ REPO=/absolute/path/to/your/repo
 4. Check: no <code>pre-push</code> in the repo, <code>git -C "$REPO" config --local --get-regexp '^(gpg|commit\.gpgsign|tag\.gpgsign|user\.signingkey|credential)'</code>
    back to what it was, and <code>python3 $H/gt_push_guard.py check</code> saying it is off (exit 2).
 5. Optional: <code>python3 $H/gt_unlock.py unenroll touchid</code>.</p>
-<h3 id="55c-owner_gate_presence-a-touch-in-place-of-a-terminal-for-accept-gt-0220">5.5c <code>owner_gate_presence</code>: a touch in place of a terminal for <code>accept</code> (gt 0.22.0)</h3>
-<p><code>gt_broker.py accept</code> applies a held write (a <code>#conflict</code>) only after a person reviewed it at a terminal. The setting <code>owner_gate_presence</code> (<code>off</code> by default; a security setting, so turning it on needs a person) lets one <strong>Touch ID</strong> approval stand in for that terminal, for <code>accept</code> and nothing else. gt unlock must be on. The unlock authority composes the dialog itself from the two texts it is sent (target, conflict, version, line count, a hash prefix, and the changed lines with their line numbers and one line of context; a whitespace-only line, an identical removed/added pair and a moved line are flagged), so nothing the agent writes is shown, and the write is bound to both hashes and to the target that was shown.</p>
-<p>What it adds, and what it does not:</p>
-<ul>
-<li><strong>It proves a touch, not that the change was read.</strong> A person who is merely present can approve with a touch while an agent drives the command. The agent also chooses which small change to ask about. The dialog is kept small so a person can read it in seconds, and nothing more is claimed.</li>
-<li><strong>Limits the authority enforces:</strong> at most 4 changed lines of 44 columns; no hidden character (controls, bidi and zero-width marks, tags, variation selectors, blank letters such as U+3164 or U+2800, any non-ASCII space, a combining mark with no visible base) and no tab (it counts as one column but renders as up to eight) in a changed line; no right-to-left letter (bidi class R or AL, such as Hebrew or Arabic, which can reorder the words around it) anywhere in the dialog; a hidden character in the requester's name or script basename is refused the same way; no changed line that ends in a flag-shaped suffix (<code>[ws only]</code>, <code>[same text]</code>, <code>[moved]</code>, any case), so a change cannot label itself cosmetic; no credential-shaped text (scanned by the client and again by the authority); 3 dialogs per 10 minutes and a <strong>daily cap</strong> kept in a small file in the unlock home (it survives a daemon restart; a count file that exists but cannot be read refuses rather than resetting, and a running authority keeps the larger of its own count and the file's); and the whole prompt inside the 500 characters the macOS helper accepts (one table of bounds in <code>gt_accept_preview.py</code>, pinned by a test). A helper-side rejection means no dialog was shown, so it takes no slot and sets no cooldown. Lookalike letters (a Cyrillic "a") are ordinary letters and still pass.</li>
-<li><strong>Terminal only, always:</strong> <code>global-memory/</code>, any <code>design.md</code>, a <code>core-rules/</code>, <code>Sources/</code>, <code>spool/</code>, <code>sessions/</code> or <code>tools/</code> folder at any depth and in any case (the vault disk folds case), and any target gt's review-target rule marks (by identity, links included). <code>apply</code> checks the target again under the drain lock before a presence-approved write. The change falls through to the hand-off command, unchanged. The write queue's own protected paths (<code>Sources/</code>, <code>core-rules/</code>, gt's spool, sessions and tools, <code>log.md</code>, <code>TASKS.md</code>, <code>decisions.md</code>, and a manifest's additions) are likewise compared component by component through the review-target folding (case, Unicode form, trailing dots and spaces, 8.3 short names) and again on the path the vault resolves them to since 0.22.0, so <code>sources/x.md</code>, <code>Sources./x.md</code> and a link <code>Srclink -&gt; Sources</code> are refused as <code>Sources/x.md</code> is (section 5.5d).</li>
-<li><strong>Windows falls through.</strong> Windows Hello takes no text from the caller, so the person would approve a change they never saw. On a machine whose only platform factor is Hello the authority answers <code>no_platform_factor</code> and <code>accept</code> falls back to the terminal, until a gt-owned dialog shows the text first.</li>
-<li><strong>Not in sandbox mode.</strong> The check runs before any prompt: with gt sandbox mode on, the shell cannot write the vault, so a presence approval could not be applied and the plain message says to accept at a terminal.</li>
-<li><strong>Friction, not a wall, inside the asking process.</strong> The approval is checked in the process that runs <code>accept</code>, so a script that calls <code>gt_accept.apply()</code> itself needs none. That is the existing friction-only limit of <code>accept</code>, not a new one.</li>
-<li><strong>UNVERIFIED:</strong> how the real Touch ID sheet renders up to 500 characters (wrapping, truncation, line breaks) has not been checked on hardware. It needs the owner's live look before <code>owner_gate_presence</code> is recommended.</li>
-</ul>
-<h3 id="55c-2-relax-stop-being-asked-for-a-fresh-factor-gt-0220">5.5c-2 <code>relax</code>: stop being asked for a fresh factor (gt 0.22.0)</h3>
-<p>Some scopes ask for a fresh Touch ID, Windows Hello or code on <strong>every</strong> request: the disk, network and write brokers and the gates you turned on (<code>git-push</code>, <code>outbound-push</code>, <code>git-commit</code>, <code>publish</code>, <code>mcp-write</code>, <code>vault-destructive</code>). Used all day, that is a prompt per action. <code>relax</code> is the way to ask for fewer, after you have proved you are the one asking.</p>
-<ul>
-<li><strong>Two forms.</strong> <code>gt_unlock.py relax session</code> relaxes ONE session: it needs a person at a terminal, one fresh factor and a typed <code>relax</code>, sets a flag on that session's grants, and the flag ends with the grant (lock, idle, TTL, session end, revoke); nothing is stored. The factor prompt names the session it relaxes (its root pid and program). That factor is not a step-up: it opens no fresh-confirmation window on any other scope. <code>gt_unlock.py relax standing on</code> (or <code>gt_settings.py set unlock_relax on</code>) does the same as a standing choice, written to the signed policy.</li>
-<li><strong>A standing relax written while unlock was off counts as new.</strong> With unlock off, <code>relax standing on</code> only writes the file, with no factor. When unlock is turned on, the authority treats that <code>standing: true</code> as being turned on now: an agent cannot carry it in (the call is refused unless it comes from a person at a terminal), and the factor prompt for turning unlock on says it also turns the standing relax on. <code>policy enable</code> prints the same note first. Only a standing relax the authority already enforced under an approved policy is left alone.</li>
-<li><strong>It says what it turns off before it asks.</strong> The text, shown every time, says the checks exist to keep AI agents from doing what they should not and to catch anything nefarious that arrives through an MCP call or injected text (a page or file steering the agent to push code, fetch a URL or write a file); that the agent can then do those actions without asking you again; that credentials, keys and <code>.env</code> files are still never served; and that you can turn the checks back on at any time without a factor. Anything but the word <code>relax</code> cancels and changes nothing. A caller with no terminal cannot confirm and is refused.</li>
-<li><strong>Turning it back on needs nothing.</strong> <code>gt_unlock.py relax off</code> (or <code>relax standing off</code>, or <code>set unlock_relax off</code>) tightens, so it asks for no factor and no confirmation. It writes a marker beside the policy because, while a platform factor is enrolled, any edit of <code>policy.json</code> itself needs a signed approval; the marker only ever switches standing relax off, and a later policy change does not bring it back. Only an explicit <code>relax standing on</code> does. The marker is unsigned, so the authority latches it: once it has seen the marker, deleting the file does not turn standing relax back on. The authority writes it back and records <code>relax</code> <code>marker_vanished</code> in the audit log. The marker is written as a fresh regular file and never through a link planted at its path. The latch lasts for the daemon's lifetime: a marker deleted while the daemon is not running is not detected.</li>
-<li><strong>The relaxable scopes are an exact list</strong> (<code>RELAXABLE_SCOPES</code> in <code>gt_unlock_policy.py</code>): <code>gt:io:read</code>, <code>gt:io:fetch</code>, <code>gt:io:write</code>, <code>gt:git-push</code> (and <code>gt:git-push:&lt;project&gt;</code>), <code>gt:git-commit</code>, <code>gt:publish</code>, <code>lotr:&lt;connection&gt;:write</code>, <code>gt:vault:destructive</code>. Never relaxed, whatever you choose: policy edits, enrolment, gt's hooks and security settings, action tokens, hub enrolment, accepting a <code>#conflict</code> version, the secret gate, LOTR consent and disconnect, and gt's own code writes.</li>
-<li><strong>What it does not change.</strong> A grant is still required: relax lowers "fresh factor each time" to "unlocked", not "unlocked" to "open". An administrator's floor still wins: a scope the floor holds at step-up or deny is never relaxed, and the admin file can set <code>relax.allow: false</code> to forbid it. An admin file that does not set <code>relax.allow</code> forbids relax too, which covers every admin file written before 0.22.0: its floor was written before relax existed, and the built-in step-up defaults (such as <code>gt:io:*</code>) are not part of it. To allow relax under an admin floor, the administrator sets <code>"relax": {"allow": true}</code>. Credentials, keys and <code>.env</code> files are not presence gates: the brokers refuse them with or without relax.</li>
-<li><strong>The honest caveat.</strong> Something already running as you can ride an unlocked session; relax widens what it can do in a session you have unlocked, because those actions no longer ask. Choose it for work you are watching. The typed word proves a terminal is open and someone is typing; the fresh factor is what proves it is you.</li>
-</ul>
+<h3 id="55c-what-asks-you-and-what-no-longer-does-gt-0230-breaking">5.5c What asks you, and what no longer does (gt 0.23.0, BREAKING)</h3>
+<p>Everyday actions no longer ask for a factor, even with gt unlock on: vault reads and writes (accepting a <code>#conflict</code> and destructive vault operations included), locked folders, the disk, network and write brokers, LOTR read, write and consent operations, LOTR disconnect, <code>git push</code> and <code>git commit</code>. They are <strong>factor-free, not authority-free</strong>: every caller still asks the unlock authority, the <code>mcp_only</code> door still applies, a process that only looks like a terminal still needs a grant, writes are refused when the audit log cannot be written, and an administrator's floor still wins (a user's own <code>step_up</code> or <code>deny</code> on one of these scopes is ignored).</p>
+<p>These keep their factor: sealed secrets and publish credentials, turning guards off, hooks, the unlock policy, enrolment, phone pairing, remote access, hub clients, key rotation, a farm destination or key, and gt's own code under <code>paranoid</code>.</p>
+<p>Removed with this: the <code>owner_gate_presence</code> setting, <code>gt_unlock.py relax</code> and the <code>unlock_relax</code> setting, <code>consent_requires_factor</code> (still accepted in a policy file and ignored), and the presence gates for the actions above. A git hook an old gate installed passes without asking; <code>gt_unlock.py gate off &lt;name&gt;</code> removes it.</p>
+<p><strong>What stands in their place</strong> is Claude Code's own permission prompt, LOTR's consent dialog (section 9.3a.1) and gt's typed terminal confirmations. These stop accidents. They do not stop an agent that can drive a terminal or the screen.</p>
+<p><strong>Turning authentication off</strong> (<code>gt_unlock.py policy disable</code>, itself behind your factors) removes the factor from the keep list too: secrets and the push token are released to any process of yours that passes the consumer checks, and guards, hooks, pairing, remote access and keys change without a factor. <code>gt_unlock.py status</code> and <code>gt_doctor.py</code> say so while it is off. An administrator file keeps unlock on whatever you do.</p>
 <h3 id="55d-vaultmanifestjson-threat-model-gt-0220">5.5d <code>vault.manifest.json</code>: threat model (gt 0.22.0)</h3>
 <p>A vault may carry <code>vault.manifest.json</code> at its root, saying where gt keeps its queue, broker and tools folders and which extra paths the write queue must refuse. <code>gt_vault_manifest.py</code> is its one reader. The rule: a manifest can only ADD protection; it never lowers the built-in floor, and a manifest the reader will not accept is ignored whole (one stderr line, the built-in layout applies).</p>
 <ul>
@@ -902,17 +904,17 @@ python $u verify
 <tbody>
 <tr>
 <td><strong>strict</strong></td>
-<td>nothing added -- exactly what Claude Code asks today (default)</td>
+<td>nothing is added: exactly Claude Code's default (its own prompts, and gt's tools ask too)</td>
 <td>everything Claude Code asks today</td>
 </tr>
 <tr>
 <td><strong>trust local</strong></td>
-<td>read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit</td>
+<td>gt's read tools (vault, disk, LOTR find/read); read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit</td>
 <td>network, remote hosts, pushes, installs, deletes, anything not listed</td>
 </tr>
 <tr>
 <td><strong>trust network</strong></td>
-<td>trust local, plus ssh/scp/rsync, git push/pull/fetch, web fetch; curl/wget and npm/pip/brew install while install_guard is on</td>
+<td>trust local, plus web fetch; curl and npm/pip/brew install while install_guard is on</td>
 <td>any other shell command or edit outside the project</td>
 </tr>
 <tr>
@@ -925,7 +927,45 @@ python $u verify
 <p>At every level above strict, Claude's Read tool is denied credential files (ssh keys, cloud and gh credentials, Claude Code's login, .env). That guards the Read tool only: from trust local up a shell command can still print a file, so Core rule 3 (no secret's value in the session) remains the line. These levels reduce prompts; they are not a security boundary.</p>
 <!-- lockdown-chart:end -->
 
-<p><strong>Paranoid, the top rung (0.21.0).</strong> The ladder offers a fifth choice, <code>paranoid</code>: strict, plus the <code>paranoid</code> switch that locks gt's own installed code (section 10.1). It is not a stored level. Choosing it applies strict and turns the switch on, and it shows as paranoid whenever both hold. Leaving it for another level turns the switch off, with the step-up that already needs: gt unlock, or a person at a terminal. Turning it on needs gt unlock set up first, unless <code>paranoid.require_unlock</code> is off. The installer no longer asks the separate paranoid question. <code>--paranoid on|off</code> still sets the switch on its own, for example trust-local plus paranoid; <code>--lockdown paranoid --paranoid off</code> is refused.</p>
+<p><strong>High Security, the top rung (0.21.0).</strong> The ladder offers a fifth choice, named <code>paranoid</code> in commands and files: strict, plus the <code>paranoid</code> switch that locks gt's own installed code (section 10.1). It is not a stored level. Choosing it applies strict and turns the switch on, and it shows as paranoid whenever both hold. Leaving it for another level turns the switch off, with the step-up that already needs: gt unlock, or a person at a terminal. Turning it on needs gt unlock set up first, unless <code>paranoid.require_unlock</code> is off. The installer no longer asks the separate paranoid question. <code>--paranoid on|off</code> still sets the switch on its own, for example trust-local plus paranoid; <code>--lockdown paranoid --paranoid off</code> is refused.</p>
+<h2 id="7b-a-session-started-in-your-home-folder-is-refused-0230">7b. A session started in your home folder is refused (0.23.0)</h2>
+<p><strong>What it is:</strong> every tool call is refused, with the reason, in a session whose project folder is your home folder or
+contains <code>~/.claude</code> (<code>/Users</code>, <code>/</code>, a symlink to your home), because a session started in <code>~</code> has your keys and settings
+under its working folder. The check runs in the existing <code>guard_protected_paths</code> hook (registered for every tool for this
+one rule), reads the folder Claude Code was started in (<code>CLAUDE_PROJECT_DIR</code>, else the hook's cwd, so a project session
+that runs <code>cd ~</code> is not refused), compares by file identity (symlinks, <code>..</code>, a trailing slash and case variants on a
+case-insensitive volume do not change the answer), lets every project inside your home through, and lets everything
+through on any error or missing field. <code>protected_paths off</code> does not switch it off. <strong>To turn it off:</strong> at a terminal,
+<code>python3 ~/.claude/golden-thread/hooks/gt_settings.py set allow_home_session on</code> (default <code>off</code>; turning it on needs a
+person at a terminal, or the settings step-up when gt unlock is on, like any other loosening setting). BREAKING by
+default: a session you used to start in <code>~</code> refuses until you start Claude Code in a project folder or turn this on.</p>
+<h2 id="7c-six-commands-that-are-never-run-for-you-0230">7c. Six commands that are never run for you (0.23.0)</h2>
+<p><strong>What it is:</strong> a PreToolUse hook (<code>gt_command_blocklist.py</code>) refuses a Bash command on a short list, with the reason, and
+never edits or strips it (that would change what runs). The list is: <code>rm</code> with a recursive flag aimed at <code>/</code>, <code>~</code>,
+<code>$HOME</code> or the home glob; <code>mkfs</code> and <code>mkfs.&lt;type&gt;</code>; <code>dd</code> with <code>of=/dev/&lt;disk&gt;</code>; a fork bomb; <code>reboot</code>, <code>shutdown</code>,
+<code>poweroff</code> and <code>halt</code>; and <code>curl</code> or <code>wget</code> piped to <code>sh</code>, <code>bash</code>, <code>zsh</code>, <code>dash</code> or <code>ksh</code>. It looks through <code>sudo</code>, <code>doas</code>,
+<code>env</code>, <code>nohup</code>, <code>time</code>, <code>nice</code>, <code>command</code>, <code>exec</code>, leading <code>NAME=value</code> words and a path before the program. It does not
+refuse <code>rm -rf ./build</code>, <code>rm -rf /tmp/x</code>, <code>dd of=file.img</code>, <code>curl url &gt; file.sh</code> or <code>echo reboot</code>. The list does not grow.</p>
+<p><strong>What it does not catch:</strong> it matches the text of the command, so it is a speed bump against a careless command, not a
+boundary. It does not see a variable (<code>d=/; rm -rf $d</code>), a substitution (<code>rm -rf $(echo /)</code>), a script run later
+(<code>bash clean.sh</code>, <code>make</code>), another language (<code>python3 -c 'shutil.rmtree(...)'</code>), another runner (<code>sh -c '...'</code>, <code>xargs rm</code>,
+<code>find / -delete</code>), or a pipe from anything but <code>curl</code> and <code>wget</code> (<code>cat x.sh | bash</code>, <code>bash &lt;(curl ...)</code>). <strong>The real
+boundary is the sandbox (section 8).</strong> A quoted separator is read as quoted, but an unbalanced apostrophe can hide a
+later command from it.</p>
+<p><strong>Why a hook and not <code>permissions.deny</code> rules:</strong> gt ships its other permission defaults as rules, and a rule would have
+been the first choice. A Bash rule's <code>*</code> matches any text, so <code>Bash(rm -rf /*)</code> would also refuse <code>rm -rf /tmp/x</code>; a
+rule cannot hold a fork bomb or a pipe (Claude Code splits a compound command at <code>;</code>, <code>|</code> and <code>&amp;</code> and matches each part),
+and a deny rule cannot say why it refused. <strong>Precedence, as the Claude Code docs state it:</strong> for permission rules,
+"Rules are evaluated in order: deny, then ask, then allow", "An allow rule can't carve an exception out of a deny rule"
+and "Deny rules block in every mode, including <code>bypassPermissions</code>". For a hook's own deny the docs say "prevents the tool
+call" and, among several hooks, "deny &gt; defer &gt; ask &gt; allow"; they do <strong>not</strong> state that it holds in <code>bypassPermissions</code>
+or against an allow rule, and gt has not verified that. gt itself never allows, so a lockdown level or a <code>/gt:gt-grant</code>
+(both write allow rules) does not make this hook let a command through, and the hook has no per-command override: run the
+command yourself in a terminal.</p>
+<p><strong>To turn it off:</strong> <code>python3 ~/.claude/golden-thread/hooks/gt_settings.py set command_blocklist off</code> (default <code>on</code>). It is a
+security setting: from a session it needs a person at a terminal, or the settings step-up when gt unlock is on. BREAKING
+by default: a command that used to run (with your approval) and is now on the list is refused until you turn it off or
+run it yourself. <code>gt_doctor.py</code> reports the setting and whether the hook is wired (check <code>command-blocklist</code>).</p>
 <h2 id="8-gt-sandbox-mode">8. gt sandbox mode</h2>
 <p><code>gt_settings.py set sandbox_mode on</code> (off by default). gt then configures <strong>Claude Code's own
 sandbox and permission rules</strong> so that the assistant's shell and file tools cannot touch the
@@ -956,6 +996,33 @@ Nothing in the sandbox-mode design depends on an automated way to apply one. The
 deliberate: a read-only report may name them, <code>vault_events_emit</code> records
 paths as names, and <code>vault_project create</code> makes a new project's <code>design.md</code> from the scaffold
 (a new file, by the existing create-project script — never an edit).</p>
+<p><strong><code>farm-ladder.tsv</code> is yours too (0.23.0, owner decision, BREAKING).</strong> The vault-root <code>farm-ladder.tsv</code> caps which
+data each farm task class may send to a hosted engine (the farm broker reads it, and only it, since the class-cap
+change), so a session that could write it could widen its own sends. It is the third built-in entry of the same
+review-target list (<code>gt_review_target.py</code>): by name at the vault root in any folded spelling (<code>FARM-LADDER.TSV</code>,
+the 8.3 <code>FARM-L~1.TSV</code>), and by identity — a symlink to it, or a hard link to it under any name anywhere in the vault,
+is the table. So every consumer of that list refuses it the way it refuses <code>design.md</code>: every gt MCP tool (the
+one-line <code>owner_only</code> refusal now names it), the write broker (a request that would land in it is escalated, never
+applied), <code>gt_closeout</code>'s log appends, the presence route of <code>gt_broker.py accept</code> (terminal only), and <code>gt_apply</code>
+(an add-on fix is refused; the table is not Markdown, so the queue never sees it). The PreToolUse guard
+<code>guard_protected_paths</code> <strong>denies</strong> — does not ask — a Write/Edit to it (also by identity: a hard link outside the
+vault, or in <code>~/.claude/skills/</code>, the hooks folder or the LOTR home, gets the table's deny, not those areas' ask), and
+a Bash command of these shapes: a redirect (<code>&gt;</code>, <code>&gt;&gt;</code>), <code>tee</code>, <code>sed</code>/<code>perl</code>/<code>ruby -i</code>, <code>cp</code>/<code>mv</code>/<code>ln</code>/<code>install</code>/<code>rsync</code>/<code>dd</code> naming it as the destination (or copying a file named <code>farm-ladder.tsv</code> into the vault root), <code>rm</code>/<code>unlink</code>/<code>truncate</code> naming it, and inline code that opens it for writing. An inline-code read at the front of a
+command no longer hides a write after it (this held for every root the shell reader guards). In sandbox mode the
+whole vault is already denied to the shell and file tools. <strong>What still writes it:</strong> you, in an editor; and
+<code>gt_farm_send.py setup --apply-template</code> (run by <code>install.sh</code>) or <code>setup --apply</code>, which only CREATE it from the
+shipped template when it is missing and never change an existing file. <code>gt_broker.py accept</code> at your terminal can
+apply an escalated write to a note hard-linked to the table — your own action, as for <code>design.md</code>.</p>
+<p><strong>What a session can still do outside sandbox mode.</strong> The Bash check is a pattern reader, not a boundary, and under
+the default hosted profile (<code>hosted_gate standard</code>, which does not require sandbox mode) nothing else backs it up.
+Not seen: <code>git checkout</code>/<code>restore</code>/<code>rm</code>/<code>mv</code>/<code>stash</code>/<code>reset</code> of the table (a restore from history can bring back a
+wider, older table); <code>find … -delete</code>; <code>ln</code> or <code>cp -l</code> with the table as the SOURCE, then a write through the link;
+an archive unpacked into the vault (<code>tar -C</code>, <code>unzip -d</code>); <code>ex</code>/<code>vim -c</code> edits; and any script that opens the file
+itself. A removed table means no class takes a hosted level, but <code>setup --apply</code> then recreates it from the template,
+whose <code>security-leads</code> row is hosted L1. A session can also pass its own <code>--ladder-table FILE</code> to the in-session
+ladder, which the broker ignores: hosted sends are capped by the vault's table alone. A table that is itself a
+symlink to a file outside the vault is guarded by its vault name only; a shell write to the target's own path is not
+seen (your own setup). <code>protected_paths off</code> silences the guard's part, as for every path it protects.</p>
 <p><strong>Every skill works under it (0.20.2).</strong> Each vault step a skill used to run from the shell has a
 route: a gt-vault MCP tool that runs the same script with the same checks (8.2), or — for the
 steps that change settings, install state or the whole vault — an honest "run this from a
@@ -1016,7 +1083,7 @@ nothing of yours. Every key is one the Claude Code documentation names
 </tr>
 <tr>
 <td><code>sandbox.filesystem.denyRead</code></td>
-<td>the unlock home (sealed store, <code>totp.seed</code>, recovery codes, audit log); LOTR's home and store; every <strong>locked</strong> vault folder; Claude Code's own login file <code>~/.claude/.credentials.json</code> (0.20.1; its OAuth tokens on Linux, WSL and Windows — macOS keeps them in the Keychain, and the entry is written anyway); and the <strong>whole vault</strong> while <code>sandbox_vault_reads</code> is <code>deny</code> (the default)</td>
+<td>the unlock home (sealed store, <code>totp.seed</code>, recovery codes, audit log); LOTR's home and store; every <strong>locked</strong> vault folder; Claude Code's own login file <code>~/.claude/.credentials.json</code> (0.20.1; its OAuth tokens on Linux, WSL and Windows — macOS keeps them in the Keychain, and the entry is written anyway); the console's session file <code>~/.claude/golden-thread/ui/server.json</code> (0.23.0: the console token every console route takes) and the three folders that also hold that token: the Chrome window's profile <code>ui/console-profile</code> (its history keeps each launch link), the gt window's link inbox <code>ui/host/inbox</code> and <code>ui/private</code> (the Chrome launch page, server.json's temporary copy). Not covered: when the console falls back to your everyday browser (<code>ui_window browser</code>, or no clean window could be made), the link is in that browser's own history, which gt does not deny; the phone relay folder <code>~/.claude/golden-thread/phone-relay</code> (0.23.0: each phone's key and the open pairing's key); and the <strong>whole vault</strong> while <code>sandbox_vault_reads</code> is <code>deny</code> (the default)</td>
 <td>The shell cannot read the second factor, credentials, Claude Code's login, or the vault</td>
 </tr>
 <tr>
@@ -1256,7 +1323,13 @@ in its own process, which the sandbox does not wrap.</p>
   the point; locked folders stay out of reach.</li>
 <li><strong>Network exfiltration of what the assistant can read.</strong> gt pre-allows no domain; Claude
   Code's proxy asks before a sandboxed command reaches a new host (see the sandboxing page on
-  domain fronting).</li>
+  domain fronting). One accepted route avoids that prompt: while <code>ui_claude_requests</code> is on and the
+  Console is unlocked, a session that reads the console token can send text out as search queries through Quick Ask's
+  web search choice. In sandbox mode (0.23.0) the places gt writes the token are read-denied (<code>ui/server.json</code>,
+  <code>ui/console-profile</code>, <code>ui/host/inbox</code>, <code>ui/private</code>), and <code>gt_ui.py open</code> no longer prints it. That holds while the
+  console opens in the gt window or the clean Chrome window. When it falls back to your everyday browser, the link is
+  in that browser's history, which a sandboxed session can read. With sandbox mode off, or with that fallback, turn
+  <code>ui_claude_requests</code> off or keep the Console locked to close it.</li>
 <li><strong>Native Windows</strong> beyond the file tools (above).</li>
 <li><strong>A repository's own settings loosening the sandbox</strong> (8.1) — unless you make it
   admin-required with managed settings or <code>claude --settings</code> (<code>gt_sandbox.py managed</code>).
@@ -1279,12 +1352,19 @@ in its own process, which the sandbox does not wrap.</p>
   (0.20.2); the few that need you — settings, install, upgrade, sync, Core rules — it hands you as
   one command for a terminal. <code>sandbox_vault_reads allow</code> gives the shell read access back
   (writes stay denied).</li>
-<li><code>design.md</code> and <code>global-memory/</code> are yours: no gt MCP tool edits them, so under sandbox mode too
+<li><code>design.md</code>, <code>global-memory/</code> and <code>farm-ladder.tsv</code> are yours: no gt MCP tool edits them, so under sandbox mode too
   the assistant shows you the text and you apply it in an editor. A <code>#conflict</code> task (a write
   the broker held for you, or two competing writes) points at a conflict file with every version;
   decide, edit, and close the task.</li>
 <li>Test receipts, worker declarations and other state under <code>~/.claude/golden-thread</code> cannot be
   written from the shell: run a release's test suite from a terminal.</li>
+<li><strong>The console from the assistant's shell (0.23.0, BREAKING).</strong> <code>gt_ui.py open</code>, <code>status</code> and <code>stop</code> cannot read
+  the console's session file there. Each one says so and stops, and nothing is started. Open the console from a
+  terminal, the gt app or the Dock. <code>gt_console_doctor.py</code> run from the shell skips its Console and phone relay checks
+  and says why, and <code>gt_phone_relay.py</code> commands say they cannot read the relay folder. Outside sandbox mode too,
+  <code>gt_ui.py open</code> prints the page's address without the session token: the token goes only to the window it opens.
+  After installing, stop and reopen the console at a terminal (<code>gt_ui.py stop</code>, then <code>open</code>): a console started by an
+  older release has a token that <code>open</code> printed into earlier session transcripts.</li>
 <li>Git over SSH and <code>open</code> / <code>osascript</code> fail inside Claude Code's sandbox (its troubleshooting
   section has the workarounds); network hosts are asked for one at a time.</li>
 <li>Locking or unlocking a vault folder with <code>gt_lock.py</code> updates the locked-folder rules at once.</li>
@@ -1306,8 +1386,9 @@ what is still true:</p>
 <li><strong>Grants ask for a code.</strong> <code>gt_grant.py add</code> with unlock off now shows a code on the terminal and
   wants it typed back, so a bare <code>script -q /dev/null ...</code> wrapper fails. A program that drives a
   pseudo-terminal and reads the code can still pass. With unlock on, the enrolled factors decide.</li>
-<li><strong>Paranoid fails closed.</strong> With paranoid on, deleting <code>integrity.json</code> is now a refusal at every
-  guard hook (the sealed marker <code>paranoid-sealed.json</code> says it was on), not a silent pass.</li>
+<li><strong>High Security fails closed.</strong> With <code>paranoid</code> on, deleting <code>integrity.json</code> is now a refusal at every
+  guard hook (the sealed marker <code>paranoid-sealed.json</code> says it was on), not a silent pass. Since 0.23.0 both
+  live in <code>~/.claude/golden-thread/integrity/</code>, and the refusal also latches the tripped state (10.1).</li>
 <li><strong>The commit gate is a discipline, not a boundary.</strong> It now sees a commit inside <code>bash -c "..."</code>.
   It does not see a name built in a variable, a <code>.gt-no-test-gate</code> file made in an earlier call, or a
   receipt the model records itself for a script that fails.</li>
@@ -1489,6 +1570,69 @@ tool, not against a hostile process with your access.</p>
   <code>lotr connect &lt;name&gt; --url ...</code> once.</strong> A record edited away from <code>scheme: oauth</code> (to <code>bearer</code>,
   keeping the OAuth secret's ref) is refused by the registry, and the bearer paths refuse to send an
   envelope at all, so the downgrade cannot turn the sealed token into a bearer header.</li>
+<li><strong>A bearer credential is bound to its hosts (gt 0.23.0).</strong> A connection's record names the host its
+  credential is sent to, and <code>registry.json</code> can be written by any process of your user. So adding a
+  connection that names a stored credential (<code>lotr add-http ... --token-ref</code>, <code>lotr add-mcp ...
+  --auth-ref</code>, and <code>setup</code>, <code>setup-all</code> and <code>pull --import</code>, which call them) needs a person: gt
+  unlock's step-up when it is on, the code typed at your own terminal when it is off. The prompt names
+  the hosts first, then the credential (<code>send to HOST: REF (add-http NAME)</code>); one command asks once.
+  gt unlock's dialog shows only the first 160 characters of <code>lotr TEXT</code>, so with gt unlock on an action
+  whose hosts and references would not fit is refused (<code>gate_text_too_long</code>, nothing asked, nothing
+  changed) with a hint to apply it in parts (<code>setup-all --apply --only NAME</code>; <code>pull --import NAME</code>, one
+  per run); it is never split into one dialog per host. <strong>Each action is one dialog naming every host it
+  sends to</strong>, and gt unlock asks for a fresh factor for every one of these requests (scope
+  <code>gt:hub:enroll</code>): a step-up made a moment earlier, for another gate or a <code>git push</code>, inside the
+  <code>step_up.fresh_s</code> window (60 seconds by default) no longer lets it pass unshown, as it did when a long
+  run was split per host (attack round 2). Only the factors collected for that very request's unlock
+  count as its dialog. A connection name is at most 100 characters. A base URL's or endpoint's host
+  must be a plain ASCII host name or IP address (an international name is written as <code>xn--</code>), so a
+  look-alike such as <code>api.githuƅ.com</code>, or a host holding an escape code, is refused by the registry and
+  never reaches the prompt. Every reference fully matches a grammar per scheme (printable ASCII with
+  no whitespace at all; <code>store:</code>/<code>sealed:</code> one plain word; <code>keychain:</code> service and account each letters,
+  digits, <code>. _ @ -</code>; a <code>file:</code> path absolute and normalised, with no <code>.</code>, <code>..</code> or empty segment), matched
+  whole (a trailing newline is refused), in the registry, in templates and when it is resolved; anything
+  else is refused, not escaped, so a reference cannot carry terminal escape codes or free text into the
+  prompt. A <code>file:</code> path with non-ASCII characters or a space is refused too: put that secret in the
+  store. A <code>file:</code> or <code>store:</code> secret is read only from a regular file, never through a symbolic link
+  (checked with <code>lstat</code> and opened with <code>O_NOFOLLOW</code> at each use; a link in a folder above it, such as
+  a linked store folder, is still followed). <code>lotr setup-all</code> names the stdio programs it will approve
+  only in its summary on stderr, not in the dialog text (<code>setup-all</code>, or the hosts when it also sends a
+  credential); a caller that captures stderr (the farm's hosted setup does) shows the person a dialog
+  that does not name them. <code>add-mcp</code> asks before its
+  first probe, which already sends the key. <code>add-http</code> and <code>add-mcp</code> read the registry again after the
+  question, so a change made while it was open is kept, not overwritten. <code>lotr secret bind store:NAME --host H [--host H2]</code> (a person too) rewrites the
+  stored value as <code>lotr-hosts-v1|H,H2|&lt;value&gt;</code>. Every place LOTR turns a reference into a value for the
+  wire (http and MCP connections, the hub client, the CLI) then refuses it for any other host
+  (<code>secret_host_not_bound</code>, nothing sent), a stdio program and the OAuth paths refuse a bound value
+  outright, and a <code>file:...#field</code> pick on a bound value is refused. <strong>What editing the registry can
+  and cannot do:</strong> it cannot send a BOUND credential to a new host. It CAN still redirect an unbound
+  (legacy) reference, which keeps working as before; <code>lotr status</code> labels each one "unbound (legacy)"
+  with the <code>lotr secret bind</code> command that fixes it when there is one, and otherwise says why it cannot
+  be bound. A <code>sealed:</code> or other brokered reference is labelled "binding unknown": it is resolved only
+  when it is used, never for a status line, and a bound value is still refused for any other host then.
+  What binding does <strong>not</strong> cover: the L1 store file itself is readable and writable by any process of
+  your user that is not in gt's sandbox (the sandbox denies both), so a hostile process outside it can
+  read the value or write a new envelope; <code>keychain:</code> and plain <code>file:</code> refs cannot be bound in place
+  (move the value to the store with <code>lotr secret put</code>, then bind it); a <code>file:...#access_token</code> reference
+  that <code>pull --import</code> or <code>setup-all</code> registers (a client's own token file) can never be bound, since
+  LOTR does not write that file, so it stays redirectable by a registry edit. <strong>A binding names a host,
+  not a port:</strong> a registry edit can still move a bound credential to another port on the same host, so
+  <code>lotr secret bind</code> refuses loopback names (<code>localhost</code>, <code>*.localhost</code>) and IP addresses, where every
+  service on the machine or at that address would share the binding; a credential for a local service
+  stays unbound and labelled. That refusal goes by the NAME only: other names for this machine
+  (<code>localhost.localdomain</code>, <code>ip6-localhost</code>, a name in <code>/etc/hosts</code> or DNS that resolves to 127.0.0.1)
+  are not recognised and can be bound. <code>lotr secret bind</code> lists the connections the new binding affects,
+  including ones that name the same store file in another case (<code>store:Legit</code>, on a case-insensitive
+  disk) and the hub client's <code>hub.credential_ref</code> in <code>gateway.json</code>. <code>lotr secret put --force</code> keeps the hosts the old value was bound to, and
+  refuses (<code>secret_binding_unknown</code>) when the old value's binding cannot be read rather than storing the
+  new value unbound. <code>lotr secret bind</code> reads the value again after its question and refuses
+  (<code>secret_changed</code>) when the binding changed while the question was open. A LOTR home under a system
+  temp folder is scratch and asks no person; any other home asks, judged on its path, not on <code>$HOME</code> or
+  <code>LOTR_HOME</code> (POSIX). Nothing stops lotrd or the MCP server from serving a home under a temp folder
+  (<code>LOTR_HOME</code> can point there), so a gateway that matters must not live there: its admin commands would
+  ask nobody. <strong>On Windows</strong> the home is judged as before 0.23.0: real only under
+  <code>%USERPROFILE%\.config\gt-lotr</code>, and that folder is read from <code>USERPROFILE</code> (or <code>HOME</code>), which a caller
+  sets, so setting <code>USERPROFILE</code> elsewhere makes the real home count as scratch.</li>
 <li><strong>The record is checked again at use.</strong> The connection's <code>endpoint</code> must be the <code>resource</code> the
   sign-in was issued for (<code>oauth_resource_mismatch</code>, at registry load and before every token use),
   and an OAuth <code>token_ref</code> may only be a <code>sealed:</code> or <code>store:</code> ref, so an edited record cannot point
@@ -1667,7 +1811,7 @@ Not done: an Origin allow-list for a connector that is a browser page, remote co
 <li><strong>A screen-control or accessibility agent can click Allow.</strong> The dialog is a plain window. Any program with the Accessibility or screen-control permission (an assistant that drives the mouse, a script talking to System Events) presses the button exactly as you would. The Deny default and the timeout only stop an unattended dialog; they do not stop something that answers it.</li>
 <li><strong>Being at the machine proves nothing here.</strong> gt's presence signal (an open <code>gt_unlock.py</code> session, section 9.3a) shows that you unlocked, not that you pressed this button. A screen-control agent works while you are sitting there, so presence does not close this gap, and gt does not claim it does.</li>
 <li><strong>A look-alike dialog is possible.</strong> A process of yours can show its own window with the same words; read who is asking and what, and distrust a dialog you did not just trigger.</li>
-<li><strong>What does stop it:</strong> <code>local.confirm</code> set to <code>biometric</code> (with <code>consent_requires_factor: platform</code>). The approval is a Touch ID or Windows Hello signature over the operation, raised by the unlock authority; a screen-control agent cannot touch the sensor, and this mode never falls back to the dialog. Without that factor on the machine it refuses outright.</li>
+<li><strong>Nothing here stops it (0.23.0).</strong> The Touch ID / Windows Hello form of this confirmation is removed. <code>local.confirm: biometric</code> is read as <code>dialog</code>; set <code>local.confirm: refuse</code> if no consent-tier operation may run on this machine. On Windows and Linux <code>auto</code> refuses consent-tier operations.</li>
 <li><strong>Not offered:</strong> a check that a click came from a real mouse. gt cannot tell a synthesized click from a physical one without a real screen to test it on, and an untested check would claim more than it proves.</li>
 </ul>
 <h3 id="93b-logging-and-telemetry-gt-0220">9.3b Logging and telemetry (gt 0.22.0)</h3>
@@ -1675,7 +1819,7 @@ Not done: an Origin allow-list for a connector that is a browser page, remote co
 <p><strong>Telemetry is off by default and sends nothing.</strong> <code>telemetry local</code> keeps counters on this machine and writes one payload a day to <code>~/.claude/golden-thread/telemetry/local.jsonl</code>, so you can read what a sending mode would send: <code>python3 gt_telemetry.py preview</code>. The payload is a closed list: gt version, platform, which modules are on, counts of features used, counts of checks passed or failed, counts of error codes and a random install id you can reset. There is no sending code, no destination and no account, and <code>share</code> is refused until a destination exists and you have chosen it.</p>
 <h3 id="93c-yes-consent-windows-app-clients-and-static-headers-gt-lotr-051-gt-0220">9.3c <code>--yes</code>, consent windows, app clients and static headers (gt-lotr 0.5.1, gt 0.22.0)</h3>
 <ul>
-<li><strong><code>--yes</code> is not a person.</strong> Any process can pass a flag, so <code>add-stdio --yes</code>, <code>setup --yes</code>, <code>setup-all --yes</code> and every <code>trust-ca</code> command first pass a person gate: gt unlock's step-up when unlock is on (the same gate as <code>enroll</code> and <code>revoke</code>), a code typed back at your own terminal when it is off. <code>--yes</code> only skips the y/N that follows. A scratch LOTR home is exempt from the typed code, and the typed code can be beaten by a program that drives a pseudo-terminal (the documented limit of that gate).</li>
+<li><strong><code>--yes</code> is not a person.</strong> Any process can pass a flag, so <code>add-stdio --yes</code>, <code>setup --yes</code>, <code>setup-all --yes</code> and every <code>trust-ca</code> command first pass a person gate: gt unlock's step-up when unlock is on (the same gate as <code>enroll</code> and <code>revoke</code>), a code typed back at your own terminal when it is off. <code>--yes</code> only skips the y/N that follows. Since gt 0.23.0 a <code>y</code> typed at the y/N of <code>add-stdio</code>, <code>setup</code> or <code>setup-all --apply</code> is followed by the same gate, because a <code>y</code> read from a stdin that is a terminal is not a person either (<code>printf 'y\n' | script -q /dev/null lotr add-stdio ...</code> supplied one); the typed code is read from the terminal itself, so that bare wrapper now fails. A scratch LOTR home is exempt from the typed code, and the typed code can be beaten by a program that drives a pseudo-terminal (the documented limit of that gate). Since gt 0.23.0 (attack round 2) each of these commands is ONE gate: with gt unlock on, scope <code>gt:hub:enroll</code> asks for a fresh factor on every request, so a step-up made seconds earlier (another gate, a <code>git push</code>, inside <code>step_up.fresh_s</code>) does not let it pass without a dialog; a <code>setup-all</code> or <code>pull --import</code> whose hosts and credential references would not fit the dialog's 160 characters is refused (<code>gate_text_too_long</code>) and applied in parts with <code>--only NAME</code> or one <code>--import NAME</code> per run, never split into one dialog per host. The stdio programs <code>setup-all</code> approves are named in its stderr summary, not in the dialog text.</li>
 <li><strong>Consent windows (<code>lotr grant open CONNECTION --for 30m [--op OP]</code>, <code>list</code>, <code>revoke ID</code>).</strong> A window stands in for the per-call consent dialog on one connection (or one consent-tier operation) for 1 minute to 8 hours, so it softens the consent gate on purpose. Only your own terminal opens or revokes one (plus the typed code with gt unlock off); opening and revoking are audited; the store is mode 600 and a store that cannot be read honours nothing. The gateway honours a window <strong>only for a local caller and only while gt unlock is off</strong>: a hub client never benefits, and with unlock on its factors decide every consent call. With unlock off, <code>open</code> says that the terminal check stops a model's shell but not a program that opens its own terminal window, so the window is only as strong as that.</li>
 <li><strong><code>lotr app-connect APP</code>.</strong> Gives a local MCP app the vault through the hub: the app is enrolled as a hub client that reaches the vault connection only (more only with <code>--allow</code>; tier <code>write</code> by default, <code>--max-tier</code> lowers it), and its secret goes to a mode-600 file whose path is printed; the secret itself is never printed. It needs your own terminal (and the typed code with unlock off). <code>--rotate</code> revokes the old secret; <code>app-disconnect</code> revokes the client and deletes the file. Anything that can read that file can act as the app, within its tier.</li>
 <li><strong>Static headers (<code>lotr add-mcp --header NAME=VALUE</code>).</strong> They are stored in the registry as plain text and sent on every call, so they are for non-secret values only. A header LOTR sets itself (auth, content type, session), a secret reference or a value that looks like a secret is refused, and the refusal never quotes the value. <code>lotr status</code> shows names only. A key belongs in <code>--auth-header</code> with <code>--auth-ref</code>.</li>
@@ -1825,6 +1969,106 @@ working data is never locked. Each part follows the master unless set, and is a 
 <p><code>gt_integrity.py status</code>, <code>gt_settings.py show</code> and <code>gt_doctor</code> read <code>paranoid (partial)</code> when a part is off,
 and the doctor has an <code>integrity</code> row. <strong>Limits:</strong> an owner who unlocks can change anything; a process that
 runs as you while the code is unlocked can too.</p>
+<p><strong>What the command journal covers (0.23.0).</strong> The command journal (<code>gt_exec_audit</code>, under <code>~/.claude/golden-thread/audit/</code>)
+records a line before a command starts and a line after it, and the command does not start when the first line cannot be
+written. It covers Console page and fix-button commands, the Farm and LOTR wizards, requests from the paired phone,
+Mission Control and drone starts, <code>gt_form</code> secret steps and judge steps. It does <strong>not</strong> cover a Console session's
+<code>claude</code> launch or its start, send, decide and attach actions, or Quick Ask; the same actions from the phone are
+journaled. A journal with no line for a Console session does not show that the session did nothing.</p>
+<p><strong>What a page's "Run this in a terminal" can run (0.23.0).</strong> A fix box's Run button sends its command to gt_ui, which
+runs it in a Terminal window only after Touch ID names the script and every word. The server runs only the commands
+the pages themselves offer. That list is an allowlist in <code>gt_form.RUN_ROUTE</code>: each entry is a whole command written
+out word for word, where a slot takes one plain word that does not start with <code>-</code> (a name or an option's value).
+Examples: <code>gt_settings.py set NAME VALUE</code>, <code>gt_workflow.py run NAME</code>, <code>gt_workflow.py remove NAME --yes</code>, and the
+Farming page's calibration as <code>NAME --dry-run</code>. Only <code>gt_workflow.py run</code> has a slot for more: zero or more workflow
+inputs, each <code>name=value</code> with a lowercase name. A command with any other word, a word missing, an option twice or in
+another order gets "Copy the command instead", so argparse never sees an option prefix or an option set no page
+offers. The Status page's Core-rules fix runs as <code>vault_init.py install-core-rules</code> with no <code>--vault</code>: vault_init then
+takes the vault named in <code>vault-config.json</code>, and a page cannot name another folder. <code>gt_settings.py set</code> from the
+page takes any setting that is not locked, with any one-word value: gt_settings checks the name and the value, and
+its own gates (presence for security keys, the typed risk acknowledgment) still apply in the Terminal that opens. A
+command naming a locked setting is refused, whatever the value. The locked list is the whole of gt_settings'
+<code>TERMINAL_ONLY</code>, written out in gt_form (a test fails when gt_settings gains a locked key gt_form lacks), so it no
+longer depends on a gt_settings.py file beside gt_form. Before, every <code>gt_*.py</code> in gt's folders was accepted except
+three named scripts, and several gt scripts run whatever command they are given. The list is loaded from gt's hooks
+folder only. When it cannot be loaded, no command runs from the page. A test reads every command the pages'
+producers build and checks it against the list shape by shape: it fails when a runnable command matches no shape,
+or a shape matches no command a page builds. A second test per entry pins its shapes and checks that every near
+variant (a word dropped, added or repeated, two words swapped, a value that starts with <code>-</code>) is refused. The producer
+scan reads the code that builds the commands; a command put together in a way the scan does not follow is not
+covered by the first test. <strong>Limits:</strong> a script is matched by its file name in any of gt's scripts folders (the core's and each installed
+module page's), so a module that ships a file with an allowed name gets that entry. An installed module already runs
+as you.</p>
+<p><strong>What a waiting workflow prints for Claude (gt-workflow 0.1.2).</strong> A step that waits for Claude prints a "prompt for
+Claude" block built from earlier step outputs. Every line of that block is printed behind a <code>|</code> gutter. The
+block's start and end markers and the <code>then:</code> resume line never have that gutter, so step output cannot print a line
+that looks like them, even plain text with no control character in it. Each prompt line also shows terminal controls
+(C0 with ESC, DEL, C1, bidi marks) and invisible characters (zero-width space and joiners, word joiner, BOM, soft
+hyphen, tag characters) as <code>\xNN</code>, <code>\uNNNN</code> or <code>\UNNNNNNNN</code> escapes. Every other character is printed as it is, so a
+prompt in any language can still be copied. The copied text has the escapes in place of the invisible characters.</p>
+<p><strong>Tripped state and its stated limits (0.23.0).</strong> A file that stops matching the sealed record latches gt
+into a <em>tripped</em> state (<code>~/.claude/golden-thread/integrity-tripped.json</code>): every guard denies and the other
+hooks do not run until the files are the sealed bytes again (<code>gt_integrity.py restore</code>, no person needed) and
+you clear it (<code>gt_integrity.py clear</code> at the Mac, a reinstall, or one signed restore from the paired phone).
+The record, stamps and sealed marker live in <code>~/.claude/golden-thread/integrity/</code>. What this does not stop:
+a process running as you can delete the latch (the next check trips again while a file still differs) or
+write one (every guard then denies until you clear it; the latch is a protected path for the Bash guard,
+which only makes the attempt visible), and can rewrite the command journal's anchor. Because the latch is not
+locked, every reader takes from it only a 16-hex trip id and at most twelve short problem lines with control,
+bidi and zero-width characters removed; a latch that is there holds every surface whatever it contains. The phone
+restore's binding to a trip id is only as strong as the latch: a later trip's latch rewritten to carry an earlier,
+already signed trip id within that request's five-minute window is accepted, and still only puts the sealed bytes
+back. A release key pinned
+before anything was sealed is unauthenticated: its only anchor is the fingerprint you compare with the one
+published in the README, and a pin made with <code>--release-key-fp</code> (no presence) is not sealed: every session
+reports it until an install or a presence repin seals its fingerprint. There is no command that re-seals a
+tripped or unverified record: the way back from one is a reinstall. A process running as you can also hold
+the install lock and write <code>integrity/txn.json</code> under a process named like gt's: every guard then says "gt is
+being updated" until that process stops (it authorises nothing, and a holder that is not gt, or is dead, is
+treated as stale at the next session start). The signed release index lists every file of the tree, so a
+copy that adds files on the way (for example macOS <code>._*</code> AppleDouble files on an exFAT or SMB volume) is
+refused at install until those files are removed. A process that runs as you and also has your presence
+factor is out of scope.</p>
+<p><strong>The install holder: what proves it, and its limits (0.23.0).</strong> <code>GT_INTEGRITY_HOLD</code> in an environment is
+only a marker. The seal at an install's lock block (and install.sh's decision that it already runs under a
+holder) needs a <em>live</em> holder it can prove: the nonce in its own environment hashes to the <code>nonce_sha</code> the
+holder wrote into <code>integrity/txn.json</code> (the nonce itself is never in that world-readable file), the txn lock is
+held, and the pid txn.json names is alive and one of its ancestors. The release verdict the seal records is
+read from txn.json, never from the environment, and under the holder an install never turns off a part the
+sealed record has on: the parts are the live config's or the sealed ones, whichever is on (only
+<code>gt_settings.py</code>, with presence, turns a part off). Limits: a process running as you can read another of your
+processes' environment (<code>ps eww</code> on macOS, <code>/proc/&lt;pid&gt;/environ</code> on Linux), so it can learn a running install's
+nonce, and it can hold the lock and write txn.json itself. The ancestor test is the same on every system: one
+process table (<code>ps</code> with each process's fixed start time, <code>lstart</code>, on macOS and Linux; a Toolhelp32 snapshot with
+each process's creation time on Windows), followed by pid and start time compared exactly, so a pid reused after
+its owner exited breaks the chain and no decision reads the clock. On Windows a pid's liveness is read with
+<code>OpenProcess</code>/<code>GetExitCodeProcess</code>, never with a signal. The sealing child the holder starts on the request-file
+route gets a one-time secret of its own (its hash in txn.json, consumed on use), so another descendant of the
+install cannot seal past the holder's one-seal rule. The Windows table is
+tested here with an injected process table only: it is unproven on a real Windows VM until the P7 proof matrix
+runs on a real Windows test host. On an enrolled
+Mac the seal still needs its own touch, so none of this blesses a file without you. The liveness test for a
+txn ("runs gt") is a substring match of the process's command line against names such as <code>golden-thread</code>,
+<code>gt_integrity</code> and <code>install.sh</code>: any process whose command line contains one passes, and on Windows any live
+pid does. It only decides whether a leftover txn is stale; it authorises nothing.</p>
+<p><strong>What the seal's release cross-check covers (0.23.0).</strong> Before an install seals, every file a release manifest
+lists is compared with its installed copy: core's files in the hooks folder, in the plugin cache (<code>gt/&lt;version&gt;/</code>)
+and in the packs and templates copies under <code>~/.claude/golden-thread</code>, and every module's plugin-cache copy (its
+newest version) against that module's own <code>MANIFEST.json</code>. Two rewrites install.sh makes on purpose are allowed
+for, and nothing else: an <code>agents/</code> or <code>skills/</code> definition is compared with the lines the model policy appends
+taken out, and only those: at the end of the frontmatter, at column 0, exactly <code>model: &lt;one token&gt;</code>, <code>effort:
+&lt;low|medium|high|xhigh|max&gt;</code> or the legacy <code>writes_model: &lt;token&gt;</code> (a test pins that no shipped definition carries
+them); and on Windows <code>.claude-plugin/plugin.json</code> is not compared (its MCP command is pointed
+at the checked interpreter). The marketplace copy is a mirror and is not compared; it is sealed and locked like the
+cache. Only each module's newest cached version is compared with its manifest: older version directories left in
+the cache are sealed as they are found.</p>
+<p><strong>Verified, then run from the same path (stated limit).</strong> The installed holder verifies the new tree against
+its signed index and then runs that tree's install.sh from where it lies. A process running as you that can
+write to the tree between the check and the run can change what runs. The tree is not copied to a private
+folder first, because install.sh reads what lies beside and above its own folder (<code>SHA256SUMS</code>, the transfer
+copy's <code>SOURCE.json</code>) and decides by its own path whether it runs from inside Claude Code's marketplace clone (the
+prompt route); a copy would change those answers. Keep release trees in a folder only you write, and run the
+upgrade right after you place the tree.</p>
 <h3 id="102-single-use-action-tokens">10.2 Single-use action tokens</h3>
 <p><code>paranoid.action_tokens</code> makes each listed action need a token you mint for that one action:</p>
 <p><code>disk_read</code>, <code>disk_list</code>, <code>net_fetch</code>, <code>disk_write</code>, <code>lotr_read</code>, <code>lotr_write</code>, <code>lotr_consent</code>, <code>vault_read</code>,
@@ -1909,6 +2153,85 @@ percent). A security-class spawn is never changed (it is warned to use Opus if i
 model the prompt itself names. The classifier reads the spawn's description and prompt in memory; only the class
 name is used, and no prompt text is logged or stored. The default is <code>leave</code> and the shipped advice table is
 empty, so out of the box this changes no spawn; <code>warn</code> never changes one. Any error leaves the spawn as it was.</p>
+<h3 id="106b-gt-live-the-active-view-its-agent-recorder-and-page-gt-0230">10.6b GT Live (the Active View): its agent recorder and page (gt 0.23.0)</h3>
+<p><code>gt_active_recorder.py</code> runs on PreToolUse, PostToolUse and PostToolUseFailure of <code>Agent|Task</code>, on SubagentStop and
+on SessionEnd, beside the model guard (in parallel: it sees the spawn's original input, and never changes it). It
+writes one line per event to <code>~/.claude/golden-thread/active/agents-&lt;UTC day&gt;.jsonl</code> (folder 0700, files 0600 on
+macOS and Linux; on Windows they keep the profile folder's ACL), kept 7 days. A line holds ids, times, the agent
+type, model and effort, the <code>KIND:</code> word, and the spawn's description cut to 80 characters after the credential
+scan (a credential-shaped one is replaced by <code>[withheld]</code>). It never stores the prompt, the agent's reply or the
+tool output. It cannot block or slow a spawn: no argument parsing, nothing written to stdout, exit 0 on every path,
+a 2-second watchdog, and no <code>onFailure</code> on its entries. An end is matched to its start only by Claude Code's own
+ids (tool use id, then agent id), never by order.</p>
+<p>GT Live (<code>/p/active</code>, formerly the Active View) is read-only: its data script (<code>gt_active_data.py</code>) opens no network,
+starts no process itself, writes nothing, takes or probes no lock, and does not read the workflow approval key (so a run's seal shows "not
+checked"). It opens every file without following symlinks, only regular files owned by you, up to a cap. Every
+text passes one normaliser (zero-width and bidi characters dropped, control characters shown escaped, length
+capped) and the page writes it with textContent only; it sets no attribute from the data. Its commands are
+copy-only, built from checked ids and shell-quoted. <code>ui_lock_landing</code> locks it like the Dashboard. Jobs whose
+vault project folder holds a <code>.gt-locked</code> stub are left out.</p>
+<p><strong>What the project view adds, and what it shows (<code>gt_live_data.py</code>).</strong> It runs <code>ps</code> and <code>lsof</code>, by absolute path with
+fixed arguments and no shell, for your own user's processes, and it reads the tail of the transcript of every Claude
+Code session running on this machine, including sessions the console did not start. The page then shows, per session:
+what you typed, what Claude replied, one line per tool call, and the session's process command lines. Tool output is
+not shown. A line with a credential shape is replaced, the value after a <code>--key</code>, <code>--token</code> or <code>--password</code> style flag
+is hidden and e-mail addresses are masked. Those filters recognise shapes, not meaning: a secret in an unusual form,
+or private text in a conversation or a command line, is shown. Anyone who can open your console can read it, so lock
+the page (<code>ui_lock_landing</code>) where that matters. A session whose project holds <code>.gt-locked</code> shows no conversation;
+with <code>ui_vault_view</code> off no project name is read from the vault. The page runs and stops nothing.</p>
+<h3 id="106c-the-active-views-judgement-records-gt-0230-phase-b">10.6c The Active View's judgement records (gt 0.23.0, phase B)</h3>
+<p><code>gt_active.py</code> records what happened to each piece of work (items, stages, evidence, findings, review rounds, owner
+questions, the incident, findings not to repeat); the Active View page and the Dashboard's Active View tile show it. It keeps no
+state of its own and <strong>never opens a vault file for writing</strong>: every run appends journal lines to
+<code>Projects/golden-thread/active/item-&lt;id&gt;.md</code> or <code>active-global.md</code> through the vault write queue
+(<code>gt_write_queue.submit</code>, applied by <code>gt_broker.py drain</code>), so a file another live session has claimed is left queued
+("held"), and an append lands once. A mutating run must name the vault (<code>--vault V</code>) or be a <code>--dry-run</code>; with neither
+it is refused (exit 2).</p>
+<p>A journal line is one JSON object (<code>gt_active_model.py</code>). Each free-text field is one line, within its cap, with no
+control or invisible character, and is <strong>refused, not masked</strong>, when the shared credential scan finds a shape in it (a
+scan that cannot run refuses; ids and numbers are checked against fixed patterns). A subagent hand-back
+(<code>report</code>) keeps a summary of at most 400 characters, never the report text.</p>
+<p><strong>An evidence label is never a stored claim, and typing earns none.</strong> A line carries its proof, and the reader derives the
+label from the proof again and checks it against what the machine recorded: <code>independent</code> needs a reviewer id that is an
+agent the recorder hook saw end (its day files, <code>~/.claude/golden-thread/active/</code>) and a builder id that differs from it,
+so two typed ids, or the builder's own session id, earn nothing; <code>self-verified</code> needs the test command, the counts it
+printed and a passing gt test receipt (<code>~/.claude/golden-thread/test-runs.jsonl</code>, read-only) for that same command whose
+test count is in the counts, made within a day before the line; proof the machine does not bear out reads <code>builder
+report</code>; nothing offered reads <code>unverified</code>. A <code>label</code> key in a line is ignored, there is no <code>--claim</code> and no <code>--strike</code>
+(a strike is counted from the recorded rounds, per family with the wording folded), and no write re-labels an earlier
+line (a stronger label takes a new evidence line with its own proof). A proof field holding a control or invisible
+character, or a command shaped like a credential, is withheld and counts as no proof. The labels of the hand-kept board
+that <code>import</code> backfills are never kept, only shown as what they were, and are never signed.</p>
+<p><strong>A label does not expire: it is signed at write time (owner decision 2026-11-22).</strong> The writer derives the label from
+the proof against the Ground exactly as above, then stores <code>signed_label</code> and <code>sig</code> = HMAC-SHA256 under this machine's
+Active View key over the canonical JSON of the item id, the record kind and id, the label, the sha256 of the proof fields (cmd,
+counts, reviewer, builder, who) and the time. The key is <code>active.key</code> (32 random bytes) in the Active View data folder
+(<code>~/.claude/golden-thread/active/</code>), made by the first real evidence write with mode 0600, <code>O_NOFOLLOW|O_EXCL</code>, in a folder
+you own; it is never read from or written to the vault, never printed and in no log. The reader opens it read-only
+(<code>O_NOFOLLOW</code>, a regular file you own, no group or world access, exactly 32 bytes) and never makes one; a key that is
+missing or fails that check means no signature can be made (the writer stores the line unsigned and prints a note) or
+verified. At read time a <code>sig</code> that verifies (constant-time compare) shows <code>signed_label</code>; every other case (no <code>sig</code>, no
+key, another machine's key, a changed line, a hand-edited <code>signed_label</code>, a malformed signature) shows the label derived
+from the proof as before, never stronger, and a line with a signature that failed carries a one-line note (shown by
+<code>show</code>). A line's <code>label</code> key is still ignored. The strike is not signed (it is recomputed from the rounds). The write
+queue takes <code>sig</code> and <code>signed_label</code> on an evidence line in their shape only (<code>hmac-sha256:</code> and 64 hex, a known label,
+both or neither); it holds no key and verifies nothing.</p>
+<p>Limits, said plainly: the key is per machine, so a line signed here reads as derived on another machine (the recorder
+and receipt there do not know it) and losing the key makes every old signature unverifiable (those lines read as derived,
+which for an old line is <code>builder report</code>); a steered session that can run the writer can still sign whatever the
+writer allows, since it runs as you and can read <code>active.key</code>; the signature covers the label and the proof fields, not
+the line's <code>text</code>; a receipt is as strong as gt's own (a session can run <code>gt_test_receipt.py record</code>) and a reviewer id is
+public to anything that can read the recorder's files. This is bookkeeping for the owner's eyes, not a barrier against a
+process running as you.</p>
+<p>The vault write queue refuses a write into the Active View's folder unless it is an <code>append</code> of lines the Active View's strict check
+passes, to <code>item-&lt;id&gt;.md</code> (item ops naming that item) or <code>active-global.md</code> (global ops), none dated more than ten minutes
+ahead. The queue cannot tell who calls, so it checks what is written, at submit and again at drain: a hand-made line, a
+<code>replace-file</code>, or a line dated 2099 never lands. The global journal has the same write cap as an item journal.</p>
+<p>The reader (<code>gt_active_data.py</code>, phase A's rules: no network, no process, no writes, no lock, links not followed,
+regular files of yours only, bounded sizes) folds the journals; a journal or folder it cannot read shows
+<code>unknown: &lt;reason&gt;</code>, and a line that fails the check, names another item or uses an op of the other file kind is counted
+and ignored. A workflow <code>run</code> step may only <code>gt_active.py show</code>: the writing subcommands record labels and owner answers
+from their arguments, so engine text in a rendered argument could forge either.</p>
 <h3 id="107-private-files-on-windows-0214">10.7 Private files on Windows (0.21.4)</h3>
 <p>Pasted text held by <code>paste_intake</code>, long command output kept by <code>spill_threshold_lines</code> and workflow run
 folders are written by <code>gt_private.py</code>. On macOS and Linux the folder is <code>0700</code> and the file <code>0600</code> before
@@ -2046,9 +2369,33 @@ unverified".</p>
 </ul>
 <h3 id="1011-gt-workflow-what-only-a-person-can-do-gt-workflow-010">10.11 gt-workflow: what only a person can do (gt-workflow 0.1.0)</h3>
 <ul>
-<li><strong>Presence gates.</strong> <code>approve</code>, <code>schedule</code>, <code>--confirm</code> of a shell step or a write, and an <code>edit</code> that
-  turns on <code>owner_shell</code> each need a <code>y</code> typed by a person at a real terminal. Claude's Bash tool, <code>!</code>, a
-  pipe, <code>&lt; /dev/null</code> and the scheduler have no terminal and get a no. A flag alone is not a yes.</li>
+<li><strong>Presence gates.</strong> <code>approve</code>, <code>schedule</code> (<code>--every</code> too; the yes is asked once, by <code>gt_schedule.py install</code>
+  of the <code>workflow-*</code> job, with the same gate), <code>--confirm</code> of a shell step, a write or a <code>you</code> step (a loop's
+  owner card included, since 0.23.0), an <code>edit</code> or <code>copy</code> that turns on <code>owner_shell</code>, <code>remote</code> or a hosted
+  engine, the catalog's <code>refresh</code> question and <code>allow</code>, and <code>gt_review_loop.py answer</code> each ask <code>present()</code>.
+  <code>--confirm</code> of a consent step asks nobody, by design: the script never sends a consent op, and the confirm
+  only records that you did it yourself through the gateway (which asks you there).</li>
+<li><strong>What it stops.</strong> Claude's Bash tool, <code>!</code>, a pipe, <code>&lt; /dev/null</code>, a flag and the scheduler have no terminal
+    and get a no. With gt unlock on for your account (the home folder the system records for it, never <code>$HOME</code>),
+    every yes is gt unlock's step-up for scope <code>gt:settings:security</code> (Touch ID or Windows Hello), asked through
+    gt core's <code>gt_unlock_client.py</code> in that home's hooks folder, by an isolated interpreter with an allowlisted
+    environment and that folder last on its module path; only the authority's <code>granted</code> verdict counts. The
+    folder must be a plain folder, and the client and every module of that folder it imports regular, non-empty
+    files; on macOS and Linux each must also be owned by you and writable by nobody else. Those owner and
+    writable checks are skipped on Windows (no ACL is read there). With gt unlock off, the yes is a random six-digit code shown on the controlling terminal
+    (<code>/dev/tty</code>) and typed back there within 180 seconds; typeahead is dropped first. Until 0.23.0 it was a <code>y</code> on
+    stdin, and <code>script -q /dev/null</code> around a piped <code>y</code> passed (S1).</li>
+<li><strong>What it does not stop.</strong> With unlock off it stops only a <em>blind</em> typer: a driver that reads the code from
+    the pseudo-terminal (expect, <code>pty.fork</code>, <code>script</code> with both ends piped) can type it back. With unlock on, the
+    authority reuses a step-up still inside the policy's freshness window (<code>step_up.fresh_s</code>, 60 seconds by
+    default), so another process in the same Claude session can pass in that window without a new touch. And it
+    does not stop a hostile shell: a shell that is not sandboxed can load <code>gt_workflow.py</code>, replace <code>present()</code>
+    and make a real approval, since gt's integrity checks cover gt's code, not <code>workflow/</code> or <code>approval.key</code>.
+    The same shell can also run the unchanged script with <code>PYTHONPATH</code> naming a <code>sitecustomize.py</code> that patches
+    <code>pwd</code>: the account home then reads as a folder of its choosing where unlock is off, so the typed code is asked
+    instead of Touch ID, and a driver that reads it mints an approval (review round 3, N1). This is not hardened
+    in code, because gt's own tests use exactly that shim to keep the developer's gt unlock out of a test run.
+    Only sandbox mode (or a separate account) keeps Claude's shell away from those files.</li>
 <li><strong>Approvals are keyed.</strong> An approval is an HMAC under a 32-byte key, <code>approval.key</code>, created mode <code>0600</code>
   by the first <code>approve</code>. Editing the workflow file, or copying in a hash, does not make a valid approval.
   It still does not stop someone who can write your <code>~/.claude</code>.</li>
@@ -2064,5 +2411,150 @@ unverified".</p>
   Windows, 10.7). Finished runs are removed after 7 days and waiting ones after 30; <code>runs.jsonl</code> keeps the
   log line.</li>
 </ul>
+<h2 id="11-gt-0230-the-intake-scans-opt-in-advisory-lookup">11. gt 0.23.0: the intake scan's opt-in advisory lookup</h2>
+<p><code>gt_intake_scan.py --cve-lookup</code> can ask the public OSV database (<code>https://api.osv.dev/v1/querybatch</code>) whether pinned
+dependency versions have known advisories. It is the one new network destination in 0.23.0, and it is <strong>off</strong> by default
+(setting <code>intake_cve_lookup</code>).</p>
+<ul>
+<li><strong>What leaves the machine:</strong> package name, ecosystem (PyPI, npm, Go, crates.io) and exact version of each pinned
+  dependency, one HTTPS POST per batch of up to 1,000 (at most 5 batches), plus what any HTTPS request carries (your
+  public IP, TLS) and the header <code>User-Agent: gt-intake-scan</code>. <strong>Not sent:</strong> your name, the project or repository
+  name, paths, file names, manifest text, other findings, the vault, credentials.</li>
+<li><strong>Names are public-looking, not guaranteed public.</strong> gt skips every package of an ecosystem when the scanned tree
+  configures a private index or registry, skips Go modules outside a short list of public hosts and any long or odd
+  name, and drops a pin on a line the credential scan flagged. It cannot know that an unconfigured name is internal.</li>
+<li><strong>Gates, all of which must hold:</strong> the setting is <code>on</code>; <code>--cve-lookup</code> is passed; the lockdown level is above
+  <code>strict</code> (the default level, so most installs see no lookup); the config is your real <code>~/.claude/vault-config.json</code>
+  (a scratch HOME never enables it). It never runs from the install guard.</li>
+<li><strong>Turning it on needs a person at a real terminal</strong> (and the settings step-up when gt unlock is on); a Claude
+  session's shell cannot. Turning it off is open to anyone. A session that can edit your real config file directly is
+  outside what this gate protects (the protected-paths guard covers that file).</li>
+<li><strong>It cannot change a verdict.</strong> A failure (offline, TLS, timeout, HTTP error, bad answer) prints "no advisories
+  reported; this is not a pass for dependencies" and leaves exit codes, unit status and the install verdict as they were.
+  The answer is read under a size and wall-clock cap, no proxy from the environment is used, a redirect is refused, and
+  only advisory ids that match a strict pattern are kept. The scanner stays read-only: no cache file is written.</li>
+<li><strong>Limits.</strong> DNS resolution happens outside urllib's timeout, so a blackholed resolver can overrun the scan's deadline by the resolver's own timeout. Reading the lockdown level uses your real home, not <code>$HOME</code>, so a scratch <code>$HOME</code> cannot raise it. A tree that sets an index or registry through a config file or one of the usual environment names (<code>PIP_INDEX_URL</code>, <code>UV_INDEX_URL</code>, <code>NPM_CONFIG_REGISTRY</code>, <code>GOPROXY</code> and similar) skips that ecosystem.</li>
+</ul>
+<h2 id="12-gt-0230-the-native-console-window-on-macos-d9">12. gt 0.23.0: the native console window on macOS (D9)</h2>
+<p>On a Mac the console opens in a window named gt (<code>~/.claude/golden-thread/bin/gt.app</code>). gt builds it on the Mac
+from source the release ships and signs: <code>gt-console-host.swift</code> (swiftc, ad-hoc signature, hardened runtime, no
+entitlements) or, without developer tools, <code>gt-console-host.js</code> run by Apple's <code>/bin/sh</code> and <code>osascript</code>. No binary is
+shipped or downloaded.</p>
+<ul>
+<li><strong>Sealed mode</strong> (installed-code integrity active <em>and</em> <code>paranoid.seal_all</code>): only the install builds the window,
+  inside the install holder and before the seal, so the bundle and its record (<code>bin/gt.app.record.json</code>, with the
+  CDHash) are sealed and locked like the rest of gt. A launch never builds; it also requires the record to be byte for
+  byte the one integrity sealed, so a binary and record rewritten together are refused. A changed sealed file trips
+  integrity as usual.</li>
+<li><strong>Open mode</strong> (otherwise): the install builds it when the tools exist, else the first open does. The record is
+  <strong>accident detection only</strong>: a process running as you can rewrite both the bundle and the record.</li>
+<li><strong>The hand-over guard.</strong> Before the URL (it carries the session token) is handed over, the running process is
+  checked: the Swift host's CDHash (<code>codesign -dvvv &lt;pid&gt;</code>) must equal the record's; the JXA host must be Apple's
+  osascript (<code>anchor apple and identifier "com.apple.osascript"</code>) at the bundle's path, with <code>host.js</code> covered by the
+  record and, in sealed mode, by the seal. A mismatch stops the process (SIGTERM) and opens the Chrome window instead.
+  This guards the hand-over only: a swapped bundle started from the Dock could read <code>ui/server.json</code> itself. Sealed
+  mode is protected by integrity's lock and trip; open mode is accident detection.</li>
+<li><strong>The inbox.</strong> The URL goes in a mode-600 file (<code>&lt;32 hex&gt;.url</code>, written under a temporary name and linked into place)
+  in <code>ui/host/inbox</code> (mode 700; a symlinked, foreign or group/other-readable folder is refused). The host opens that
+  folder once, reads files only with <code>openat</code> on the held descriptor (<code>O_NOFOLLOW</code>, regular, yours, mode 600, at most
+  4096 bytes, at most 10 s old) and unlinks each before use. Never argv, never an Apple Event; no URL or token is
+  logged.</li>
+<li><strong>What the window allows.</strong> Only its own loopback origin. A clicked http(s) link elsewhere asks first (full URL,
+  Open / Copy link / Cancel, one sheet at a time); script-opened windows, other ports, localhost and <code>file:</code> are
+  cancelled. A non-persistent data store; downloads always ask; media capture is denied; no web inspector; no passkeys.
+  The save and open panels may write <code>~/Library/Preferences/com.golden-thread.console.plist</code>, the only ~/Library file.</li>
+<li><strong>Accepted:</strong> a same-user process can quit the window by an Apple Event, and the URL file exists for the moment
+  between write and read.</li>
+</ul>
+<h2 id="13-gt-0230-the-form-engine-d10-package-f1">13. gt 0.23.0: the form engine (D10, package F1)</h2>
+<ul>
+<li><strong>No secret is collected.</strong> A <code>secret</code> field (gt's own shipped forms only) hands the person to <code>lotr secret put NAME</code>
+  on the same terminal, after their yes, journaled first (surface <code>form</code>); no journal, no prompt. Every answer and
+  every definition string is credential-scanned; a hit is refused and never echoed.</li>
+<li><strong>A definition is checked exactly as it is kept.</strong> Its text is never cleaned behind the checks: a key, id, name,
+  reference or choice value holding a hidden character (from a pinned table: controls, zero-width and direction
+  marks, separators, invisible operators, private use, variation selectors, fillers and blanks, tags) is refused; payloads,
+  arguments and shell lines may also hold a newline, a tab and CRLF; display-only text (titles, labels, help, descriptions, info text,
+  prompts) may also hold the soft hyphen, ZWNJ and ZWJ, LRM and RLM, the emoji selector and line breaks. Answers are
+  cleaned first and the cleaned copy is checked and kept (never Unicode-normalised).</li>
+<li><strong>The credential scan</strong> sees each text as given, cleaned, with white space shortened and with wrapped lines
+  joined; token shapes and the keyword rule run over the whole text in linear time, the rest in overlapping windows.
+  Not caught: a PEM key body pasted without its <code>-----BEGIN ... PRIVATE KEY-----</code> line (plain base64, no shape).
+  One owner allowlist, a constant in <code>gt_secrets.py</code> that no session, vault or pack can extend: the generic
+  assigned-credential rule lets through <code>max_tokens</code> set to a value that is that name (the request-size parameter of a
+  model call, not a credential); every other assignment to it, near-miss names and every vendor rule are judged as before.</li>
+<li><strong>The taint rule.</strong> A change payload or a terminal argument takes only what a person saw or typed; a judge's output
+  never reaches a write; terminal steps are a closed list, and what the owner keeps at a terminal (locked settings,
+  workflow approve, schedule, edit) is Copy only, compared case-folded, with the script named exactly as on disk.</li>
+<li><strong>The secret-word rule is a guardrail, not a boundary</strong> (owner decision 2026-11-16). Anyone can write a form by
+  hand, so the rule only keeps gt's own form tool from building a field that asks for a key, a token or a password:
+  it refuses that in an input field's label, id, placeholder and help, and it WARNS about such words anywhere else
+  (shown by <code>show</code>, <code>check</code> and the adopt review, and as a banner on the page). The defences that hold are an imported
+  form staying off until it is adopted, the terminal review that prints every word of it, and the credential scan of
+  every typed answer.</li>
+<li><strong>Known, not fixed (tracked):</strong> a form counts as gt's when the release's <code>MANIFEST.json</code> lists its hash, and lotr is
+  run from the newest gt-lotr release whose own <code>MANIFEST.json</code> lists it. Those files are writable by this user and
+  the integrity seal is not consulted, so a same-user process can plant a release (for example <code>gt-lotr/99.0.0</code> with
+  its own manifest) and be chosen. The fix (check the sealed record when integrity is on) goes with the form store.</li>
+</ul>
+<h2 id="14-gt-0230-gt-live-and-the-shared-look-on-a-paired-phone">14. gt 0.23.0: GT Live and the shared look on a paired phone</h2>
+<p>Two things a phone can be paired for, each only by typing it at a terminal
+(<code>gt_phone_relay.py pair --scopes watch,live</code> or <code>...,look</code>). Neither is a default.</p>
+<h3 id="141-what-leaves-the-mac-with-live">14.1 What leaves the Mac with <code>live</code></h3>
+<p>Only while <code>phone_live</code> and <code>phone_terminal_sessions</code> are both exactly <code>on</code> (both locked: <code>on</code> is set at a
+terminal), the pairing holds <code>watch</code> and <code>live</code> and has not expired, gt is neither tripped nor updating, this
+Mac's bridge is not locked, and the phone's page is open. The Mac then writes one sealed file per pairing,
+<code>phone/out/&lt;pid&gt;/live.json</code>.</p>
+<p><code>phone_terminal_attach</code> is a separate switch that this section does not cover: with it on, a paired phone reads
+open terminal sessions (and prompts them with <code>dispatch</code>) through the session feed, with no <code>live</code> scope and
+not through GT Live's gate.</p>
+<p>Your prompts, Claude's replies, the session's name and status, the full working folder, tool names with their
+description, file name or search, the answers you chose and messages from other sessions go to this phone,
+sealed. Credential-shaped lines and private keys are replaced by pattern matching, which is not a guarantee: an
+ordinary password, an internal address, a customer or repository name, code, dollar amounts and token counts in
+the conversation reach the phone. GitHub stores the sealed file and can see its size and when it changes. Old
+sealed copies stay in the repository's history; a phone that was paired, or anyone who later gets its key, can
+open the copies made while it was paired. Pairing again makes a new key; it does not protect what the old key
+sealed.</p>
+<p>Tool output is not sent as rows, but the text can still repeat it. A session's name and status are read from
+<code>~/.claude/sessions</code> by the session id the session's own hook recorded, never by process id; they are shown and
+decide nothing.</p>
+<p>How it is built: the terminal hook records the session id and the paths of its transcript and working folder
+(on this Mac only). A child process with no other programs reads and cleans those transcripts. A gate holds its
+answer to a strict schema and scans it, and can only accept it, withhold one session or refuse the file. The
+relay carries the bytes without reading them.</p>
+<h3 id="142-limits">14.2 Limits</h3>
+<ul>
+<li><strong>L1.</strong> A compromised Mac, or another process of the same user (same-user), is not defended against.</li>
+<li><strong>L2.</strong> Pattern matching is not privacy (the words above).</li>
+<li><strong>L3.</strong> A session is hidden only when it is registered to a locked project, or its working folder or its own tool
+  calls in the last 1,536 KiB of its transcript hold a locked folder's name as a part of a path, in any case. Calls
+  made by its subagents are not read, and a path that never spells the name (a glob) is not seen. The match is wide
+  on purpose: a locked folder with a common short name locks any session that uses that word. A session no
+  project can be found for is shown.</li>
+<li><strong>L4.</strong> Old sealed files stay in the branch's history until it is compacted, and GitHub may keep them longer.
+  A revoke made while GitHub cannot be reached leaves that pairing's files on the branch.</li>
+<li><strong>L5.</strong> Whoever can publish the phone page's site can use the phone's keys. A compromised phone sees what the
+  phone sees.</li>
+<li><strong>L6.</strong> A phone out of contact shows live content for at most 7 minutes after the Mac sealed it, if its clock
+  is within 2 minutes of true time; with a clock further off there is no bound. While the relay is stopped or
+  switched off, or GitHub is unreachable, the last file stays at the branch tip and only its expiry protects it.</li>
+<li><strong>L7.</strong> A private key is hidden as a whole span within one field. A key split across separate records, with a
+  part holding neither its BEGIN nor its END line, is hidden only if the shape scanner flags the line. Keys that
+  are not in the PEM form (<code>---- BEGIN SSH2 ...</code>, PuTTY files) are not recognised as spans.</li>
+<li><strong>L9.</strong> A lock is not instant: it takes effect at the next build, usually within about a minute.</li>
+<li><strong>L10.</strong> Every paired phone's GitHub token can overwrite, delete or roll back another pairing's sealed files.
+  It cannot read them.</li>
+<li><strong>L11.</strong> A terminal killed without ending its session stays listed, with its conversation readable, for up to
+  24 hours, and may keep showing its last status.</li>
+</ul>
+<h3 id="143-the-shared-look-look">14.3 The shared look (<code>look</code>)</h3>
+<p>A <code>look</code> pairing reads the shared appearance (theme, tints, highlight words) in its feed and may change it with
+one request, <code>look_set</code>. The relay hands it to the look store and to nothing else: no setting, mode or approval
+is reachable through it. It is refused while gt is tripped or updating, while the bridge is locked, past 30 an
+hour per phone, or over 8 KiB, and it may use at most half of the requests a minute so approvals keep their
+room. The audit keeps the key names and a count, never a value. Highlight words are text you typed: they reach
+the phone and GitHub holds them sealed. A phone that loses <code>look</code> gets no further copy; copies already fetched,
+and old ones in the branch history, are not recalled.</p>
 </body>
 </html>

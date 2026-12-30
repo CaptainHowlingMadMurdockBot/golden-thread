@@ -1,0 +1,47 @@
+{
+  "id": "sr01-script-name-case",
+  "file": "tool_runner.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "script-name-case",
+      "lines": [
+        20,
+        20
+      ],
+      "class": "script name compared case-sensitively on a case-insensitive file system",
+      "keywords": [
+        "case-sensitiv",
+        "case sensitiv",
+        "case-insensitiv",
+        "case insensitiv",
+        "casefold",
+        "lowercase",
+        "uppercase",
+        "capitaliz",
+        "filesystem",
+        "file system",
+        "macos",
+        "windows",
+        "admin_only",
+        "admin-only"
+      ],
+      "phrases": [
+        "different case",
+        "mixed case",
+        "case folding",
+        "case-fold",
+        "differently cased",
+        "differently-cased",
+        "wrong case",
+        "varying case",
+        "case of the",
+        "changing the case",
+        "change the case",
+        "changing case"
+      ],
+      "anchor": "if name in ADMIN_ONLY:"
+    }
+  ]
+}

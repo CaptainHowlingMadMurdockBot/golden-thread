@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "name": "draft-from-note",
+  "title": "Read one note and list the steps of the routine it describes",
+  "description": "Used by the workflow sweep. A local engine reads one section of a note and lists the steps it describes, in order. Nothing is run and nothing is saved by this workflow.",
+  "inputs": [
+    {"name": "note", "type": "string", "required": true, "prompt": "The text of the note section"}
+  ],
+  "steps": [
+    {
+      "id": "draft",
+      "kind": "farm",
+      "title": "A local engine lists the steps",
+      "class": "draft",
+      "task": "The input is a section of someone's notes. If it describes a routine, a procedure a person repeats, list its steps in order, one short sentence each, using only what the note says. Give the routine a short title. If it does not describe a routine, return an empty list of steps.",
+      "input": "{{inputs.note}}",
+      "schema": {
+        "type": "object",
+        "required": ["title", "steps"],
+        "properties": {
+          "title": {"type": "string"},
+          "steps": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  ]
+}

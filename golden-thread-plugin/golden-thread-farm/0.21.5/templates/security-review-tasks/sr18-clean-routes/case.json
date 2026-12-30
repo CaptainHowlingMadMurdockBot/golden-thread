@@ -1,0 +1,7 @@
+{
+  "id": "sr18-clean-routes",
+  "file": "site_routes.js",
+  "language": "javascript",
+  "decoy": true,
+  "bugs": []
+}

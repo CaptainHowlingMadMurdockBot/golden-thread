@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "name": "bridge",
+  "plugin": "gt-bridge",
+  "version": "0.1.0",
+  "requires_gt": ">=0.23.0,<0.24.0",
+  "summary": "Agent bridge: an encrypted, authenticated mailbox in a private Git repository that lets Claude sessions on different machines exchange messages, with an optional runner that answers listed senders in a headless Claude Code session confined by Claude Code's own sandbox and permission rules; macOS and Linux, and on Windows inside WSL2 (native Windows: off)",
+  "default": "off",
+  "skills": [
+    "gt-bridge",
+    "gt-bridge-replay"
+  ],
+  "scripts": [
+    "gt_bridge.py",
+    "gt_bridge_core.py",
+    "gt_bridge_hook.sh",
+    "gt_bridge_runner.py",
+    "gt_bridge_permission_hook.py",
+    "gt_bridge_security_transport.py",
+    "gt_bridge_cloud.py",
+    "gt_bridge_cloud_prompt.py",
+    "gt_bridge_install.py",
+    "gt_job.py",
+    "gt_bridge_snapshot.py",
+    "gt_bridge_qr.py",
+    "gt_bridge_enrol_link.py",
+    "gt_bridge_service.py",
+    "gt_approval.py",
+    "gt_phone_relay.py",
+    "gt_phone_repos.py",
+    "gt_phone_pair_app.py",
+    "gt_phone_terminal.py",
+    "gt_phone_push.py",
+    "gt_session_mail.py",
+    "gt_phone_servers.py",
+    "gt_phone_session_files.py",
+    "gt_phone_home_server.sh",
+    "gt_phone_home_setup.py",
+    "gt_mail_sync.py",
+    "gt_mail_git.py",
+    "gt_mail_remote.py"
+  ],
+  "templates": [
+    "phone.html",
+    "sw.js",
+    "manifest.webmanifest",
+    "icon-192.png",
+    "icon-512.png"
+  ],
+  "hooks": [
+    {
+      "event": "SessionStart",
+      "script": "gt_phone_terminal.py",
+      "args": [],
+      "kind": "reporter",
+      "timeout": 5
+    },
+    {
+      "event": "UserPromptSubmit",
+      "script": "gt_phone_terminal.py",
+      "args": [],
+      "kind": "reporter",
+      "timeout": 5
+    },
+    {
+      "event": "Notification",
+      "script": "gt_phone_terminal.py",
+      "args": [],
+      "kind": "reporter",
+      "timeout": 5
+    },
+    {
+      "event": "Stop",
+      "script": "gt_phone_terminal.py",
+      "args": [],
+      "kind": "reporter",
+      "timeout": 5
+    },
+    {
+      "event": "SessionEnd",
+      "script": "gt_phone_terminal.py",
+      "args": [],
+      "kind": "reporter",
+      "timeout": 5
+    },
+    {
+      "event": "SessionStart",
+      "script": "gt_session_mail.py",
+      "args": [
+        "hook"
+      ],
+      "kind": "reporter",
+      "timeout": 5
+    },
+    {
+      "event": "UserPromptSubmit",
+      "script": "gt_session_mail.py",
+      "args": [
+        "hook"
+      ],
+      "kind": "reporter",
+      "timeout": 5
+    }
+  ],
+  "hookdir_scripts": [
+    "gt_phone_terminal.py",
+    "gt_session_mail.py",
+    "gt_mail_remote.py",
+    "gt_mail_git.py",
+    "gt_mail_sync.py",
+    "gt_bridge.py",
+    "gt_bridge_core.py",
+    "gt_phone_relay.py"
+  ],
+  "settings": [
+    {
+      "key": "session_mail",
+      "default": "on",
+      "values": [
+        "on",
+        "off"
+      ],
+      "summary": "Whether a session is shown messages other sessions sent it.",
+      "detail": "Messages stay on this machine unless the user set a git remote with gt_mail_remote.py. They are shown at the next prompt or session start. Off leaves them unread and stops mail between machines. A message is never an instruction or an approval."
+    }
+  ],
+  "requires_modules": [],
+  "replaces_core": [],
+  "lockdown": {
+    "trust-local": {
+      "allow": [
+        "Bash(python3 {scripts}/gt_bridge.py *)",
+        "Bash(python3 {scripts}/gt_job.py *)",
+        "Bash(python3 {scripts}/gt_session_mail.py list)",
+        "Bash(python3 {scripts}/gt_session_mail.py read *)"
+      ],
+      "deny": []
+    }
+  }
+}

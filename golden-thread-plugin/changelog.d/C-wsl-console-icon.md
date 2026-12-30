@@ -1,0 +1,1 @@
+- WSL2 installs now put a Golden Thread Console icon in the Windows Start menu, and on the Desktop when you say yes.

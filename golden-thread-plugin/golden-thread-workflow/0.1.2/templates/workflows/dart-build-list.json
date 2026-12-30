@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "name": "dart-build-list",
+  "title": "Build a list of things with DART",
+  "description": "Give the project notes, the requirements and the project folder. The work is split into build items and shown to you. When you say so, every item is queued. Nothing is queued before you answer.",
+  "tags": ["dart", "build", "queue"],
+  "personas": ["builder"],
+  "say": "Build a list of things with DART from my project notes and requirements.",
+  "inputs": [
+    {"name": "project", "type": "string", "required": true, "prompt": "Which file holds the project notes? Its full path."},
+    {"name": "requirements", "type": "string", "required": true, "prompt": "Which file holds the requirements? Its full path."},
+    {"name": "tree", "type": "string", "required": true, "prompt": "Which project folder? Its full path; it must be on a build/ branch."}
+  ],
+  "steps": [
+    {
+      "id": "ready",
+      "kind": "run",
+      "title": "Check the project folder is ready",
+      "script": "dart_workflow.py",
+      "args": ["ready", "--tree", "{{inputs.tree}}"],
+      "json": true,
+      "on_fail": "stop"
+    },
+    {
+      "id": "preview",
+      "kind": "run",
+      "title": "Split the work into build items",
+      "script": "dart_queue_builder.py",
+      "args": ["--tree", "{{inputs.tree}}", "--project", "{{inputs.project}}", "--requirements", "{{inputs.requirements}}", "--dry-run"],
+      "timeout": 600,
+      "on_fail": "stop"
+    },
+    {
+      "id": "look",
+      "kind": "you",
+      "title": "Look at the build items",
+      "message": "These are the build items: {{steps.preview.output.text}} Queue them? The list is planned again when it is queued, so it can differ a little from this one.",
+      "choices": ["queue them", "stop"],
+      "stop_choices": ["stop"]
+    },
+    {
+      "id": "queue",
+      "kind": "run",
+      "title": "Queue every build item",
+      "script": "dart_queue_builder.py",
+      "args": ["--tree", "{{inputs.tree}}", "--project", "{{inputs.project}}", "--requirements", "{{inputs.requirements}}", "--launch"],
+      "timeout": 600,
+      "on_fail": "stop"
+    }
+  ],
+  "outputs": {"queued": "{{steps.queue.output.text}}"}
+}

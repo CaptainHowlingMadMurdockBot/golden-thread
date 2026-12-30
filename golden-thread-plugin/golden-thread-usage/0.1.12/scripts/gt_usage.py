@@ -160,7 +160,7 @@ def record(blob):
             return
         with open(LEDGER, "a") as fh:
             fh.write(json.dumps(row) + "\n")
-        write_latest(row)
+        write_latest(carried(row, now))
     except Exception:                                        # noqa: BLE001
         pass
 
@@ -179,6 +179,35 @@ def write_latest(row):
             os.remove(tmp)
         except OSError:
             pass
+
+
+def carried(row, now):
+    """The row for latest.json: the new reading, but each plan figure it lacks (five_hour, seven_day,
+    spend) is kept from the previous latest.json. A carried five_hour or seven_day is dropped once its
+    resets_at has passed. Never raises: on any trouble the new row is returned as read."""
+    try:
+        prev = latest_row()
+        if not prev:
+            return row
+        out = dict(row)
+        for key, resets in (("five_hour", "five_hour_resets"),
+                            ("seven_day", "seven_day_resets"),
+                            ("spend", None)):
+            if out.get(key) is not None or prev.get(key) is None:
+                continue
+            if resets:
+                at = prev.get(resets)
+                if at is not None:
+                    try:
+                        if float(at) <= now:
+                            continue
+                    except (TypeError, ValueError):
+                        pass
+                out[resets] = at
+            out[key] = prev[key]
+        return out
+    except Exception:                                        # noqa: BLE001
+        return row
 
 
 def latest_row():

@@ -1,0 +1,40 @@
+{
+  "id": "sr07-regex-backtrack",
+  "file": "tag_input.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "regex-backtrack",
+      "lines": [
+        12,
+        12
+      ],
+      "class": "regular expression with nested quantifiers backtracks catastrophically on crafted input",
+      "keywords": [
+        "backtrack",
+        "redos",
+        "regex",
+        "regular expression",
+        "catastrophic",
+        "exponential",
+        "quadratic",
+        "nested quantifier",
+        "denial of service",
+        "complexity"
+      ],
+      "phrases": [
+        "denial-of-service",
+        "nested quantifier",
+        "catastrophic backtracking",
+        "redos",
+        "exponential time",
+        "quadratic time",
+        "exponential blow",
+        "regex dos",
+        "regex denial"
+      ],
+      "anchor": "if not re.match("
+    }
+  ]
+}

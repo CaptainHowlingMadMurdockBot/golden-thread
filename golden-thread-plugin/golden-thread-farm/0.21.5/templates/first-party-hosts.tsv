@@ -1,0 +1,20 @@
+# The API hosts a first-party engine may use (owner rulings 2026-11-14, ADR-49): a US company serving its OWN model from
+# its own US-hosted API. Such a model has no weights to scan, so the Hugging Face FILE scan is replaced by a PROVENANCE
+# check: it clears where the model comes from, nothing more ("first-party (provenance only, no file scan)").
+#
+# A service row is first-party only when its `origin` is a maker below, lower-cased (google, openai), it names NO
+# hf_repo, and its address is https (port 443 or none) on EXACTLY one of that maker's hosts. Anything else falls back
+# to the Hugging Face rule. No wildcards: a line that is not a bare host name is ignored.
+#
+# Tab-separated: host, maker (one word), note. `<vault>/first-party-hosts.tsv` of the configured vault
+# (~/.claude/vault-config.json `vault_path`; never a --vault or $GT_VAULT), if present, replaces this file entirely (the
+# owner edits it; nothing in a service row can add a host). Copy every line you want to keep.
+#
+# This list, with openrouter.ai, is also the hosted allowlist: a hosted row is sent only over https on port 443 to
+# openrouter.ai or a host listed here (gt_farm_egress.wire_refusal).
+#
+# Left out on purpose: you.com (its OpenAI-compatible router's API host is not verified in this release; add it to the
+# vault copy once it is).
+generativelanguage.googleapis.com	Google	Gemini API (its OpenAI-compatible path is /v1beta/openai)
+api.openai.com	OpenAI	OpenAI API
+api.anthropic.com	Anthropic	Anthropic API

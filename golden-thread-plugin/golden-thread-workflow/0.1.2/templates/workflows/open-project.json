@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "name": "open-project",
+  "title": "Open a project and pick up where you left off",
+  "description": "Shows the open handoffs and tasks, then opens the project and asks where you want to pick up.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Open my project and show me where I left off.",
+  "inputs": [
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "Which project do you want to open?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "handoffs",
+      "kind": "run",
+      "title": "List the open handoffs",
+      "script": "gt_handoff_status.py",
+      "args": [
+        "list"
+      ]
+    },
+    {
+      "id": "tasks",
+      "kind": "run",
+      "title": "List the tasks",
+      "script": "gt_task.py",
+      "args": [
+        "list"
+      ]
+    },
+    {
+      "id": "open",
+      "kind": "claude",
+      "title": "Open the project and ask where to pick up",
+      "prompt": "Use /gt:gt-open on {{inputs.project}} and ask where to pick up."
+    }
+  ]
+}

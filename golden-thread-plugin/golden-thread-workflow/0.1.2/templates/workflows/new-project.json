@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "name": "new-project",
+  "title": "Start a new project",
+  "description": "Takes a project name and your rough notes, creates the project from them, then checks the vault for problems.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Start a new project from my notes.",
+  "inputs": [
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "What is the project called?"
+    },
+    {
+      "name": "notes",
+      "type": "string",
+      "required": true,
+      "prompt": "Tell me everything you have in mind for it (a brain dump is fine)."
+    }
+  ],
+  "steps": [
+    {
+      "id": "describe",
+      "kind": "you",
+      "title": "Give the name and a brain dump",
+      "message": "Give the project name and a brain dump."
+    },
+    {
+      "id": "create",
+      "kind": "claude",
+      "title": "Create the project",
+      "prompt": "Use /gt:gt-create to make project {{inputs.project}} from: {{inputs.notes}}"
+    },
+    {
+      "id": "lint",
+      "kind": "run",
+      "title": "Check the vault for problems",
+      "script": "gt_lint.py",
+      "args": [
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

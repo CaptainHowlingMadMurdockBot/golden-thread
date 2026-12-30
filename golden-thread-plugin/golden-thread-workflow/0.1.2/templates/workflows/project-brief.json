@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "project-brief",
+  "title": "Draft a project brief for a code repo",
+  "description": "Drafts a CLAUDE.md section that describes the project, then asks you to read it before it goes into a code repo.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Draft a CLAUDE.md brief for my project.",
+  "inputs": [
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "Which project should the brief describe?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "draft",
+      "kind": "claude",
+      "title": "Draft the CLAUDE.md section",
+      "prompt": "Use /gt:gt-brief to draft a CLAUDE.md section for project {{inputs.project}}."
+    },
+    {
+      "id": "review",
+      "kind": "you",
+      "title": "Read the draft",
+      "message": "Read the draft before it goes into a code repo."
+    }
+  ]
+}

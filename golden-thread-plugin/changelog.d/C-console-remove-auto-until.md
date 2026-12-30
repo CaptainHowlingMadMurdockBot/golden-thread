@@ -1,0 +1,1 @@
+BREAKING: the console's Auto until mode is removed, with its settings ui_auto_until_max_hours and ui_auto_until_keep_awake. Ask, Accept edits, Auto and Plan are unchanged. A config that still holds the two keys is ignored.

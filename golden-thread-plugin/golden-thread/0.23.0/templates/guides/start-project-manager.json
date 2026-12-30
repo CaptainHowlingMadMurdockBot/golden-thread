@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "name": "start-project-manager",
+ "title": "Get started",
+ "guide": {
+  "page": "overview",
+  "button": "Get started",
+  "personas": [
+   "project-manager"
+  ]
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "To see what is waiting, type /gt:gt-list"
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "To start a project or add a task, type /gt:gt-create"
+    },
+    {
+     "id": "n3",
+     "type": "info",
+     "text": "To see how any command works, type /gt:gt-help"
+    }
+   ]
+  }
+ ]
+}

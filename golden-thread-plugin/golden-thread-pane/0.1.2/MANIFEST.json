@@ -1,5 +1,17 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 331,
+   "sha256": "6bfaf32439572953fcf2dd5a108b929c0853572369a211e9a637c2030e0d7aab"
+  },
+  "demo/act.md": {
+   "bytes": 569,
+   "sha256": "b8a481bb2b2536dbc42a2c24f3b3efd4a649e7e6df933947d9e53c31f77447e0"
+  },
+  "help/help-data-pane.js": {
+   "bytes": 6842,
+   "sha256": "a3adc9554e61c09b5ac936af12020fde0706fda0d17a52702f7932e2e0dc7e92"
+  },
   "hooks/hooks.json": {
    "bytes": 453,
    "sha256": "6a7b9b99660a891a5f9dd2faf2e03e1d655ffbeaf24f9e80e8c516ac287540f6"
@@ -12,6 +24,10 @@
    "bytes": 17721,
    "sha256": "6d2c49f67a8f45630ccc1d515d7545e39d8a159481fa103030e4aa4ef1e7f610"
   },
+  "module.json": {
+   "bytes": 4655,
+   "sha256": "34e73cbc0b0e13c733ccc4ac26f7e5984f50e5c39421b2cb27587f897929775e"
+  },
   "scripts/gt_home.py": {
    "bytes": 15091,
    "sha256": "fad15c2653f732fe8565d5cf65c317893abf93bd16070d12846b0cc421f72b82"
@@ -19,6 +35,10 @@
   "scripts/gt_pane.py": {
    "bytes": 13011,
    "sha256": "e3f54d30c344e5e9e3fd6f87ae6eb1cdf4d66047cb4b767fd5d7025389f3df89"
+  },
+  "skills/gt-pane/SKILL.md": {
+   "bytes": 7316,
+   "sha256": "fe3c03392393a43fcf37413d5338820ca497e5aafbc0152d9f570f19c680c6ca"
   },
   "templates/obsidian-gt-panel/main.js": {
    "bytes": 21907,
@@ -31,8 +51,16 @@
   "templates/obsidian-gt-panel/styles.css": {
    "bytes": 474,
    "sha256": "f7f890d4d1fc2dc0e51d2da49cd21e8c170506c39190f1d382589ecd57d69f37"
+  },
+  "tests/pane.test.ts": {
+   "bytes": 29322,
+   "sha256": "2fa8ec64eb8b83705b197d8e292123ed575513d0f9135d58e157b8afbeed5993"
+  },
+  "tests/pane_core.test.mjs": {
+   "bytes": 19169,
+   "sha256": "ab032cd4d878c40e94a4d2cb70da22c3527fda1cee0d10d23974b5164782ad08"
   }
  },
- "generated": "2026-10-29T06:55:16",
+ "generated": "2026-11-19T14:18:58",
  "version": "0.1.2"
 }

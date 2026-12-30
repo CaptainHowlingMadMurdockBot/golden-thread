@@ -1,0 +1,56 @@
+{
+  "id": "sr04-stale-packet",
+  "file": "review_packet.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "stale-packet",
+      "lines": [
+        24,
+        26
+      ],
+      "class": "cache file written only when absent, so a second run reuses a stale packet",
+      "keywords": [
+        "stale",
+        "outdated",
+        "already exists",
+        "existing file",
+        "reused",
+        "reuses",
+        "old packet",
+        "previous packet",
+        "earlier run",
+        "second run",
+        "first run",
+        "not overwritten",
+        "never overwritten",
+        "not rewritten",
+        "not refreshed",
+        "not updated"
+      ],
+      "phrases": [
+        "only when absent",
+        "only if it does not exist",
+        "only if absent",
+        "written once",
+        "never updated",
+        "does not update",
+        "doesn't update",
+        "stale packet",
+        "stale data",
+        "stale cache",
+        "not the current",
+        "old goal",
+        "previous goal",
+        "earlier goal",
+        "does not exist yet",
+        "only written if",
+        "only written when",
+        "only writes if",
+        "only writes when"
+      ],
+      "anchor": "if not os.path.exists(path):"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "name": "dart-release-list",
+  "title": "DART: work a release list",
+  "description": "Check every item on a release list against the code and keep the DART queue full until none is open.",
+  "say": "work the release list with DART",
+  "tags": [
+    "build",
+    "dart"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "inputs": [
+    {
+      "name": "list",
+      "type": "string",
+      "required": true,
+      "prompt": "Path of the release list?"
+    },
+    {
+      "name": "tree",
+      "type": "string",
+      "required": true,
+      "prompt": "Path of the plugin folder being released?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "check",
+      "kind": "claude",
+      "title": "Check each item against the code",
+      "prompt": "For every open item in {{inputs.list}}, read the code and tests in {{inputs.tree}} and mark it done, partly, missing, needs a live check, or not code, with file:line. A name match alone is not done."
+    },
+    {
+      "id": "split",
+      "kind": "claude",
+      "title": "Write one brief per gap",
+      "prompt": "Turn each partly or missing item into briefs of one behaviour and one file."
+    },
+    {
+      "id": "feed",
+      "kind": "claude",
+      "title": "Keep the queue full",
+      "prompt": "Queue briefs with dart-build-item so up to 8 run at once on different files. Refill as each finishes; send failures to dart-repair. Repeat until no job is queued or running."
+    },
+    {
+      "id": "recheck",
+      "kind": "claude",
+      "title": "Check again",
+      "prompt": "Recheck the items that were built and report what is still open, including live checks."
+    },
+    {
+      "id": "done",
+      "kind": "you",
+      "title": "Accept the list",
+      "message": "Go on only if nothing is left open that should ship.",
+      "choices": [
+        "go on",
+        "stop"
+      ],
+      "stop_choices": [
+        "stop"
+      ]
+    }
+  ],
+  "notes": [
+    "Progress is the count of open items, not the count of jobs."
+  ],
+  "source": "description",
+  "created": "2026-12-21"
+}

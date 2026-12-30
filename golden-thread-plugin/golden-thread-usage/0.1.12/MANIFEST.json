@@ -1,8 +1,24 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 340,
+   "sha256": "13d06c9d5f34e35c21b736ee70491f955daad4d7c538fc97dde34ae7cc7d04e1"
+  },
+  "demo/act.md": {
+   "bytes": 636,
+   "sha256": "5f8c19dc555d72a6cb7d6c7ccd275e2d8c3caf2d6f5c3adced9f891b3638cff0"
+  },
+  "help/help-data-usage.js": {
+   "bytes": 28393,
+   "sha256": "3d97a88c6628eadbc1472fccca718ad542c0c2b1e427b4bf81249f2b3af6d90a"
+  },
   "hooks/hooks.json": {
    "bytes": 668,
    "sha256": "326f8e02dd4f77fa175d15162333f025eae04f5955f72824b08b394c1c1494d8"
+  },
+  "module.json": {
+   "bytes": 5446,
+   "sha256": "10fbe8b169fe615f6bc962c8a57c437f2e3e60fe8733efcaeca7fd1e2fd90dcc"
   },
   "scripts/gt_savings.py": {
    "bytes": 119619,
@@ -19,8 +35,20 @@
   "scripts/gt_usage_plan.py": {
    "bytes": 12882,
    "sha256": "0026ebca828dd753c28a133d934f93653d56d0cb90b8a26cc58fbd058f9fa13c"
+  },
+  "skills/gt-usage-savings/SKILL.md": {
+   "bytes": 12776,
+   "sha256": "efbd13892fca9b08397a4aced1538a80a98e6c5055bee03e401479e0ad1a2e25"
+  },
+  "skills/gt-usage/SKILL.md": {
+   "bytes": 4765,
+   "sha256": "13a34df9491274adf6c4562d72a5ccc490d9e921c2884277ac3bbb9173fcee46"
+  },
+  "skills/usage-plan/SKILL.md": {
+   "bytes": 4879,
+   "sha256": "c7b04167c2b8a7428839db49a9b6843e890a5f1284c45cee064f4f9de9855ee0"
   }
  },
- "generated": "2026-11-05T06:14:21",
+ "generated": "2026-11-19T14:18:58",
  "version": "0.1.12"
 }

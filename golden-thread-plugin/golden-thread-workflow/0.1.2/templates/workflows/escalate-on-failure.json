@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "name": "escalate-on-failure",
+  "title": "Fix a failing check, climbing to a stronger model until it passes",
+  "description": "Tries the fix with the first model and runs the check. If it fails, the next model up first says whether the current fix path is viable at all, then tries. At the top with no pass it stops and asks you. Copy it and edit the ladder in the loop.",
+  "tags": [
+    "escalation"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "say": "Fix the failing check in src/, climbing models if needed.",
+  "notes": [
+    "The ladder is the `over` list on the loop step: one pass per model, strongest last. Repeat a model to retry it.",
+    "A `not-viable` answer skips that pass's attempt, so the work passes straight up to the next model.",
+    "When every pass fails the run stops at the owner checkpoint; once you answer it the run is logged owner-decided.",
+    "The check is gt_check.py: it runs the checkers that apply to the path you give. Exit 0 counts as a pass.",
+    "A farm step cannot be the attempt in this shape: a local engine's answer may not decide whether you are asked.",
+    "The model names in the ladder are a starting point, not a promise that those models exist for you: edit the over list to the ones you run."
+  ],
+  "inputs": [
+    {
+      "name": "unit",
+      "type": "string",
+      "required": true,
+      "prompt": "What should be fixed? (one or two sentences)"
+    },
+    {
+      "name": "path",
+      "type": "string",
+      "required": true,
+      "prompt": "Which path should the check run on?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "escalate",
+      "kind": "loop",
+      "title": "Climb the model ladder",
+      "over": [
+        "sonnet",
+        "opus",
+        "fable"
+      ],
+      "body": [
+        {
+          "id": "viability",
+          "kind": "claude",
+          "from_pass": 2,
+          "title": "Is the current fix path viable?",
+          "prompt": "An earlier model could not make the check pass for: {{inputs.unit}}\nThe results of the earlier passes are in {{run.dir}}: each pass's check output is the file ending in _accept.json there, and its exit field is the check's exit code (0 pass, 1 fail, 3 nothing to check). Is the current fix path viable at all? Answer with the single word viable or not-viable and one line of reason. Do not fix anything in this step.",
+          "schema": {
+            "type": "object",
+            "required": [
+              "verdict",
+              "reason"
+            ],
+            "properties": {
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "viable",
+                  "not-viable"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "id": "attempt",
+          "kind": "agent",
+          "agent": "general-purpose",
+          "model": "{{loop.item}}",
+          "title": "Try the fix",
+          "prompt": "Make this check pass: {{inputs.unit}}\nThe check runs on {{inputs.path}} (pass {{loop.n}}, model {{loop.item}}). Change only what is needed, run the check yourself, and report in one line what you changed.",
+          "when": {
+            "not": {
+              "equals": [
+                "{{steps.viability.output.verdict}}",
+                "not-viable"
+              ]
+            }
+          }
+        },
+        {
+          "id": "accept",
+          "kind": "run",
+          "script": "gt_check.py",
+          "args": [
+            "run",
+            "{{inputs.path}}"
+          ],
+          "title": "Run the check",
+          "when": {
+            "exists": "steps.attempt.output"
+          }
+        }
+      ],
+      "until": {
+        "step": "accept",
+        "exit": 0
+      },
+      "exhausted": "No model on the ladder got the check to pass. Decide what happens to this unit."
+    }
+  ]
+}

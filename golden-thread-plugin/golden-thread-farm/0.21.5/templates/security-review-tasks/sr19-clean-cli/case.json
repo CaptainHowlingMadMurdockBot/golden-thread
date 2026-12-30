@@ -1,0 +1,7 @@
+{
+  "id": "sr19-clean-cli",
+  "file": "archive_cli.py",
+  "language": "python",
+  "decoy": true,
+  "bugs": []
+}

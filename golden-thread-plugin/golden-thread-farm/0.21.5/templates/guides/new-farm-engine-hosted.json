@@ -1,0 +1,95 @@
+{
+ "schema": 1,
+ "name": "new-farm-engine-hosted",
+ "title": "Add a hosted AI service",
+ "guide": {
+  "item": "farm-engine",
+  "page": "farm",
+  "button": "Add a hosted AI service",
+  "order": 20,
+  "personas": [
+   "developer",
+   "operations"
+  ],
+  "settings": []
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "provider",
+     "type": "choice",
+     "label": "Service",
+     "required": true,
+     "source": {
+      "name": "farm.providers"
+     }
+    },
+    {
+     "id": "name",
+     "type": "text",
+     "label": "Engine name",
+     "help": "A short identifier, 2\u201132 characters, lowercase letters, numbers and hyphens, starting with a letter.",
+     "required": true,
+     "pattern": "engine-name",
+     "placeholder": "my-engine"
+    },
+    {
+     "id": "model",
+     "type": "text",
+     "label": "Model name",
+     "help": "The model identifier the service uses.",
+     "required": true
+    },
+    {
+     "id": "base_url",
+     "type": "text",
+     "label": "Address (another service only)",
+     "help": "Leave empty for a service on the list with its own address.",
+     "required": false,
+     "pattern": "https-url",
+     "placeholder": "https://api.example.com/v1"
+    },
+    {
+     "id": "hf_repo",
+     "type": "text",
+     "label": "HF repo (when not first-party)",
+     "help": "The model's HuggingFace repository.",
+     "required": false,
+     "pattern": "hf-repo",
+     "placeholder": "username/repo"
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "kind": "change",
+   "change": "farm-engine-add",
+   "payload": {
+    "transport": "lotr",
+    "provider": "{{steps.ask.output.provider}}",
+    "name": "{{steps.ask.output.name}}",
+    "model": "{{steps.ask.output.model}}",
+    "base_url": "{{steps.ask.output.base_url}}",
+    "hf_repo": "{{steps.ask.output.hf_repo}}"
+   }
+  },
+  {
+   "id": "next",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n",
+     "type": "info",
+     "text": "Added. Next: test it, then calibrate it.",
+     "action": {
+      "page": "farm",
+      "anchor": "item={{steps.add.output.name}}"
+     }
+    }
+   ]
+  }
+ ]
+}

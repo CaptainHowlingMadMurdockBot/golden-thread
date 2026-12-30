@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "name": "minimize-session",
+  "title": "Shrink a long session and keep going",
+  "description": "Saves anything unsaved, writes a handoff for the project, then minimizes the session so you can continue with a clean context.",
+  "personas": [
+    "dba"
+  ],
+  "say": "This session is getting long, save it and shrink it.",
+  "inputs": [
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "Which project is this session working on?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "capture",
+      "kind": "claude",
+      "title": "Save anything not yet saved",
+      "prompt": "Use /gt:gt-work to capture anything unsaved."
+    },
+    {
+      "id": "handoff",
+      "kind": "run",
+      "title": "Create the handoff",
+      "script": "gt_handoff.py",
+      "args": [
+        "{{inputs.project}}"
+      ]
+    },
+    {
+      "id": "design",
+      "kind": "claude",
+      "title": "Fill in the handoff's design section",
+      "prompt": "Fill the handoff's design section."
+    },
+    {
+      "id": "minimize",
+      "kind": "run",
+      "title": "Minimize the session",
+      "script": "gt_minimize.py",
+      "args": [
+        "--latest"
+      ]
+    }
+  ]
+}

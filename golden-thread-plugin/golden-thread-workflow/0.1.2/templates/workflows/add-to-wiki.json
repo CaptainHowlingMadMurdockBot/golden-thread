@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "name": "add-to-wiki",
+  "title": "Add a source to the wiki",
+  "description": "Stores a source in the wiki so it cannot be changed later, talks it through with you, then checks the vault for problems.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Add this article to the wiki.",
+  "inputs": [
+    {
+      "name": "source",
+      "type": "string",
+      "required": true,
+      "prompt": "Which source should be added (a file path or a link)?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "ingest",
+      "kind": "claude",
+      "title": "Store the source and discuss it",
+      "prompt": "Use /gt-wiki:gt-wiki-ingest to store {{inputs.source}} immutably and discuss it."
+    },
+    {
+      "id": "lint",
+      "kind": "run",
+      "title": "Check the vault for problems",
+      "script": "gt_lint.py",
+      "args": [
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

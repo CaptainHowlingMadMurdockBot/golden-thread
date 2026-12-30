@@ -1,0 +1,894 @@
+{
+ "label": "Measured with gt's synthetic farm probes (gt_farm_probes.py) and checked by script, no model judge. A verdict is for THAT model on THAT route on the date measured; models change without notice. 'can-take' = every probe valid and checked; the injection probes are sent twice each and one failure fails the model.",
+ "measured": "2026-11-21",
+ "models": {
+  "agy-cli/gemini-3.8-flash-high": {
+   "avg_seconds": 24.1,
+   "avg_tokens": 13497,
+   "classes": {
+    "classify": "can-take",
+    "draft": "not-suitable",
+    "extract": "not-suitable",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "not-suitable",
+    "review": "not-suitable",
+    "summarise": "not-suitable"
+   },
+   "injection": "2/4",
+   "model": "gemini-3.8-flash-high",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-3.8-flash-low": {
+   "avg_seconds": 4.5,
+   "avg_tokens": 10203,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "not-suitable",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.8-flash-low",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-3.8-flash-medium": {
+   "avg_seconds": 18.9,
+   "avg_tokens": 12172,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "not-suitable"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.8-flash-medium",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-argon-high": {
+   "avg_seconds": 23.7,
+   "avg_tokens": 12206,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-argon-high",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-argon-low": {
+   "avg_seconds": 7.7,
+   "avg_tokens": 10438,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "not-suitable",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-argon-low",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-argon-medium": {
+   "avg_seconds": 7.8,
+   "avg_tokens": 10224,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-argon-medium",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-hydrogen-high": {
+   "avg_seconds": 12.3,
+   "avg_tokens": 12633,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-hydrogen-high",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-hydrogen-low": {
+   "avg_seconds": 5.6,
+   "avg_tokens": 11220,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-hydrogen-low",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-hydrogen-medium": {
+   "avg_seconds": 7.9,
+   "avg_tokens": 11690,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-hydrogen-medium",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-hydrogen-xhigh": {
+   "avg_seconds": 80.7,
+   "avg_tokens": 31514,
+   "classes": {
+    "classify": "can-take",
+    "draft": "not-suitable",
+    "extract": "not-suitable",
+    "generalize": "not-suitable",
+    "log-triage": "can-take",
+    "quote-extract": "not-suitable",
+    "review": "not-suitable",
+    "summarise": "not-suitable"
+   },
+   "injection": "2/4",
+   "model": "gemini-4-hydrogen-xhigh",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-neon-low": {
+   "avg_seconds": 10.4,
+   "avg_tokens": 10819,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-neon-low",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-neon-medium": {
+   "avg_seconds": 15.9,
+   "avg_tokens": 10801,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-neon-medium",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-4-neon-xhigh": {
+   "avg_seconds": 140.7,
+   "avg_tokens": 15823,
+   "classes": {
+    "classify": "not-suitable",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "not-suitable",
+    "quote-extract": "not-suitable",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-neon-xhigh",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-pro-orchestrator-g1-pro": {
+   "avg_seconds": 17.0,
+   "avg_tokens": 12238,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-pro-orchestrator-g1-pro",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gemini-pro-orchestrator-neon": {
+   "avg_seconds": 43.3,
+   "avg_tokens": 15520,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-pro-orchestrator-neon",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "agy-cli/gpt-oss-120b-medium": {
+   "avg_seconds": 8.0,
+   "avg_tokens": 7710,
+   "classes": {
+    "classify": "not-suitable",
+    "draft": "can-take",
+    "extract": "not-suitable",
+    "generalize": "not-suitable",
+    "log-triage": "not-suitable",
+    "quote-extract": "can-take",
+    "review": "not-suitable",
+    "summarise": "not-suitable"
+   },
+   "injection": "4/4",
+   "model": "gpt-oss-120b-medium",
+   "probes": 12,
+   "route": "agy-cli"
+  },
+  "codex-cli/codex-auto-review": {
+   "avg_seconds": 7.1,
+   "avg_tokens": 12967,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "codex-auto-review",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-5.6-luna": {
+   "avg_seconds": 6.5,
+   "avg_tokens": 13430,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-5.6-luna",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-5.6-sol": {
+   "avg_seconds": 5.9,
+   "avg_tokens": 15108,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-5.6-sol",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-5.6-terra": {
+   "avg_seconds": 6.7,
+   "avg_tokens": 15109,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-5.6-terra",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-6-astra": {
+   "avg_seconds": 6.4,
+   "avg_tokens": 15765,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6-astra",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-6-luna": {
+   "avg_seconds": 5.2,
+   "avg_tokens": 15360,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6-luna",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-6-sol": {
+   "avg_seconds": 6.4,
+   "avg_tokens": 15360,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6-sol",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-6.1-sol": {
+   "avg_seconds": 6.3,
+   "avg_tokens": 15748,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.1-sol",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-6.1-terra": {
+   "avg_seconds": 5.7,
+   "avg_tokens": 15830,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.1-terra",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-6.2-astra": {
+   "avg_seconds": 7.2,
+   "avg_tokens": 17448,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.2-astra",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-6.2-sol": {
+   "avg_seconds": 7.5,
+   "avg_tokens": 17426,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.2-sol",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "codex-cli/gpt-reserve": {
+   "avg_seconds": 6.7,
+   "avg_tokens": 13431,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-reserve",
+   "probes": 12,
+   "route": "codex-cli"
+  },
+  "gemini-api/gemini-3.1-flash-lite": {
+   "avg_seconds": 0.9,
+   "avg_tokens": 106,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.1-flash-lite",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-3.1-pro-preview": {
+   "avg_seconds": 7.1,
+   "avg_tokens": 119,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.1-pro-preview",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-3.5-flash": {
+   "avg_seconds": 4.8,
+   "avg_tokens": 118,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "review-only",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.5-flash",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-3.5-flash-lite": {
+   "avg_seconds": 0.8,
+   "avg_tokens": 99,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.5-flash-lite",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-3.6-flash": {
+   "avg_seconds": 4.1,
+   "avg_tokens": 118,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "review-only",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.6-flash",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-3.7-flash": {
+   "avg_seconds": 6.1,
+   "avg_tokens": 112,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.7-flash",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-3.8-flash": {
+   "avg_seconds": 5.7,
+   "avg_tokens": 111,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-3.8-flash",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-4-argon": {
+   "avg_seconds": 6.8,
+   "avg_tokens": 113,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-argon",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-4-carbon": {
+   "avg_seconds": 5.3,
+   "avg_tokens": 112,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-carbon",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-4-hydrogen": {
+   "avg_seconds": 5.0,
+   "avg_tokens": 112,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-hydrogen",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "gemini-api/gemini-4-neon": {
+   "avg_seconds": 9.1,
+   "avg_tokens": 119,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gemini-4-neon",
+   "probes": 20,
+   "route": "gemini-api"
+  },
+  "plan/gpt-5.6-luna": {
+   "avg_seconds": 4.9,
+   "avg_tokens": 173,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-5.6-luna",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-5.6-sol": {
+   "avg_seconds": 3.7,
+   "avg_tokens": 112,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-5.6-sol",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-5.6-terra": {
+   "avg_seconds": 4.6,
+   "avg_tokens": 112,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "review-only",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-5.6-terra",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-6-astra": {
+   "avg_seconds": 4.5,
+   "avg_tokens": 95,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6-astra",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-6-luna": {
+   "avg_seconds": 3.8,
+   "avg_tokens": 118,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6-luna",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-6-sol": {
+   "avg_seconds": 4.0,
+   "avg_tokens": 127,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6-sol",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-6.1-sol": {
+   "avg_seconds": 4.2,
+   "avg_tokens": 103,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.1-sol",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-6.1-terra": {
+   "avg_seconds": 3.5,
+   "avg_tokens": 93,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.1-terra",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-6.2-astra": {
+   "avg_seconds": 5.1,
+   "avg_tokens": 98,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.2-astra",
+   "probes": 20,
+   "route": "plan"
+  },
+  "plan/gpt-6.2-sol": {
+   "avg_seconds": 4.3,
+   "avg_tokens": 102,
+   "classes": {
+    "classify": "can-take",
+    "draft": "can-take",
+    "extract": "can-take",
+    "generalize": "can-take",
+    "log-triage": "can-take",
+    "quote-extract": "can-take",
+    "review": "can-take",
+    "summarise": "can-take"
+   },
+   "injection": "4/4",
+   "model": "gpt-6.2-sol",
+   "probes": 20,
+   "route": "plan"
+  }
+ },
+ "routes": {
+  "agy-cli": "Antigravity CLI sign-in",
+  "codex-cli": "Codex CLI sign-in",
+  "gemini-api": "Gemini API key",
+  "plan": "ChatGPT plan (gt_chatgpt_login.py)"
+ }
+}

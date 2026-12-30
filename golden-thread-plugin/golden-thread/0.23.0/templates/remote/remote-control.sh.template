@@ -1,0 +1,58 @@
+#!/bin/sh
+# gt remote control wiring -- a template. COPY it, do not run it from here:
+#   cp remote-control.sh.template ~/bin/gt-remote-control.sh && chmod 700 ~/bin/gt-remote-control.sh
+# Then fill in YOUR PART below. gt cannot know your folders, so this one block is left for you; everything
+# else (the risk notice, keeping the Mac awake, the log, the checks) is done.
+#
+# An OPTIONAL workaround for people who already use Claude's own Remote Control; it is not gt's own phone path.
+# What it starts: Claude Code's own Remote Control (`claude remote-control`): one server on this Mac that
+# accepts sessions from claude.ai/code and the Claude mobile app. Claude and its commands run HERE; the phone only
+# shows the session. It needs a Claude account with a subscription, and it is separate from gt's phone relay.
+set -eu
+
+# >>> YOUR PART: the only lines you change ----------------------------------------------------------------
+WORKDIR="EDIT-ME"            # the folder sessions work in, a full path, e.g. /Users/you/Code/myproject
+NAME="EDIT-ME"               # the name the phone shows, e.g. my-mac
+SPAWN="same-dir"             # same-dir (sessions share WORKDIR) | worktree (each in its own git worktree) | session
+CAPACITY="4"                 # most sessions at once (claude's own default is 32; keep it small)
+PERMISSION_MODE="default"    # default | acceptEdits | plan | auto. Never bypassPermissions.
+# <<< END YOUR PART ----------------------------------------------------------------------------------------
+
+ACK_DIR="$HOME/.claude/golden-thread"
+ACK="$ACK_DIR/remote-control-ack"
+LOG="$ACK_DIR/remote-control.log"
+PHRASE="I ACCEPT THE RISK"
+
+if [ "$WORKDIR" = "EDIT-ME" ] || [ "$NAME" = "EDIT-ME" ]; then
+  echo "Not started: fill in YOUR PART at the top of this file (WORKDIR and NAME)." >&2
+  exit 2
+fi
+[ -d "$WORKDIR" ] || { echo "Not started: WORKDIR is not a folder: $WORKDIR" >&2; exit 2; }
+case "$PERMISSION_MODE" in default|acceptEdits|plan|auto) ;; *) echo "Not started: PERMISSION_MODE must be default, acceptEdits, plan or auto." >&2; exit 2;; esac
+case "$SPAWN" in same-dir|worktree|session) ;; *) echo "Not started: SPAWN must be same-dir, worktree or session." >&2; exit 2;; esac
+case "$CAPACITY" in ''|*[!0-9]*) echo "Not started: CAPACITY must be a number." >&2; exit 2;; esac
+command -v claude >/dev/null 2>&1 || { echo "Not started: claude is not on PATH (try: export PATH=\$HOME/.local/bin:\$PATH)." >&2; exit 2; }
+
+mkdir -p "$ACK_DIR"
+if [ ! -f "$ACK" ]; then
+  [ -t 0 ] || { echo "Not started: the first run needs you at a terminal, to read the risk and accept it." >&2; exit 2; }
+  cat <<RISK
+
+RISK. Remote Control lets claude.ai and the Claude app drive sessions that run on THIS Mac, in
+$WORKDIR, while you are away. Whoever can sign in to your Claude account, or holds your unlocked phone,
+can ask Claude to read, change and run things here, within the permission mode you chose ($PERMISSION_MODE).
+Software under the MIT licence comes as is, with no warranty. Turning this on is your decision.
+To go ahead, type exactly: $PHRASE
+RISK
+  printf '> '
+  read -r typed || typed=""
+  [ "$typed" = "$PHRASE" ] || { echo "Not accepted. Nothing was started." >&2; exit 1; }
+  date '+%Y-%m-%dT%H:%M:%S%z' > "$ACK"
+  chmod 600 "$ACK"
+fi
+
+cd "$WORKDIR"
+echo "Starting Remote Control '$NAME' in $WORKDIR (mode $PERMISSION_MODE, up to $CAPACITY sessions). Log: $LOG"
+# caffeinate -i keeps the Mac from idle-sleeping while it runs; it ends when this script ends.
+exec caffeinate -i claude remote-control --name "$NAME" --spawn "$SPAWN" --capacity "$CAPACITY" \
+  --permission-mode "$PERMISSION_MODE" >>"$LOG" 2>&1

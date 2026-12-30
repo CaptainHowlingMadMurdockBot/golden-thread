@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "name": "build-item",
+  "title": "Build one item: draft, test, review, record",
+  "description": "One build item from the golden-thread orchestration plan, start to finish: a local engine drafts it, the tests run, a failure is fixed up to three times, an independent review reads it, and the result is recorded. Every stop is a named step you can read, reorder or change.",
+  "tags": [
+    "build"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "say": "build an item",
+  "notes": [
+    "Cheapest capable engine first: the farm drafts, Claude only checks. Security-critical code (anything that approves, gates or launches) is reviewed by Opus, never by the farm alone.",
+    "Three failures on the same problem are one escalation: the next model up retries; at the top, redesign; then it comes to you.",
+    "Change the test command, the number of fix passes or who reviews by editing the matching step."
+  ],
+  "inputs": [
+    {
+      "name": "item",
+      "type": "string",
+      "required": true,
+      "prompt": "What is the item? (one sentence)"
+    },
+    {
+      "name": "target",
+      "type": "string",
+      "required": true,
+      "prompt": "Which file does it change?"
+    },
+    {
+      "name": "tests",
+      "type": "string",
+      "required": true,
+      "prompt": "Which test file proves it?"
+    },
+    {
+      "name": "security",
+      "type": "choice",
+      "required": true,
+      "default": "no",
+      "choices": [
+        "no",
+        "yes"
+      ],
+      "prompt": "Does it approve, gate, scan secrets or launch things?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "scope",
+      "kind": "you",
+      "title": "Agree the scope",
+      "message": "Item: {{inputs.item}}. File: {{inputs.target}}. Tests: {{inputs.tests}}. Say done when the scope is right and a backup of the file exists.",
+      "question": "Is the scope right?",
+      "choices": [
+        "done",
+        "stop"
+      ]
+    },
+    {
+      "id": "draft",
+      "kind": "farm",
+      "title": "A local engine drafts the change",
+      "class": "draft",
+      "task": "Draft this change as a unified diff against {{inputs.target}}: {{inputs.item}}",
+      "schema": {
+        "type": "object",
+        "required": [
+          "diff"
+        ],
+        "properties": {
+          "diff": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "id": "apply_draft",
+      "kind": "claude",
+      "title": "Apply the diff (backup first)",
+      "prompt": "Copy {{inputs.target}} to a backup, then apply this diff exactly and show the changed lines: {{steps.draft.output}}"
+    },
+    {
+      "id": "fix",
+      "kind": "loop",
+      "title": "Test, and fix up to three times",
+      "repeat": 3,
+      "until": {
+        "step": "test",
+        "exit": 0
+      },
+      "body": [
+        {
+          "id": "test",
+          "kind": "run",
+          "title": "Run the tests",
+          "script": "gt_test_run.py",
+          "args": [
+            "{{inputs.tests}}"
+          ],
+          "json": true
+        },
+        {
+          "id": "repair",
+          "kind": "farm",
+          "title": "Fix what failed",
+          "class": "draft",
+          "task": "These tests failed: {{steps.test.output.json.failed}}. Fix {{inputs.target}}.",
+          "schema": {
+            "type": "object",
+            "required": [
+              "diff"
+            ],
+            "properties": {
+              "diff": {
+                "type": "string"
+              }
+            }
+          },
+          "when": {
+            "not": {
+              "equals": [
+                "{{steps.test.output.json.exit}}",
+                "0"
+              ]
+            }
+          }
+        },
+        {
+          "id": "apply_fix",
+          "kind": "claude",
+          "title": "Apply the repair (backup first)",
+          "prompt": "Copy {{inputs.target}} to a backup, then apply this diff exactly and show the changed lines: {{steps.repair.output}}",
+          "when": {
+            "not": {
+              "equals": [
+                "{{steps.test.output.json.exit}}",
+                "0"
+              ]
+            }
+          }
+        }
+      ],
+      "exhausted": "Three fix passes did not make the tests pass. This is one strike on one problem: retry one model up, in fresh context, with the whole failure list."
+    },
+    {
+      "id": "review_farm",
+      "kind": "farm",
+      "title": "First-pass review by a local engine",
+      "class": "review",
+      "task": "Review this change to {{inputs.target}} for defects only. Quote the line.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "findings"
+        ],
+        "properties": {
+          "findings": {
+            "type": "array"
+          }
+        }
+      },
+      "when": {
+        "equals": [
+          "{{inputs.security}}",
+          "no"
+        ]
+      }
+    },
+    {
+      "id": "review_claude",
+      "kind": "agent",
+      "title": "Independent review (Opus, for security code)",
+      "agent": "general-purpose",
+      "model": "opus",
+      "effort": "xhigh",
+      "prompt": "SECURITY-CRITICAL review of {{inputs.target}} against {{inputs.item}}. Demonstrate each defect with an exact input; report no style points.",
+      "when": {
+        "equals": [
+          "{{inputs.security}}",
+          "yes"
+        ]
+      }
+    },
+    {
+      "id": "decide",
+      "kind": "you",
+      "title": "Accept, fix again, or stop",
+      "message": "Tests and review are in the run log. Accept the item, send it back for another pass, or stop.",
+      "question": "What next?",
+      "choices": [
+        "accept",
+        "another pass",
+        "stop"
+      ]
+    },
+    {
+      "id": "record",
+      "kind": "run",
+      "title": "Record the result in the project notes",
+      "script": "gt_write_queue.py",
+      "args": [
+        "--path",
+        "Projects/golden-thread/research.md",
+        "--op",
+        "append",
+        "--content",
+        "build-item {{inputs.item}}: {{steps.decide.output}} (run {{run.id}})"
+      ]
+    }
+  ],
+  "source": "starter:build-item",
+  "created": "2026-11-18"
+}

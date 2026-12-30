@@ -1,0 +1,609 @@
+<style nonce="{{NONCE}}">
+/* The Settings page: every gt setting, grouped, read from gt_settings' registry. It changes nothing itself: the
+   few settings it may change go through the change route (presence-gated, except the notification and hint-bar
+   preferences, which need no confirmation); every other one shows the command to run in a terminal. */
+.st { display: flex; flex-direction: column; gap: var(--s4); max-width: 64rem; margin: 0 auto; }
+.st-panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow);
+  padding: var(--s3); display: flex; flex-direction: column; gap: var(--s3);
+}
+@media (min-width: 600px) { .st-panel { padding: var(--s4) var(--s5); } }
+.st-tools { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.st-tools input[type="search"] {
+  flex: 1 1 14rem; min-width: 0; font: inherit; min-height: 44px; padding: var(--s2) var(--s3);
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--fg);
+}
+.st-chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.st-chips button[aria-pressed="true"] { border-color: var(--accent); border-width: 2px; background: var(--info-bg); }
+.st-live { display: flex; align-items: center; gap: var(--s2); }
+.st-group { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.st-group > summary {
+  list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3);
+  padding: var(--s3) var(--s4); min-height: 44px; border-radius: var(--r-md);
+}
+.st-group > summary::-webkit-details-marker { display: none; }
+.st-group > summary:hover { background: var(--bg2); }
+.st-group > summary::before { content: "\25B8"; color: var(--muted); transition: transform var(--ease); }
+.st-group[open] > summary::before { transform: rotate(90deg); }
+.st-group > summary h2 { flex: 1 1 auto; }
+.st-group-body { padding: 0 var(--s4) var(--s3); display: flex; flex-direction: column; }
+.st-row { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3) 0; border-top: 1px solid var(--line); }
+.st-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.st-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; }
+.st-tag { font-size: var(--t-sm); font-weight: 600; padding: 0 var(--s2); border-radius: var(--r-pill); background: var(--muted-bg); color: var(--muted); }
+.st-tag.sec { background: var(--warn-bg); color: var(--warn); }
+.st-tag.chg { background: var(--info-bg); color: var(--info); }
+.st-tag.can { background: var(--good-bg); color: var(--good); }
+.st-meta { display: grid; grid-template-columns: max-content 1fr; gap: var(--s1) var(--s3); margin: 0; }
+.st-meta dt { color: var(--muted); }
+.st-meta dd { margin: 0; }
+.st-val { font-weight: 700; }
+.st-allowed { margin: 0; padding-left: var(--s5); }
+.st-actions { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.st-how { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--bg2); }
+.st-how select, .st-how input, .st-actions input {
+  font: inherit; min-height: 44px; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--card); color: var(--fg); max-width: 100%;
+}
+.st-actions input[type="number"] { max-width: 7rem; }
+.st-more > summary { cursor: pointer; color: var(--muted); min-height: 44px; display: flex; align-items: center; }
+.st-detail { white-space: pre-wrap; font-size: var(--t-sm); color: var(--muted); margin: 0; }
+.st-empty { padding: var(--s4); text-align: center; }
+.skel { height: 3.25rem; border-radius: var(--r-md); background: var(--bg2); }
+/* the Colours section's preview is the console's own: its rows, answer and command-block rules */
+/*@@REGION claude.html#rows@@*/
+/*@@REGION claude.html#block@@*/
+/*@@INCLUDE claude-md.css@@*/
+/*@@INCLUDE gt-preview.css@@*/
+/*@@INCLUDE settings-colours.css@@*/
+</style>
+<div id="st-lock" hidden></div>
+<main id="page">
+  <section class="st-panel" id="st-auth" aria-labelledby="st-auth-h" hidden>
+    <h3 id="st-auth-h">Authentication</h3>
+    <p class="muted" id="st-auth-say"></p>
+    <div class="row"><button type="button" id="st-auth-btn"></button></div>
+    <p class="muted" id="st-auth-out" role="status" aria-live="polite"></p>
+  </section>
+  <div class="st">
+    <section class="st-panel" aria-labelledby="st-h">
+      <h2 id="st-h">Your gt settings</h2>
+      <p class="muted">Every setting gt has, in plain words, with what it is now and what it is out of the box. This page never changes anything by itself. The notification and hint-bar settings are plain preferences: one press changes them here. A few other settings can be changed here after you confirm with Touch ID; for the rest, the page gives you the command to run in a terminal.</p>
+      <div class="st-tools">
+        <label class="sr-only" for="st-search">Search settings</label>
+        <input id="st-search" type="search" placeholder="Search settings, for example: hints, tokens, lock" autocomplete="off">
+      </div>
+      <div class="st-chips" id="st-chips" role="group" aria-label="Show"></div>
+      <div class="st-live" id="st-live" role="status" aria-live="polite" aria-busy="true">
+        <span class="gt-spin" id="st-spin"></span><span id="st-live-text">Reading your settings…</span>
+      </div>
+    </section>
+    <div id="st-groups" aria-busy="true">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
+    <section class="st-panel" id="st-colours" aria-labelledby="st-col-h">
+      <details id="st-col-all">
+        <summary id="st-col-h">Colours</summary>
+        <p class="muted">Your own colours for every gt page, kept for this browser. Nothing changes until you pick one. The approval dialog always keeps the theme's colours.</p>
+        <div id="st-col-main"></div>
+        <details id="st-col-more">
+          <summary>More colours</summary>
+          <div id="st-col-rest"></div>
+        </details>
+        <div class="st-col-acts">
+          <button type="button" id="st-col-reset" class="gt-protected">Reset everything</button>
+          <span class="muted" id="st-col-say" role="status" aria-live="polite"></span>
+        </div>
+        <h3>Preview</h3>
+        <p class="muted">A sample reply, drawn as the Console draws it, with your colours and word lists.</p>
+        <div class="cl gt-pv" id="st-col-preview" data-theme="auto"></div>
+      </details>
+    </section>
+  </div>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+(function () {
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  var $ = function (id) { return document.getElementById(id); };
+  var data = null, query = "", filter = "all", openGroups = {}, editing = 0, poller = null, stamp = "";
+  var FILTERS = [["all", "All"], ["console", "Console"], ["changed", "Changed from default"], ["security", "Security"], ["here", "Can change here"]];
+
+  // ---- Colours, with the console's own answer code drawing the preview -----------------------------------------
+  //@@INCLUDE claude-md.js@@
+  //@@INCLUDE gt-preview.js@@
+  //@@INCLUDE settings-colours.js@@
+
+  // ---- the working indicator ---------------------------------------------------------------------------------
+  function live(text, busy) {
+    $("st-live-text").textContent = text;
+    $("st-spin").hidden = !busy;
+    $("st-live").setAttribute("aria-busy", busy ? "true" : "false");
+    $("st-groups").setAttribute("aria-busy", busy && !data ? "true" : "false");
+  }
+
+  // ---- a setting this page cannot change: its command in a fix box (G.runBox: Run this in a terminal, or Copy)
+  function quoted(v) {
+    if (v === "") { return "VALUE"; }
+    return /^[A-Za-z0-9_.,:\/@+=%-]+$/.test(v) ? v : "'" + v.replace(/'/g, "'\\''") + "'";
+  }
+  function commandBox(s, box) {
+    // The base command the server gave plus the value the person picks, in a fix box: Run sends it to the server,
+    // which runs it only after its own Touch ID check; Copy keeps it on this computer.
+    clear(box);
+    var how = el("div", "st-how");
+    how.appendChild(el("p", null, "This page cannot change this setting. To change it, pick a value and run the command in a terminal" +
+      (s.security ? " (it may ask you to confirm it is you, because it is a security setting)." : ".")));
+    var pick;
+    if (s.allowed.values.length) {
+      pick = el("select");
+      s.allowed.values.forEach(function (v) {
+        if (v.masked) { return; }
+        var o = el("option", null, v.value + (v.value === s.value ? " (now)" : ""));
+        o.value = v.value;
+        pick.appendChild(o);
+      });
+      var firstOther = s.allowed.values.filter(function (v) { return !v.masked && v.value !== s.value; })[0];
+      if (firstOther) { pick.value = firstOther.value; }
+    } else {
+      pick = el("input");
+      pick.type = "text";
+      pick.value = s.masked ? "" : s.value;
+      pick.placeholder = s.allowed.rule || "the new value";
+    }
+    pick.setAttribute("aria-label", "New value for " + s.name);
+    var fix = el("div");
+    function closeBox() { clear(box); editing = Math.max(0, editing - 1); }
+    function update() {
+      clear(fix);
+      fix.appendChild(G.runBox(s.command + quoted(String(pick.value || "").trim()), { title: "Settings: change " + s.name, close: closeBox }));
+    }
+    pick.addEventListener("input", update);
+    pick.addEventListener("change", update);
+    update();
+    how.appendChild(pick);
+    how.appendChild(fix);
+    box.appendChild(how);
+    editing += 1;
+    pick.focus();
+  }
+
+  // ---- a change this page may make: a plain summary first, then the presence-gated change route ------------
+  // A preference (s.change.presence === false: the notification and hint-bar settings, owner ruling 2026-11-21) needs
+  // no one's confirmation: one press sends it, and the server applies it with no dialog.
+  function confirmChange(s, value, box) {
+    clear(box);
+    editing += 1;
+    if (s.change.presence === false) { send(s, value, box, function () { editing = Math.max(0, editing - 1); }); return; }
+    var label = ((data.gate || {}).presence || {}).label || "Touch ID";
+    var how = el("div", "st-how");
+    how.appendChild(el("p", null, "You are about to change " + s.name + " from " + s.value + " to " + value + "."));
+    how.appendChild(el("p", "muted", "What it does: " + s.description));
+    how.appendChild(el("p", null, label + " will ask you to confirm it is you. The dialog names this exact change; nothing changes unless you confirm it there."));
+    var row = el("div", "st-actions");
+    var go = el("button", "primary", "Continue");
+    go.type = "button";
+    var no = el("button", null, "Cancel");
+    no.type = "button";
+    row.appendChild(go);
+    row.appendChild(no);
+    how.appendChild(row);
+    box.appendChild(how);
+    function end() { editing = Math.max(0, editing - 1); }
+    no.addEventListener("click", function () { clear(box); end(); });
+    go.addEventListener("click", function () { send(s, value, box, end); });
+    go.focus();
+  }
+  function send(s, value, box, end) {
+    G.change(box, "setting", { name: s.name, value: String(value) }, {
+      done: function (r) {
+        if (r && r.locked) {
+          var g = r.gate || data.gate || {};
+          if (g.needed) {
+            G.lockCard(box, {
+              title: "Confirm it is you first",
+              why: "Changing " + s.name + " from a page needs this browser session shown once (one click). Then the change asks on its own.",
+              onUnlocked: function () { send(s, value, box, end); }
+            });
+          } else {
+            clear(box);
+            box.appendChild(el("p", "gt-say warn", "This setting can be changed from a page only while the page lock is in use (ui_claude_requests or ui_lock_landing on). Nothing was changed. Use the command instead:"));
+            var cmdBox = el("div");
+            box.appendChild(cmdBox);
+            commandBox(s, cmdBox);
+            end();
+          }
+          return;
+        }
+        end();
+        if (r && r.applied) { load(true); }
+      }
+    });
+  }
+  function changeControls(s, box) {
+    var row = el("div", "st-actions");
+    if (s.change.values) {
+      s.change.values.filter(function (v) { return v !== s.value; }).forEach(function (v) {
+        var b = el("button", null, v === "on" ? "Turn on" : v === "off" ? "Turn off" : "Set to " + v);
+        b.type = "button";
+        b.addEventListener("click", function () { confirmChange(s, v, box); });
+        row.appendChild(b);
+      });
+    } else if (s.change.range) {
+      var input = el("input");
+      input.type = "number";
+      input.min = String(s.change.range[0]);
+      input.max = String(s.change.range[1]);
+      input.step = "1";
+      input.value = s.value;
+      input.setAttribute("aria-label", "New value for " + s.name + " (" + s.change.range[0] + " to " + s.change.range[1] + ")");
+      var set = el("button", null, "Change");
+      set.type = "button";
+      var say = el("span", "gt-say");
+      set.addEventListener("click", function () {
+        var v = String(input.value || "").trim();
+        var n = Number(v);
+        if (!/^[0-9]+$/.test(v) || n < s.change.range[0] || n > s.change.range[1]) {
+          say.className = "gt-say warn";
+          say.textContent = "Pick a whole number from " + s.change.range[0] + " to " + s.change.range[1] + ".";
+          return;
+        }
+        if (v === s.value) { say.className = "gt-say"; say.textContent = "That is already the value."; return; }
+        say.textContent = "";
+        confirmChange(s, v, box);
+      });
+      row.appendChild(input);
+      row.appendChild(set);
+      row.appendChild(say);
+    }
+    return row;
+  }
+
+  // ---- one setting ---------------------------------------------------------------------------------------------
+  function settingRow(s) {
+    var row = el("article", "st-row");
+    row.dataset.name = s.name;
+    var head = el("div", "st-head");
+    head.appendChild(el("span", "st-name", s.name));
+    if (s.security) { head.appendChild(el("span", "st-tag sec", "Security")); }
+    if (s.changed) { head.appendChild(el("span", "st-tag chg", "Changed from default")); }
+    head.appendChild(s.changeable ? el("span", "st-tag can", "Can change here") : el("span", "st-tag", "Change in a terminal"));
+    if (s.module_off) { head.appendChild(el("span", "st-tag", "Module off: kept, not in effect")); }
+    row.appendChild(head);
+    row.appendChild(el("p", null, s.description));
+    var meta = el("dl", "st-meta");
+    meta.appendChild(el("dt", null, "Now"));
+    meta.appendChild(el("dd", "st-val" + (s.masked ? " muted" : ""), s.value === "" ? "(empty)" : s.value));
+    meta.appendChild(el("dt", null, "Default"));
+    meta.appendChild(el("dd", null, s.default === "" ? "(empty)" : s.default));
+    meta.appendChild(el("dt", null, "Allowed"));
+    var dd = el("dd");
+    if (s.allowed.values.length) {
+      var ul = el("ul", "st-allowed");
+      s.allowed.values.forEach(function (v) {
+        var li = el("li", null, v.value + (v.words ? ": " + v.words : "") + (s.recommended && v.value === s.recommended ? " (recommended)" : ""));
+        ul.appendChild(li);
+      });
+      dd.appendChild(ul);
+    } else {
+      dd.textContent = s.allowed.rule;
+    }
+    meta.appendChild(dd);
+    row.appendChild(meta);
+    var box = el("div");
+    if (s.changeable) {
+      row.appendChild(changeControls(s, box));
+    } else {
+      var acts = el("div", "st-actions");
+      var how = el("button", null, "How to change it");
+      how.type = "button";
+      how.addEventListener("click", function () { if (box.firstChild) { clear(box); editing = Math.max(0, editing - 1); } else { commandBox(s, box); } });
+      acts.appendChild(how);
+      row.appendChild(acts);
+    }
+    row.appendChild(box);
+    if (s.detail) {
+      var more = el("details", "st-more");
+      more.appendChild(el("summary", null, "More detail"));
+      more.appendChild(el("pre", "st-detail", s.detail));
+      row.appendChild(more);
+    }
+    return row;
+  }
+
+  // ---- search and filters --------------------------------------------------------------------------------------
+  function matches(s) {
+    if (filter === "changed" && !s.changed) { return false; }
+    if (filter === "security" && !s.security) { return false; }
+    if (filter === "here" && !s.changeable) { return false; }
+    if (filter === "console" && !s.console) { return false; }
+    if (!query) { return true; }
+    var hay = [s.name, s.name.replace(/[_.]/g, " "), s.description, s.summary, s.group, s.value].join(" ").toLowerCase();
+    return query.split(/\s+/).every(function (w) { return hay.indexOf(w) >= 0; });
+  }
+  function applyFilter() {
+    if (!data) { return; }
+    var shown = 0;
+    var narrowing = !!query || filter !== "all";
+    Array.prototype.forEach.call(document.querySelectorAll(".st-group"), function (g) {
+      var n = 0;
+      Array.prototype.forEach.call(g.querySelectorAll(".st-row"), function (r) {
+        var ok = matches(byName[r.dataset.name]);
+        r.hidden = !ok;
+        if (ok) { n += 1; }
+      });
+      g.hidden = n === 0;
+      if (narrowing && n) { g.open = true; }
+      if (!narrowing) { g.open = !!openGroups[g.dataset.id]; }
+      g.querySelector(".st-shown").textContent = narrowing ? n + " shown" : "";
+      shown += n;
+    });
+    $("st-none").hidden = shown !== 0;
+    var total = Object.keys(byName).length;
+    if (colours) { colours.filter(query, filter); }
+    live(narrowing ? shown + " of " + total + " settings shown." : total + " settings" + (data.as_of ? ", read at " + data.as_of : "") + ".", false);
+  }
+  function chips() {
+    var box = $("st-chips");
+    clear(box);
+    FILTERS.forEach(function (f) {
+      var b = el("button", null, f[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", filter === f[0] ? "true" : "false");
+      b.addEventListener("click", function () { filter = f[0]; chips(); applyFilter(); });
+      box.appendChild(b);
+    });
+  }
+
+  // ---- the groups ----------------------------------------------------------------------------------------------
+  // ---- the console's own options (kept per browser in one record; the server names them, this page reads and
+  // writes the record, and the console cleans whatever it reads). Never a gt setting, never a security matter.
+  var CP = null;
+  function cpRecord() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(CP.key) || "null"); } catch (e) { raw = null; }
+    return raw && typeof raw === "object" && !Array.isArray(raw) && raw.v === CP.version ? raw : { v: CP.version };
+  }
+  function cpOk(o, v) {
+    if (o.kind === "bool") { return typeof v === "boolean"; }
+    if (o.kind === "number") { return typeof v === "number" && v % 1 === 0 && v >= o.min && v <= o.max; }
+    if (o.kind === "text") { return typeof v === "string" && v.length <= 600 && /^[A-Za-z0-9' ,-]*$/.test(v); }
+    if (o.kind === "color") { return v === "" || /^#[0-9a-f]{6}$/.test(v); }
+    return o.values.some(function (x) { return x.value === v; });
+  }
+  function cpValue(o) { var v = cpRecord()[o.key]; return cpOk(o, v) ? v : o.default; }
+  function cpWords(o, v) {
+    if (o.kind === "bool") { return v ? "On" : "Off"; }
+    if (o.kind === "number") { return v + (o.unit ? " " + o.unit : ""); }
+    if (o.kind === "text") { return v || "Built-in list"; }
+    if (o.kind === "color") { return v || "Theme colour"; }
+    var hit = o.values.filter(function (x) { return x.value === v; })[0];
+    return hit ? hit.label : String(v);
+  }
+  function cpSet(o, v) {
+    if (!cpOk(o, v)) { return false; }
+    var r = cpRecord();
+    r[o.key] = v;
+    try { localStorage.setItem(CP.key, JSON.stringify(r)); } catch (e) { return false; }
+    if (window.GTLOOK) { var one = {}; one[o.key] = v; window.GTLOOK.change(one); }   // the Mac keeps the shared ones
+    if (colours) { colours.paint(); }            // words, a list colour or the theme: the preview follows
+    return true;
+  }
+  function cpName(o) { return "console appearance: " + o.key; }
+  function cpEntry(o) {
+    var v = cpValue(o);
+    return { name: cpName(o), description: o.words, summary: o.label, group: CP.title, value: cpWords(o, v),
+             changed: v !== o.default, security: false, changeable: true, console: true };
+  }
+  function cpRow(o) {
+    var row = el("article", "st-row");
+    row.dataset.name = cpName(o);
+    function paint() {
+      clear(row);
+      var v = cpValue(o), head = el("div", "st-head"), id = "st-cp-" + o.key;
+      byName[cpName(o)] = cpEntry(o);
+      head.appendChild(el("span", "st-name", o.label));
+      head.appendChild(el("span", "st-tag", "Kept in this browser"));
+      if (v !== o.default) { head.appendChild(el("span", "st-tag chg", "Changed from default")); }
+      row.appendChild(head);
+      row.appendChild(el("p", null, o.words));
+      var meta = el("dl", "st-meta");
+      meta.appendChild(el("dt", null, "Now"));
+      meta.appendChild(el("dd", "st-val", cpWords(o, v)));
+      meta.appendChild(el("dt", null, "Default"));
+      meta.appendChild(el("dd", null, cpWords(o, o.default)));
+      row.appendChild(meta);
+      var act = el("div", "st-actions"), lab = el("label", null, "Change to "), ctl;
+      lab.setAttribute("for", id);
+      if (o.kind === "bool") {
+        ctl = el("select");
+        [[true, "On"], [false, "Off"]].forEach(function (p, i) { var op = el("option", null, p[1]); op.value = String(i); ctl.appendChild(op); });
+        ctl.value = v ? "0" : "1";
+      } else if (o.kind === "number") {
+        ctl = el("input");
+        ctl.type = "number";
+        ctl.min = String(o.min);
+        ctl.max = String(o.max);
+        ctl.step = "1";
+        ctl.value = String(v);
+      } else if (o.kind === "text") {
+        ctl = el("input");
+        ctl.type = "text";
+        ctl.maxLength = 600;
+        ctl.value = v;
+      } else {
+        ctl = el("select");
+        o.values.forEach(function (x, i) { var op = el("option", null, x.label); op.value = String(i); ctl.appendChild(op); });
+        o.values.forEach(function (x, i) { if (x.value === v) { ctl.value = String(i); } });
+      }
+      ctl.id = id;
+      ctl.addEventListener("change", function () {
+        var next = o.kind === "text" || o.kind === "color" ? ctl.value.trim() : o.kind === "bool" ? ctl.value === "0" : o.kind === "number" ? Number(ctl.value) : (o.values[Number(ctl.value)] || {}).value;
+        var ok = cpSet(o, next);
+        paint();
+        live(ok ? o.label + " is now " + cpWords(o, cpValue(o)) + ". Open consoles take it at once." :
+          o.label + " was not changed: " + (o.kind === "number" ? "it takes a whole number from " + o.min + " to " + o.max + "." : "this browser did not keep it."), false);
+        var again = document.getElementById(id);
+        if (again) { again.focus(); }
+      });
+      act.appendChild(lab);
+      act.appendChild(ctl);
+      var pair = o.pair && CP.options.filter(function (x) { return x.key === o.pair; })[0];
+      if (pair) {                                     // the list's colour sits in the same row as its words
+        var own = cpValue(pair), pick = el("input");
+        pick.type = "color";
+        pick.setAttribute("aria-label", pair.label);
+        if (own) { pick.value = own; }
+        pick.addEventListener("change", function () { cpSet(pair, pick.value); paint(); live(pair.label + " is now " + pick.value + ".", false); });
+        act.appendChild(pick);
+        act.appendChild(el("span", "muted", own ? own : "Standard colour"));
+        if (own) {
+          var back = el("button", null, "Use the standard colour");
+          back.type = "button";
+          back.addEventListener("click", function () { cpSet(pair, ""); paint(); live(pair.label + " is the standard colour again.", false); });
+          act.appendChild(back);
+        }
+      }
+      row.appendChild(act);
+    }
+    paint();
+    return row;
+  }
+  function cpGroup() {
+    var d = el("details", "st-group"), sum = el("summary"), body = el("div", "st-group-body");
+    d.dataset.id = "console-appearance";
+    sum.appendChild(el("h2", null, CP.title));
+    sum.appendChild(el("span", "muted", CP.options.filter(function (o) { return o.kind !== "color"; }).length + " options"));
+    sum.appendChild(el("span", "st-tag st-shown"));
+    d.appendChild(sum);
+    d.addEventListener("toggle", function () { if (!query && filter === "all") { openGroups["console-appearance"] = d.open; } });
+    body.appendChild(el("p", "muted", CP.words));
+    CP.options.forEach(function (o) { if (o.kind !== "color") { body.appendChild(cpRow(o)); } });
+    d.appendChild(body);
+    return d;
+  }
+
+  var byName = {};
+  function render() {
+    var host = $("st-groups");
+    clear(host);
+    byName = {};
+    data.settings.forEach(function (s) { byName[s.name] = s; });
+    var cp = data.console_prefs;
+    CP = cp && typeof cp.key === "string" && Array.isArray(cp.options) ? cp : null;
+    if (CP) { host.appendChild(cpGroup()); }
+    data.groups.forEach(function (g) {
+      var d = el("details", "st-group");
+      d.dataset.id = g.id;
+      var sum = el("summary");
+      sum.appendChild(el("h2", null, g.title));
+      var bits = [g.names.length + (g.names.length === 1 ? " setting" : " settings")];
+      if (g.changed) { bits.push(g.changed + " changed from default"); }
+      if (g.security) { bits.push(g.security + " security"); }
+      sum.appendChild(el("span", "muted", bits.join(" · ")));
+      sum.appendChild(el("span", "st-tag st-shown"));
+      d.appendChild(sum);
+      d.addEventListener("toggle", function () {
+        if (!query && filter === "all") { openGroups[g.id] = d.open; }
+      });
+      var body = el("div", "st-group-body");
+      if (g.words) { body.appendChild(el("p", "muted", g.words)); }
+      g.names.forEach(function (n) { if (byName[n]) { body.appendChild(settingRow(byName[n])); } });
+      d.appendChild(body);
+      host.appendChild(d);
+    });
+    var none = el("p", "st-panel st-empty muted", "No setting matches. Try another word, or press All.");
+    none.id = "st-none";
+    none.hidden = true;
+    host.appendChild(none);
+    applyFilter();
+  }
+
+  // ---- reading: served from the server's cache at once; a first read is "pending" and the page polls --------
+  // J19: one row for gt unlock's switch. The page never flips it: the button opens your own terminal on
+  // gt_unlock.py policy disable (or policy enable) and you answer there.
+  var authOn = null;
+  function paintAuth(g) {
+    var a = g && g.auth, box = $("st-auth");
+    if (!a || !a.known) { box.hidden = true; return; }
+    authOn = !!a.on;
+    box.hidden = false;
+    $("st-auth-h").textContent = "Authentication: " + (authOn ? "on" : "off");
+    $("st-auth-say").textContent = authOn
+      ? "Secrets, guards and the console's protected changes ask you to confirm. Turning it off is done in your own terminal (gt_unlock.py policy disable)."
+      : "Off: secrets and guards are unprotected and changes here ask for nothing. Turning it on is done in your own terminal (gt_unlock.py policy enable).";
+    $("st-auth-btn").textContent = authOn ? "Turn authentication off…" : "Turn authentication on…";
+  }
+  $("st-auth-btn").addEventListener("click", function () {
+    var out = $("st-auth-out");
+    if (authOn === null) { return; }
+    out.textContent = "";
+    G.send("/api/auth/terminal", { to: authOn ? "off" : "on" }).then(function (r) {
+      var d = r.data || {};
+      if (r.status !== 200 || d.ok !== true) { out.textContent = d.error || ("Not opened (HTTP " + r.status + ")."); return; }
+      out.textContent = d.started ? "A terminal opened with the command. Answer there, then reload this page."
+                                  : "No terminal could be opened here. Run this in a terminal: " + d.command;
+    }).catch(function () { out.textContent = "The page could not reach its server."; });
+  });
+  function locked() {
+    clearTimeout(poller);
+    $("page").hidden = true;
+    var host = $("st-lock");
+    host.hidden = false;
+    G.lockCard(host, {
+      title: "The Settings page is locked",
+      why: "ui_lock_landing is on, so this page is hidden until you show it with one click. It then stays open for this browser session until it has had no action for a while.",
+      onUnlocked: function () { clear(host); host.hidden = true; $("page").hidden = false; load(false); }
+    });
+  }
+  function load(fresh) {
+    if (!G.hasToken) { return; }
+    clearTimeout(poller);
+    if (fresh) { live(data ? "Reading your settings again…" : "Reading your settings…", true); }
+    G.read("/api/page/settings" + (fresh ? "?fresh=1" : "")).then(function (r) {
+      if (r.status === 423) { locked(); return; }
+      if (r.status !== 200) { throw new Error(r.data.error || ("HTTP " + r.status)); }
+      var d = r.data;
+      if (d.pending) {
+        live(d.error ? "Could not read the settings yet: " + d.error + ". Trying again…" : "Reading your settings…", true);
+        poller = setTimeout(function () { load(false); }, 600);
+        return;
+      }
+      var changed = d.as_of + "|" + d.count !== stamp;
+      if (!data || (changed && !editing)) {
+        data = d;
+        stamp = d.as_of + "|" + d.count;
+        render();
+      } else {
+        data.gate = d.gate;
+        applyFilter();
+      }
+      paintAuth(d.gate);
+      if (d.refreshing) {
+        live("Checking for changes…", true);
+        poller = setTimeout(function () { load(false); }, 800);
+      } else {
+        poller = setTimeout(function () { load(false); }, document.visibilityState === "visible" ? 30000 : 120000);
+      }
+    }).catch(function (e) {
+      live("Could not read the settings: " + e.message + ". Trying again in a moment.", false);
+      poller = setTimeout(function () { load(false); }, 5000);
+    });
+  }
+  $("st-search").addEventListener("input", function (ev) {
+    query = String(ev.target.value || "").trim().toLowerCase();
+    applyFilter();
+  });
+  window.addEventListener("gtui:reselect", function () { load(true); });
+  // From the workbench's palette: show this setting (the search box, as if typed)
+  window.addEventListener("gtui:find", function (ev) {
+    var box = $("st-search");
+    box.value = String(((ev.detail || {}).q) || "").slice(0, 200);
+    query = box.value.trim().toLowerCase();
+    applyFilter();
+    box.focus();
+  });
+  chips();
+  if (G.hasToken) { load(false); } else { live("Open this page from the window gt_ui.py open (or the gt app) opens.", false); }
+})();
+</script>

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "hermes",
+  "plugin": "gt-hermes",
+  "version": "0.1.0",
+  "requires_gt": ">=0.23.0,<0.24.0",
+  "summary": "Golden Thread for a Hermes agent host: a memory provider with 14 vault tools (writes only through the write queue and broker) and a tool guard; untested against a real Hermes host",
+  "default": "off",
+  "skills": [],
+  "scripts": [
+    "gt_hermes.py"
+  ],
+  "templates": [],
+  "hooks": [],
+  "hookdir_scripts": [],
+  "settings": [],
+  "requires_modules": [],
+  "replaces_core": [],
+  "lockdown": {
+    "trust-local": {
+      "allow": [
+        "Bash(python3 {scripts}/gt_hermes.py tools)",
+        "Bash(python3 {scripts}/gt_hermes.py status*)"
+      ],
+      "deny": []
+    }
+  }
+}

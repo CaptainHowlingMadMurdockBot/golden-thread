@@ -1,0 +1,54 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 340,
+   "sha256": "32d2afc56d25f23bca0840c7ae54b8fa013037762053c14db826443965de87f3"
+  },
+  "demo/act.md": {
+   "bytes": 636,
+   "sha256": "5f8c19dc555d72a6cb7d6c7ccd275e2d8c3caf2d6f5c3adced9f891b3638cff0"
+  },
+  "help/help-data-usage.js": {
+   "bytes": 28067,
+   "sha256": "a3f62b1a15b89571acca8af8c8eb3c7a55224b758e2d98751799787da18ea904"
+  },
+  "hooks/hooks.json": {
+   "bytes": 668,
+   "sha256": "326f8e02dd4f77fa175d15162333f025eae04f5955f72824b08b394c1c1494d8"
+  },
+  "module.json": {
+   "bytes": 5446,
+   "sha256": "8b1637ecca242a1e30c0facaaf14ebba03d0d3a493295a5aa259831302fc5d14"
+  },
+  "scripts/gt_savings.py": {
+   "bytes": 139752,
+   "sha256": "c3feb727152b699d8b781ab26fccd20ff2ccf7617e35adf2c35f1f54ed8b2d1e"
+  },
+  "scripts/gt_usage.py": {
+   "bytes": 59815,
+   "sha256": "5ec1be58281a0f17a488e1dfb2b9ba01f6fa5c2af1660e8c3eb13a02ce47e815"
+  },
+  "scripts/gt_usage_brief.py": {
+   "bytes": 11198,
+   "sha256": "3420d43d2fa58e3ad71a753c13af4245f973878ac6403aa15803bc073f0f6b0e"
+  },
+  "scripts/gt_usage_plan.py": {
+   "bytes": 12882,
+   "sha256": "0026ebca828dd753c28a133d934f93653d56d0cb90b8a26cc58fbd058f9fa13c"
+  },
+  "skills/gt-usage-savings/SKILL.md": {
+   "bytes": 13285,
+   "sha256": "e4235a6b06a0f912362737b235a49f03f512bcf97043337c3eac5351007156aa"
+  },
+  "skills/gt-usage/SKILL.md": {
+   "bytes": 5322,
+   "sha256": "2c474516e33e798a60b6737e03203aaa5dcb570e6d76acca2a74a5a0616ee358"
+  },
+  "skills/usage-plan/SKILL.md": {
+   "bytes": 4879,
+   "sha256": "c7b04167c2b8a7428839db49a9b6843e890a5f1284c45cee064f4f9de9855ee0"
+  }
+ },
+ "generated": "2026-12-29T12:50:44",
+ "version": "0.1.13"
+}

@@ -1,0 +1,4 @@
+- MANUAL.md: new section "Slash commands in the console": which commands run in the session, which the console answers itself (/copy, /skills, /tasks, /plan, /diff, /hooks, /btw, /restart, /stop, /cd), which open a terminal and which are gone.
+- MANUAL.md: an unknown /word and its two buttons (Send it as a message, Try it in a terminal) are described.
+- MANUAL.md: messages typed while a turn runs are described, including how to take them back (Up, Esc); there is no limit of three waiting messages in this release.
+- MANUAL.md: /gc, /gc terminal and /gc terminal /word are described.

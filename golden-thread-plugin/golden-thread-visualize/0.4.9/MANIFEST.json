@@ -1,0 +1,66 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 390,
+   "sha256": "9c1483f8235d670438b14b78114b8d701e9ddd27f4aadb2d28b3d1179dd08c8b"
+  },
+  "demo/act.md": {
+   "bytes": 773,
+   "sha256": "0dd80c3a370e939135718daaa01f78f9c59a29ce0a26b3f2f1bf77dacabcc50b"
+  },
+  "help/artifacts/code-city.html": {
+   "bytes": 602202,
+   "sha256": "b5d2d098038ff62c9cc7c5008aa7be7c48fefc01d5214c3cd021423f3bfc4830"
+  },
+  "help/artifacts/explainer.html": {
+   "bytes": 614615,
+   "sha256": "b31812da9383cb7f0bd94be0cc7c26d581a2622a2ac3e0094dd34d5bb774f030"
+  },
+  "help/help-data-visualize.js": {
+   "bytes": 162984,
+   "sha256": "ca5b85bb0208da2cde4d8ee11b139fcbfd0c859eb7cbe6a5f1d5d4f282e5920c"
+  },
+  "module.json": {
+   "bytes": 2431,
+   "sha256": "856dde94dfc8edba806abad6d27825d1fc9ad29ab13431ff588d66dbdaf17135"
+  },
+  "scripts/gt_visualize.py": {
+   "bytes": 125163,
+   "sha256": "cb6b512578cd2f065468ef33dacaaccc9a2ecc81cb51cad02e3cb4ea433d3f62"
+  },
+  "scripts/vendor/THREE-LICENSE": {
+   "bytes": 1081,
+   "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+  },
+  "scripts/vendor/VENDOR.json": {
+   "bytes": 1223,
+   "sha256": "4d5f28deb6282bb82c7412621ed619352aaf4737b96e2e1df6e154eaa4dbffc6"
+  },
+  "scripts/vendor/three-bundle.min.js": {
+   "bytes": 591684,
+   "sha256": "84747b01d6856104f9888ffa55707dfbfd5f5c9e2b9fe6c116b21fa993e4c7a6"
+  },
+  "skills/explain-back/SKILL.md": {
+   "bytes": 3854,
+   "sha256": "2478e267147e6e1bf26552c2c010dd3f5099672edb18f40640736234ef494da3"
+  },
+  "skills/gt-visualize/SKILL.md": {
+   "bytes": 16641,
+   "sha256": "239389371a8dfdcf3ea21c1f41a472abe090ee99810856b43b75264696030ac7"
+  },
+  "skills/tour/SKILL.md": {
+   "bytes": 6030,
+   "sha256": "b65cf3a819d3a72a5a423b6b946cd7ae692d66c303700ebafad988f8e63c7f45"
+  },
+  "skills/trace/SKILL.md": {
+   "bytes": 4546,
+   "sha256": "28aee78bf8cfe55c42531d61233360f1feff4e7c319363f2c767d3293f03ec76"
+  },
+  "skills/whatis/SKILL.md": {
+   "bytes": 4169,
+   "sha256": "fd420e650083975cd24f6c4ed06ddd2f802d97c7d5dba423f541e609fb0ae81b"
+  }
+ },
+ "generated": "2026-12-29T12:50:44",
+ "version": "0.4.9"
+}

@@ -1,0 +1,1617 @@
+<style nonce="{{NONCE}}">
+/* gt-farm's Farming page. Every name, state, figure and command comes from the data; text goes in with
+   textContent only. The page runs nothing itself: its actions are a setting change and the "Add an engine"
+   wizard's two changes (add or remove one row for an engine on this Mac; add a hosted engine, which starts its
+   setup in a Terminal window, or remove its row), each through the presence gate; the wizard's read-only checks
+   (find engines, test one, check a scan) and the Terminal setup's progress; a request saved for Claude; and Copy
+   command, run through G.runBox. No field on it ever takes a key. */
+.fm { display: flex; flex-direction: column; gap: var(--s5); max-width: 64rem; margin: 0 auto; }
+.fm-panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow);
+  padding: var(--s3); display: flex; flex-direction: column; gap: var(--s3); min-width: 0;
+}
+@media (min-width: 600px) { .fm-panel { padding: var(--s5); } }
+.fm-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2);
+  padding-bottom: var(--s2); border-bottom: 1px solid var(--line); }
+.fm-head h2 { font-size: var(--t-xl); }
+.fm-live { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4);
+  border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.fm-live.busy { border-color: var(--info); background: var(--info-bg); }
+.fm-live.bad { border-color: var(--warn); background: var(--warn-bg); }
+.fm-live-text { display: flex; flex-direction: column; gap: var(--s1); flex: 1 1 14rem; min-width: 0; }
+.fm-live-main { font-weight: 600; }
+.fm-spin { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 3px solid var(--line);
+  border-top-color: var(--accent); animation: fm-spin 0.8s linear infinite; }
+.fm-word { display: none; font-weight: 700; color: var(--info); }
+@keyframes fm-spin { to { transform: rotate(360deg); } }
+@keyframes fm-shimmer { from { background-position: -40rem 0; } to { background-position: 40rem 0; } }
+.skel { border-radius: var(--r-md); min-height: 5rem; border: 1px solid var(--line);
+  background: linear-gradient(90deg, var(--card) 0%, var(--bg2) 40%, var(--card) 80%);
+  background-size: 80rem 100%; animation: fm-shimmer 1.4s linear infinite; }
+.fm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--s3); }
+.fm-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-md);
+  border: 1px solid var(--line); border-left: 4px solid var(--tone, var(--line)); background: var(--card); min-width: 0; }
+.fm-filter { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.fm-chip { padding: 0.125rem var(--s2); border-radius: var(--r-md); border: 1px solid var(--line); background: var(--card);
+  color: inherit; font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.fm-chip[aria-pressed="true"] { background: var(--good-bg); border-color: var(--good); color: var(--good); font-weight: 700; }
+.fm-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
+.fm-dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; flex: none; flex-shrink: 0; display: inline-block;
+  margin-left: auto; }
+.fm-dot-ok { background: var(--good); }
+.fm-dot-limited { background: var(--warn); }
+.fm-dot-down { background: #d64545; }
+.fm-dot-unknown { background: var(--muted); }
+.fm-name { font-weight: 700; font-size: var(--t-lg); }
+.fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.fm-big { font-size: var(--t-2xl); font-weight: 700; line-height: 1.1; }
+.fm-badge { display: inline-flex; align-items: center; padding: 0.125rem var(--s2); border-radius: var(--r-md);
+  background: var(--tone-bg, var(--muted-bg)); color: var(--tone, var(--muted)); font-size: var(--t-sm); font-weight: 700; }
+.tone-good { --tone: var(--good); --tone-bg: var(--good-bg); }
+.tone-warn { --tone: var(--warn); --tone-bg: var(--warn-bg); }
+.tone-info { --tone: var(--info); --tone-bg: var(--info-bg); }
+.tone-unknown { --tone: var(--unknown); --tone-bg: var(--unknown-bg); }
+.tone-muted { --tone: var(--muted); --tone-bg: var(--muted-bg); }
+.fm-card.fm-click { cursor: pointer; }
+.fm-card.fm-click:hover { background: var(--bg2); }
+.fm-card.fm-click:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fm-more { font-size: var(--t-sm); color: var(--accent); font-weight: 600; }
+.fm-detail { display: flex; flex-direction: column; gap: var(--s1); margin: 0; padding-top: var(--s2); border-top: 1px solid var(--line); cursor: default; }
+.fm-detail[hidden] { display: none; }
+.fm-detail dt { font-size: var(--t-sm); color: var(--muted); font-weight: 600; margin-top: var(--s1); }
+.fm-detail dd { margin: 0; font-size: var(--t-sm); overflow-wrap: anywhere; }
+.fm-list { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: var(--s1); }
+.fm-small { font-size: var(--t-sm); }
+.fm-empty { color: var(--muted); padding: var(--s3) 0; }
+.fm-q { display: flex; flex-direction: column; gap: var(--s3); }
+.fm-q h3 { font-size: var(--t-lg); }
+.fm-choices { display: flex; flex-direction: column; gap: var(--s2); }
+.fm-choice { justify-content: flex-start; text-align: left; font-weight: 600; width: 100%; }
+.fm-choice .fm-small { font-weight: 400; color: var(--muted); }
+.fm-choice.now { border-color: var(--accent); border-width: 2px; }
+.fm-choice span { display: block; }
+.fm-choice-in { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
+.fm-field { display: flex; flex-direction: column; gap: var(--s1); }
+.fm-field input { font: inherit; min-height: 44px; padding: var(--s2) var(--s3); border: 1px solid var(--line);
+  border-radius: var(--r-sm); background: var(--bg); color: var(--fg); width: 100%; max-width: 24rem; }
+.fm-nav { display: flex; flex-wrap: wrap; gap: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--line); }
+.fm-act { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-md); background: var(--bg2); }
+.fm-say { margin: 0; }
+.fm-say.warn { color: var(--warn); font-weight: 600; }
+.fm-say.good { color: var(--good); font-weight: 600; }
+.fm-progress { font-size: var(--t-sm); color: var(--muted); font-weight: 600; }
+.fm-foot { text-align: center; font-size: var(--t-sm); color: var(--muted); }
+.fm-choice:disabled { opacity: 0.7; cursor: default; border-style: dashed; }
+.fm-link { background: none; border: none; padding: var(--s1) 0; color: var(--accent); font-weight: 600;
+  text-decoration: underline; justify-content: flex-start; min-height: 44px; cursor: pointer; }
+.fm-found { display: flex; flex-direction: column; gap: var(--s2); }
+.fm-result { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+@media (prefers-reduced-motion: reduce) {
+  .fm-spin { display: none; }
+  .fm-word { display: inline; }
+  .skel { animation: none; }
+}
+</style>
+<main id="page" class="fm">
+  <section id="fm-live" class="fm-live busy" role="status" aria-live="polite" aria-busy="true">
+    <span class="fm-spin" id="fm-spin" aria-hidden="true"></span><span class="fm-word" id="fm-word">Working</span>
+    <span class="fm-live-text">
+      <span class="fm-live-main" id="fm-live-main">Reading your farm status&hellip;</span>
+      <span class="muted" id="fm-live-sub">This reads saved records only; it contacts no engine.</span>
+    </span>
+    <button type="button" id="fm-reload" class="primary" hidden>Check again</button>
+  </section>
+
+  <section class="fm-panel" aria-labelledby="fm-next-h">
+    <div class="fm-head"><h2 id="fm-next-h">What happens next</h2></div>
+    <div id="fm-next"><div class="skel"></div></div>
+  </section>
+
+  <section class="fm-panel" aria-labelledby="fm-eng-h">
+    <div class="fm-head"><h2 id="fm-eng-h">Your engines</h2><span class="muted fm-small" id="fm-eng-count"></span></div>
+    <p class="muted fm-small">An engine is an AI model that does routine work instead of Claude: on your own computer (local) or a paid service on the internet (hosted).</p>
+    <div id="fm-filter" class="fm-filter"></div>
+    <div id="fm-engines" class="fm-cards" aria-busy="true"><div class="skel"></div><div class="skel"></div></div>
+  </section>
+
+  <section class="fm-panel" aria-labelledby="fm-cal-h">
+    <div class="fm-head"><h2 id="fm-cal-h">How each engine tested</h2></div>
+    <p class="muted fm-small">gt tests an engine on harmless practice tasks before it gets any work by itself. An untested engine gets no automatic work. Each task shows its latest test result; what gt routes by can differ, because an out-of-date test does not count.</p>
+    <div id="fm-cal"><div class="skel"></div></div>
+  </section>
+
+  <section class="fm-panel" aria-labelledby="fm-set-h">
+    <div class="fm-head"><h2 id="fm-set-h">Settings</h2></div>
+    <div id="fm-settings" class="fm-cards"><div class="skel"></div></div>
+  </section>
+
+  <section class="fm-panel" aria-labelledby="fm-sav-h">
+    <div class="fm-head"><h2 id="fm-sav-h">Cost and savings</h2><span class="muted fm-small" id="fm-sav-note"></span></div>
+    <p class="muted fm-small">Each figure says how sure it is: <b>self-verified</b> means gt counted or measured it itself; <b>unverified</b> means it is an estimate or a what-if price.</p>
+    <div id="fm-savings" class="fm-cards"><div class="skel"></div><div class="skel"></div></div>
+    <div id="fm-sav-act"></div>
+  </section>
+
+  <section class="fm-panel" aria-labelledby="fm-bat-h">
+    <div class="fm-head"><h2 id="fm-bat-h">Batch evidence</h2><span class="muted fm-small" id="fm-bat-note"></span></div>
+    <p class="muted fm-small">Labelling jobs sent to your engines with gt_farm_batch.py. Agreement is checked against a truth file when you give one.</p>
+    <div id="fm-batches" class="fm-cards"><div class="skel"></div></div>
+  </section>
+
+  <section class="fm-panel" aria-labelledby="fm-wiz-h">
+    <div class="fm-head"><h2 id="fm-wiz-h">Set up</h2><span class="fm-progress" id="fm-wiz-step"></span></div>
+    <div id="fm-wiz" aria-live="polite"><div class="skel"></div></div>
+  </section>
+
+  <p class="fm-foot" id="fm-foot">This page shows status and prepares commands. It changes your setup only after Touch ID names the change.</p>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+(function () {
+  var G = window.GTUI;
+  var el = G.el, clear = G.clear;
+  var $ = function (id) { return document.getElementById(id); };
+  var data = null;
+  var poller = null;
+  var NAME_RE = /^[a-z][a-z0-9-]{1,31}$/;
+  var MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,99}$/;
+  var KEYISH = /^(sk|pk|rk)-|^gh[pousr]_|^AKIA|[A-Za-z0-9_-]{40,}|bearer/i;
+  // The "Add an engine" wizard's own rules (wizard-ux-spec A1, P2), pure so node can run them. The server
+  // (gt_farm_wizard.py) checks every one again.
+  // gt-pure:begin
+  var FW = (function () {
+    var HF_PART = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/;
+    var HF_HOSTS = ["huggingface.co", "www.huggingface.co", "hf.co"];
+    // A pasted Hugging Face page or owner/name -> "owner/name" (the query and fragment are dropped, so a ?token=
+    // never leaves the page); "" for nothing typed; null for anything else.
+    function hfRepo(text) {
+      var t = String(text || "").trim();
+      if (!t) { return ""; }
+      t = t.split("#")[0].split("?")[0].trim();
+      var scheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(t);
+      t = t.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+      var parts = t.split("/").filter(function (p) { return p; });
+      if (parts.length && (scheme || /[.:@]/.test(parts[0]))) {
+        parts = HF_HOSTS.indexOf(parts[0].toLowerCase()) >= 0 ? parts.slice(1) : [];
+      }
+      if (parts.length >= 2 && parts[0] === "models") { parts = parts.slice(1); }
+      if (parts.length < 2) { return null; }
+      for (var i = 0; i < 2; i++) { if (!HF_PART.test(parts[i]) || parts[i].indexOf("..") >= 0) { return null; } }
+      return parts[0] + "/" + parts[1];
+    }
+    function freeName(name, taken) {
+      if (taken.indexOf(name) < 0) { return name; }
+      for (var n = 2; n < 100; n++) {
+        var cand = name.slice(0, 32 - String(n).length - 1).replace(/-+$/, "") + "-" + n;
+        if (taken.indexOf(cand) < 0) { return cand; }
+      }
+      return name;
+    }
+    // a short engine name from a model id (as gt_farm_wizard.default_name), free among the table's names
+    function nameFrom(model, taken) {
+      var m = String(model || "");
+      var stem = m.split("/").pop().split(":")[0].replace(/\.gguf$/i, "").toLowerCase();
+      var tag = m.indexOf(":") >= 0 ? m.split(":")[1].toLowerCase() : "";
+      if (tag && tag !== "latest") { stem += "-" + tag; }
+      stem = stem.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (!stem || !/^[a-z]/.test(stem)) { stem = stem ? "engine-" + stem : "local-engine"; }
+      stem = stem.slice(0, 32).replace(/-+$/, "");
+      if (stem.length < 2) { stem = "local-engine"; }
+      return freeName(stem, taken || []);
+    }
+    // the question screens a found engine needs: which model (only when it serves several), then its source
+    function questions(card) { return ((card && card.models && card.models.length > 1) ? ["w-model"] : []).concat(["w-f1"]); }
+    // every text field the page ever shows, for the no-secret-field rule (shell's secretFieldWhy)
+    var FIELDS = [
+      { screen: "w-f1", type: "text", id: "fm-in-hf", name: "hf_page", label: "The model's Hugging Face page",
+        placeholder: "huggingface.co/owner/model", autocomplete: "off" },
+      { screen: "w-f3", type: "text", id: "fm-in-wname", name: "engine_name", label: "Engine name",
+        placeholder: "", autocomplete: "off" },
+      { screen: "local", type: "text", id: "fm-in-name", name: "", label: "Engine name", placeholder: "", autocomplete: "off" },
+      { screen: "local", type: "text", id: "fm-in-port", name: "", label: "Port (leave 8080 if unsure)", placeholder: "", autocomplete: "off" },
+      { screen: "hosted", type: "text", id: "fm-in-model", name: "", label: "Model (as the service names it, for example provider/model-name)", placeholder: "", autocomplete: "off" },
+      { screen: "w-h2", type: "text", id: "fm-in-hmodel", name: "model_id", label: "Another model id", placeholder: "", autocomplete: "off" },
+      { screen: "w-h2", type: "text", id: "fm-in-haddr", name: "service_address", label: "The service's address", placeholder: "api.example.com/v1", autocomplete: "off" },
+      { screen: "w-h2", type: "text", id: "fm-in-hhf", name: "hf_page", label: "The model's Hugging Face page", placeholder: "huggingface.co/owner/model", autocomplete: "off" }
+    ];
+    // The hosted path (wizard-ux-spec P3). A pasted address, checked here only to answer in words at once; the server
+    // (gt_farm_wizard.base_from_page, the hosted script's host_problem rules) decides. -> {host} or {why}.
+    var PRIVATE = [".localhost", ".local", ".internal", ".intranet", ".lan", ".home.arpa", ".localdomain"];
+    function hostOf(text) {
+      var t = String(text || "").trim();
+      if (!t) { return { why: "Paste the service's address, like api.example.com/v1." }; }
+      if (/[?#]/.test(t)) { return { why: "Paste the address without a ? or # part." }; }
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(t)) { t = "https:" + "//" + t; }   // no scheme typed: https is assumed
+      var m = /^([a-z][a-z0-9+.-]*):\/\/([^\/]*)(\/.*)?$/i.exec(t);
+      if (!m) { return { why: "That is not a web address." }; }
+      if (m[1].toLowerCase() !== "https") { return { why: "The address must be an https address (a key never goes over plain http)." }; }
+      if (m[2].indexOf("@") >= 0) { return { why: "The address must not hold a user name or password." }; }
+      var hp = /^([^:]+)(?::([0-9]+))?$/.exec(m[2]);
+      if (!hp) { return { why: "That is not a web address." }; }
+      if (hp[2] && hp[2] !== "443") { return { why: "Only the normal https port (443) is used for a hosted service." }; }
+      var host = hp[1].toLowerCase();
+      if (/^[0-9.]+$/.test(host) || host.indexOf("[") === 0) { return { why: "That address is a number (an IP address). Use the service's name, like api.example.com." }; }
+      if (host.indexOf(".") < 0 || PRIVATE.some(function (s) { return host.slice(-s.length) === s; })) {
+        return { why: "That is a local or internal name. A hosted service has a public name, like api.example.com." };
+      }
+      if (!/^[a-z0-9.-]+$/.test(host) || !/^([a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(host.split(".").pop())) { return { why: "That address's host name is not valid." }; }
+      return { host: host };
+    }
+    // What the Terminal setup's result file says (/api/wizard/attempt: {state, exit, result: {code, steps[]}}), as the
+    // failure table's fixed words. The file holds step names and fixed codes only, never a key or the script's text.
+    function hostedOutcome(att, who) {
+      var a = att || {}, res = a.result || null;
+      if (a.state === "waiting") { return { kind: "waiting" }; }
+      if (a.state === "not_finished") { return { kind: "failed", plain: "This setup was not finished.", offer: "continue" }; }
+      if (!res || res.unreadable) {
+        return { kind: "failed", offer: "start-again", plain: a.exit === 0 ? "The setup finished, but its result could not be read. Look at Your engines." :
+                 "The setup stopped. Look in the Terminal window for what it said." };
+      }
+      var by = {};
+      (res.steps || []).forEach(function (s) { if (s && s.step) { by[s.step] = s; } });
+      var code = String(res.code || "");
+      var top = { "code-mismatch": "The code did not match, so nothing was done.",
+                  "no-terminal": "The setup needs a Terminal window of its own, so nothing was done.",
+                  "bad-arguments": "The setup refused what it was given, so nothing was done.",
+                  "lotr-missing": "Hosted engines keep their key in LOTR, which is not set up, so nothing was done." };
+      if (top[code]) { return { kind: "failed", plain: top[code], offer: code === "lotr-missing" ? "lotr" : "start-again" }; }
+      var st = function (n) { return by[n] ? by[n].status : ""; };
+      if (st("secret") === "failed") { return { kind: "failed", plain: "No key was pasted, so nothing was added.", offer: "start-again" }; }
+      if (st("connection") === "failed") {
+        return by.connection.code === "exists-different" ?
+          { kind: "failed", plain: "A LOTR connection with this name already points somewhere else, so nothing more was done.", offer: "rename" } :
+          { kind: "failed", plain: "LOTR could not add the connection, so the row was not written.", offer: "start-again" };
+      }
+      if (st("row") === "failed") {
+        var rc = by.row.code;
+        if (rc === "queue-busy" || rc === "held-conflict") { return { kind: "failed", plain: "Another change to the table is waiting; the row was not written.", offer: "copy-row" }; }
+        if (rc === "table-changed") { return { kind: "failed", plain: "Your service table changed while the setup ran; the row was not written.", offer: "start-again" }; }
+        if (rc === "origin-unpinned") { return { kind: "failed", plain: "LOTR's record of the connection does not pin the expected address, so the row was not written.", offer: "start-again" }; }
+        return { kind: "failed", plain: "The row could not be written to your service table.", offer: "copy-row" };
+      }
+      if (st("row") !== "done" && st("row") !== "skipped") { return { kind: "failed", plain: "The setup stopped before the row was written.", offer: "start-again" }; }
+      var ck = (by.check || {}).code || "";
+      var added = function (word, plain, offer) { return { kind: "added", rowWritten: true, word: word, plain: plain, offer: offer || "" }; };
+      if (ck === "answered") { return { kind: "works", rowWritten: true, word: "works", plain: "The test packet answered.", offer: "" }; }
+      if (ck === "declined" || ck === "no-send") { return added("added, not tested", "You chose not to send the test packet. Test it later with Calibrate."); }
+      if (ck === "key-refused") { return added("key refused", (who || "The service") + " did not accept the key. The row was added; the key can be replaced.", "replace-key"); }
+      if (ck === "gateway-not-enrolled") { return added("not tested", "The row was added, but the farm is not enrolled with LOTR yet. Run this once in a terminal: lotr app-connect"); }
+      if (ck === "refused-unsent") { return added("not tested", "The row was added, but gt's send gate refused the test packet, so nothing was sent."); }
+      if (ck === "not-stamped") { return added("not tested", "The row was added; the test packet could not be marked public, so nothing was sent."); }
+      if (ck === "send-failed") { return added("not tested", "The row was added, but the test packet got no answer. Check again later."); }
+      return added("added", "The row was added.");
+    }
+    var HOSTED_STEPS = { confirm: "Code typed", secret: "Key stored in LOTR", connection: "LOTR connection", row: "Row in your table", check: "Test packet" };
+    return { hfRepo: hfRepo, nameFrom: nameFrom, freeName: freeName, questions: questions, FIELDS: FIELDS,
+             hostOf: hostOf, hostedOutcome: hostedOutcome, HOSTED_STEPS: HOSTED_STEPS };
+  })();
+  // gt-pure:end
+  function wizardOn() { return !!(data && data.wizard && data.wizard.wired && G.preview); }
+
+  function badge(text, tone) { return el("span", "fm-badge tone-" + (tone || "muted"), text); }
+  function when(ts) {
+    if (!ts) { return ""; }
+    var mins = Math.round((Date.now() / 1000 - ts) / 60);
+    if (mins < 1) { return "just now"; }
+    if (mins < 120) { return mins + " min ago"; }
+    return new Date(ts * 1000).toLocaleString();
+  }
+
+  // ---- the working strip ------------------------------------------------------------------------------
+  function busy(on, text, sub) {
+    var live = $("fm-live");
+    live.className = "fm-live" + (on ? " busy" : "");
+    live.setAttribute("aria-busy", on ? "true" : "false");
+    $("fm-spin").hidden = !on;
+    $("fm-word").hidden = !on;
+    $("fm-reload").hidden = on;
+    if (text) { $("fm-live-main").textContent = text; }
+    if (sub !== undefined) { $("fm-live-sub").textContent = sub; }
+  }
+  function failed(text) {
+    busy(false, text, "Nothing was changed. Press Check again to retry.");
+    $("fm-live").className = "fm-live bad";
+  }
+
+  // ---- status sections --------------------------------------------------------------------------------
+  function renderNext(n) {
+    var box = $("fm-next");
+    clear(box);
+    box.appendChild(el("p", "fm-live-main", n.headline || ""));
+    (n.lines || []).forEach(function (l) { box.appendChild(el("p", "muted", l)); });
+    if ((n.steps || []).length) {
+      box.appendChild(el("h3", null, "Still to do"));
+      var ol = el("ol", "fm-list");
+      n.steps.forEach(function (s) { ol.appendChild(el("li", null, s.words)); });
+      box.appendChild(ol);
+      box.appendChild(el("p", "muted fm-small", "Set up, below, walks you through each one."));
+    }
+  }
+  function reachTone(s) {
+    return { "available": "good", "unavailable": "warn", "refused": "warn", "mismatched": "warn",
+             "stale": "unknown" }[s] || "muted";
+  }
+  // The filter: several providers show any of them; several qualifications show only engines that hold all of them.
+  // Kept outside the cards, so a refresh keeps the choice.
+  var picked = { provider: Object.create(null), can: Object.create(null) };
+  var PROVIDERS = { google: "Google", openai: "OpenAI", openrouter: "OpenRouter" };
+  function providerOf(e) { return e.where === "local" ? "Local" : (PROVIDERS[e.provider] || e.provider || "Other hosted"); }
+  function canDo(e) {
+    var out = [];
+    (e.ratings || []).forEach(function (r) {
+      if (r.tone !== "good") { return; }                     // a STALE one is "warn"
+      if (r.label === "Orchestration" && r.words.indexOf("qualified") === 0) { out.push("Orchestration"); }
+      if (r.label === "Security review" && r.words.indexOf("first-pass") === 0) { out.push("Security review"); }
+    });
+    ((e.calibration && e.calibration.verdicts) || []).forEach(function (v) {
+      if (v.verdict === "can-take") { out.push(v.label); }
+    });
+    return out;
+  }
+  function byProvider(e) { return !Object.keys(picked.provider).length || picked.provider[providerOf(e)] === true; }
+  function matches(e) {
+    var has = canDo(e);
+    return byProvider(e) && Object.keys(picked.can).every(function (q) { return has.indexOf(q) >= 0; });
+  }
+  function renderFilter(list) {
+    var box = $("fm-filter");
+    clear(box);
+    if (!list.length) { return; }
+    function row(title, set, counts) {
+      var r = el("div", "fm-row");
+      r.appendChild(el("span", "muted fm-small", title));
+      Object.keys(set).forEach(function (k) { counts[k] = counts[k] || 0; });     // a picked one stays unpickable
+      Object.keys(counts).sort().forEach(function (k) {
+        var b = el("button", "fm-chip", k + " (" + counts[k] + ")");
+        b.type = "button";
+        b.setAttribute("aria-pressed", set[k] ? "true" : "false");
+        b.addEventListener("click", function () {
+          if (set[k]) { delete set[k]; } else { set[k] = true; }
+          renderEngines(list);
+        });
+        r.appendChild(b);
+      });
+      box.appendChild(r);
+    }
+    var providers = Object.create(null), can = Object.create(null);
+    list.forEach(function (e) { providers[providerOf(e)] = (providers[providerOf(e)] || 0) + 1; });
+    list.filter(byProvider).forEach(function (e) { canDo(e).forEach(function (q) { can[q] = (can[q] || 0) + 1; }); });
+    row("Provider", picked.provider, providers);
+    row("Qualified for", picked.can, can);
+    if (Object.keys(picked.provider).length || Object.keys(picked.can).length) {
+      var all = el("button", "fm-chip", "Clear filter");
+      all.type = "button";
+      all.addEventListener("click", function () {
+        picked.provider = Object.create(null); picked.can = Object.create(null);
+        renderEngines(list);
+      });
+      box.appendChild(all);
+    }
+  }
+  // A reachability dot: can a build job reach this engine right now? Separate from calibration.
+  function accessDot(e) {
+    var a = e.access || {};
+    var state = (a.state === "ok" || a.state === "limited" || a.state === "down") ? a.state : "unknown";
+    var words = a.words || "Unknown";
+    var label = words + (a.at ? " (" + when(a.at) + ")" : "");
+    var d = el("span", "fm-dot fm-dot-" + state, "");
+    d.setAttribute("role", "img");
+    d.setAttribute("title", label);
+    d.setAttribute("aria-label", label);
+    return d;
+  }
+  function lastJobWords(e) {
+    if (!e.last_job || typeof e.last_job.at !== "number") { return "None recorded"; }
+    var o = e.last_job.outcome;
+    var word = (o === "done" || o === "failed" || o === "refused" || o === "cancelled") ? o : "ended unknown";
+    var text = (e.last_job.dart ? "DART job " : "Job ") + word + ", " + when(e.last_job.at);
+    if (o !== "done") {
+      text += typeof e.last_done_at === "number" ? "; last done " + when(e.last_done_at) : "; none done on record";
+    }
+    return text;
+  }
+  function renderEngines(list) {
+    var box = $("fm-engines");
+    clear(box);
+    box.removeAttribute("aria-busy");
+    var up = list.filter(function (e) { return e.reach.state === "available"; }).length;
+    $("fm-eng-count").textContent = list.length ? (list.length + " set up, " + up + " answering at the last check") : "";
+    renderFilter(list);
+    var shown = list.filter(matches);
+    if (shown.length !== list.length) { $("fm-eng-count").textContent += ", " + shown.length + " shown"; }
+    if (!list.length) {
+      box.appendChild(el("p", "fm-empty", "No engine is set up yet. Use Set up, below, to add one."));
+      return;
+    }
+    if (!shown.length) { box.appendChild(el("p", "fm-empty", "No engine matches the filter.")); return; }
+    shown.forEach(function (e) {
+      var c = el("div", "fm-card tone-" + (e.usable ? "good" : reachTone(e.reach.state)));
+      c.setAttribute("data-gt-item", e.name);
+      var top = el("div", "fm-card-top");
+      top.appendChild(el("span", "fm-name", e.name));
+      top.appendChild(badge(e.where === "local" ? "Local" : "Hosted", e.where === "local" ? "info" : "unknown"));
+      top.appendChild(accessDot(e));
+      c.appendChild(top);
+      if (e.model) { c.appendChild(el("span", "muted fm-small", "Model: " + e.model)); }
+      var r = el("div", "fm-row");
+      r.appendChild(badge(e.reach.words, reachTone(e.reach.state)));
+      if (e.reach.checked_at) { r.appendChild(el("span", "muted fm-small", "checked " + when(e.reach.checked_at))); }
+      c.appendChild(r);
+      c.appendChild(badge(e.scan.words, e.scan.ok ? "good" : "warn"));
+      c.appendChild(el("span", "fm-small", e.calibration.words));
+      (e.ratings || []).forEach(function (r) {
+        if (r.label === "Orchestration") { c.appendChild(el("span", "fm-small", "Orchestration: " + r.words)); }
+      });
+      if (e.key !== "none") {
+        c.appendChild(el("span", "muted fm-small", e.key === "secret store" ? "Its key is kept in the secret store." :
+                                                     "Its key is kept in a key file (never shown here)."));
+      }
+      c.appendChild(el("span", "fm-small", e.usable ? "Gets routine work." :
+                       "Gets no automatic work yet: " + whyNot(e)));
+      engineDetail(c, e);
+      box.appendChild(c);
+    });
+  }
+  // Click (or Enter/Space) opens the full record for one engine; every value is text from the data.
+  // What the person opened stays open: a refresh redraws every card, so the choice is kept outside them.
+  var openEngines = Object.create(null);
+  function engineDetail(c, e) {
+    var rows = [
+      ["Runs", e.where === "local" ? "On a computer you own (local)" : "A hosted service on the internet"],
+      ["Model", e.model || "not recorded"],
+      ["Answering", e.reach.words + (e.reach.checked_at ? " (checked " + when(e.reach.checked_at) + ")" : "")],
+      ["Reachable now", (e.access && e.access.words ? e.access.words : "Unknown") +
+                       (e.access && e.access.at ? " (" + when(e.access.at) + ")" : "")],
+      ["Last real job", lastJobWords(e)],
+      ["Security scan", e.scan.words],
+      ["Testing", e.calibration.words],
+      ["Key", e.key === "none" ? "none needed" : (e.key === "secret store" ? "in the secret store" : "in a key file (never shown)")],
+      ["Gets routine work", e.usable ? "Yes" : "No: " + whyNot(e)]
+    ];
+    (e.ratings || []).forEach(function (r) { rows.push([r.label, r.words, r.tone]); });
+    var dl = el("dl", "fm-detail");
+    dl.hidden = true;
+    rows.forEach(function (r) {
+      var cell = el("dd", null, r[2] ? "" : r[1]);
+      if (r[2]) { cell.appendChild(badge(r[1], r[2])); }
+      dl.appendChild(el("dt", null, r[0])); dl.appendChild(cell);
+    });
+    ((e.calibration && e.calibration.verdicts) || []).forEach(function (v) {
+      dl.appendChild(el("dt", null, "Test: " + v.label));
+      var dd = el("dd", null, "");
+      dd.appendChild(badge(v.words, verdictTone(v.verdict)));
+      dl.appendChild(dd);
+    });
+    var more = el("span", "fm-more", "Show details");
+    c.appendChild(more);
+    c.appendChild(dl);
+    c.className += " fm-click";
+    c.setAttribute("role", "button");
+    c.setAttribute("tabindex", "0");
+    c.setAttribute("aria-expanded", "false");
+    function show_(open) {
+      dl.hidden = !open;
+      more.textContent = open ? "Hide details" : "Show details";
+      c.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    function toggle() { openEngines[e.name] = dl.hidden; show_(dl.hidden); }
+    if (openEngines[e.name]) { show_(true); }
+    c.addEventListener("click", toggle);
+    c.addEventListener("keydown", function (ev) {
+      if (ev.target === c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); toggle(); }
+    });
+  }
+  function verdictTone(v) { return { "can-take": "good", "review-only": "info", "not-suitable": "warn" }[v] || "muted"; }
+  // why an engine is not usable: the first condition it fails (answer at the last check, scan, a build job can reach it, a test on record)
+  function whyNot(e) {
+    if (!e.reach || e.reach.state !== "available") { return (e.reach && e.reach.words) || "Not checked"; }
+    if (!e.scan || !e.scan.ok) { return (e.scan && e.scan.words) || "Scan not clean"; }
+    if (e.access && e.access.state === "down") { return e.access.words || "A build job cannot reach it"; }
+    return (e.calibration && e.calibration.words) || "Not tested";
+  }
+  function calCard(e) {
+    var c = el("div", "fm-card");
+    c.appendChild(el("span", "fm-name", e.name));
+    c.appendChild(el("span", "fm-small", e.calibration.words));
+    if (e.calibration.verdicts.length) {
+      var ul = el("ul", "fm-list");
+      e.calibration.verdicts.forEach(function (v) {
+        var li = el("li", null, v.label + ": ");
+        li.appendChild(badge(v.words, verdictTone(v.verdict)));
+        ul.appendChild(li);
+      });
+      c.appendChild(ul);
+    } else {
+      c.appendChild(el("span", "muted fm-small", "Test it with Set up, below: \u201cTest an engine\u201d."));
+    }
+    return c;
+  }
+  // the usable engines are the list; the rest sit behind one line that says how many and why each is out
+  var openNotUsable = false;
+  function renderCal(list, cal) {
+    var box = $("fm-cal");
+    clear(box);
+    if (!list.length) { box.appendChild(el("p", "fm-empty", "Nothing to show until an engine is set up.")); return; }
+    var ok = list.filter(function (e) { return e.usable; }), out = list.filter(function (e) { return !e.usable; });
+    if (ok.length) {
+      var grid = el("div", "fm-cards");
+      ok.forEach(function (e) { grid.appendChild(calCard(e)); });
+      box.appendChild(grid);
+    } else {
+      box.appendChild(el("p", "fm-empty", "No engine is usable right now."));
+    }
+    if (out.length) {
+      var d = el("details", "fm-notusable");
+      d.open = openNotUsable;
+      d.addEventListener("toggle", function () { openNotUsable = d.open; });
+      d.appendChild(el("summary", null, out.length + " engine" + (out.length > 1 ? "s" : "") + " not usable"));
+      var ul2 = el("ul", "fm-list");
+      out.forEach(function (e) { ul2.appendChild(el("li", null, e.name + ": " + whyNot(e))); });
+      d.appendChild(ul2);
+      box.appendChild(d);
+    }
+    box.appendChild(el("p", "muted fm-small", ok.length + " of " + list.length + " engines usable; " + cal.engines_calibrated +
+                       " tested; " + cal.records + " test record(s) on file."));
+  }
+  function renderSettings(s) {
+    var box = $("fm-settings");
+    clear(box);
+    Object.keys(s).forEach(function (k) {
+      var it = s[k];
+      var c = el("div", "fm-card");
+      c.appendChild(el("span", "fm-name", it.label));
+      c.appendChild(el("span", "fm-small", it.words[it.value] || it.value));
+      c.appendChild(el("span", "muted fm-small", it.name + " = " + it.value + (it.set ? "" : " (the default)")));
+      box.appendChild(c);
+    });
+  }
+  function renderSavings(sv) {
+    var box = $("fm-savings");
+    clear(box);
+    $("fm-sav-note").textContent = sv.note || "";
+    (sv.figures || []).forEach(function (f) {
+      var c = el("div", "fm-card");
+      c.appendChild(el("span", "fm-small", f.label));
+      c.appendChild(el("span", "fm-big", f.value));
+      c.appendChild(badge(f.verification, f.verification === "self-verified" ? "good" : "warn"));
+      c.appendChild(el("span", "muted fm-small", f.why));
+      box.appendChild(c);
+    });
+    if (!(sv.figures || []).length) { box.appendChild(el("p", "fm-empty", sv.note || "No figures.")); }
+    // "Count afresh from now": the same verb as gt_usage.py --reset, through the shell's fix box (Touch ID names it).
+    // Display only: it moves where these figures and the status bar start counting; no record and no budget changes.
+    var act = $("fm-sav-act");
+    clear(act);
+    if (sv.reset_command) {
+      act.appendChild(el("p", "muted fm-small", "These figures cover the " + ((sv.window || {}).label || "last 7 days") +
+        ". Counting afresh from now changes only what is shown here and in the status bar: nothing is deleted and your monthly budgets stay as they are."));
+      commandBox(act, sv.reset_command, "Count afresh from now");
+    }
+  }
+
+  function renderBatches(b) {
+    var box = $("fm-batches");
+    clear(box);
+    $("fm-bat-note").textContent = "";
+    (b.rows || []).forEach(function (r) {
+      var c = el("div", "fm-card");
+      c.appendChild(el("span", "fm-name", r.class + " on " + r.engine));
+      c.appendChild(el("span", "fm-big", r.parsed + " of " + r.items));
+      c.appendChild(el("span", "fm-small", r.runs + " run(s), " + r.seconds + " s, " + r.tokens + " tokens"));
+      c.appendChild(el("span", "muted fm-small", r.agreement === null ? "agreement: no truth file given" :
+        "agreement " + r.match + " of " + r.scored + " (" + r.agreement + ")"));
+      box.appendChild(c);
+    });
+    if (!(b.rows || []).length) { box.appendChild(el("p", "fm-empty", b.note || "No batch runs yet.")); }
+    else { $("fm-bat-note").textContent = b.note || ""; }
+  }
+
+  // ---- the three actions --------------------------------------------------------------------------------
+  // The fix box is the shell's one helper (G.runBox): a gt script's command gets one "Run this in a terminal" button (the
+  // server asks Touch ID, rate-limits and journals it); anything else is Copy command. A command that still holds a
+  // template word to edit (the model file's path, an unfilled name) is never run from here: Copy command only.
+  var TEMPLATE_RE = /\/path\/to\/|\bNAME\b|PROVIDER\/MODEL|\bVAULT\b|SERVICES\.md|EDIT-ME/;
+  function commandBox(box, command, title, copyOnly) {
+    var a = el("div", "fm-act");
+    a.appendChild(G.runBox(command, { title: "Farming: " + (title || "a command"), copyOnly: !!copyOnly || TEMPLATE_RE.test(command) }));
+    box.appendChild(a);
+  }
+  function askBox(box, goal, summary, command) {
+    var a = el("div", "fm-act");
+    if (!data.claude_requests) {
+      a.appendChild(el("p", "muted fm-small", "Asking Claude from this page is off (ui_claude_requests). Use the command above, or turn it on in the Claude page."));
+      box.appendChild(a);
+      return;
+    }
+    a.appendChild(el("p", "muted fm-small", "Or hand it to Claude, which asks you before anything runs:"));
+    var b = el("button", null, "Ask Claude to do this");
+    b.type = "button";
+    var say = el("p", "fm-say");
+    say.setAttribute("role", "status");
+    a.appendChild(b);
+    a.appendChild(say);
+    b.addEventListener("click", function () {
+      b.disabled = true;
+      b.textContent = "Sending…";
+      G.propose("farm-setup", { goal: goal, summary: summary, command: command }).then(function () {
+        b.textContent = "Sent ✓";
+        say.className = "fm-say good";
+        say.textContent = "Saved for Claude. Tell Claude “sent”; it asks you before anything runs.";
+      }).catch(function (e) {
+        b.disabled = false;
+        b.textContent = "Ask Claude to do this";
+        say.className = "fm-say warn";
+        say.textContent = "Not sent: " + e.message;
+        if (/locked/.test(e.message)) {
+          var go = el("a", "btn", "Unlock on the Claude page");
+          go.href = G.link("claude");
+          say.appendChild(document.createTextNode(" "));
+          say.appendChild(go);
+        }
+      });
+    });
+    box.appendChild(a);
+  }
+  function settingBox(box, key, value) {
+    var s = data.settings[key];
+    var cmd = s.command_template.replace("{value}", value);
+    if (s.value === value) {
+      box.appendChild(el("p", "fm-say good", "That is already the setting. Nothing to change."));
+      return;
+    }
+    if ((data.change_route_keys || []).indexOf(key) >= 0) {
+      var wrap = el("div", "fm-act");
+      var b = el("button", "primary", "Change it here (confirm with Touch ID)");
+      b.type = "button";
+      var host = el("div");
+      wrap.appendChild(b);
+      wrap.appendChild(host);
+      b.addEventListener("click", function () {
+        b.hidden = true;
+        G.change(host, "setting", { name: key, value: value }, {
+          done: function (r) {
+            if (r && r.applied) { load(); }
+            if (r && (r.cancelled || r.locked)) { b.hidden = false; }
+          }
+        });
+      });
+      box.appendChild(wrap);
+      box.appendChild(el("p", "muted fm-small", "Or run it yourself:"));
+    } else {
+      box.appendChild(el("p", "muted fm-small", "This page cannot change this setting itself. Run this in a terminal:"));
+    }
+    commandBox(box, cmd, "change " + key);
+    askBox(box, "setting", "set " + key + " to " + value, cmd);
+  }
+
+  // ---- the guided setup: one question at a time -----------------------------------------------------------
+  var answers = {};
+  var trail = [];
+  function fill(t) {
+    return t.replace("{name}", answers.name || "NAME").replace("{port}", answers.port || "8080")
+            .replace("{model}", answers.model || "PROVIDER/MODEL");
+  }
+  var STEPS = {
+    start: function () {
+      return { q: "What would you like to do?", choices: [
+        { label: "Change how gt uses my engines", sub: "Off, suggest or yes, and the ladder.", go: "which" },
+        { label: "Add an engine", sub: "A model on your computer, another computer you own, or a hosted service.", go: wizardOn() ? "w-f0" : "where" },
+        { label: "Check whether my engines are answering", sub: "Asks each engine once and saves the result.", go: "end-check" },
+        { label: "Test an engine", sub: "Practice tasks that decide what work it may take.", go: "pick" }
+      ] };
+    },
+    which: function () {
+      return { q: "Which setting?", choices: Object.keys(data.settings).map(function (k) {
+        var s = data.settings[k];
+        return { label: s.label, sub: "Now: " + (s.words[s.value] || s.value), go: "value", set: { setting: k } };
+      }) };
+    },
+    value: function () {
+      var s = data.settings[answers.setting];
+      return { q: s.label + ": choose one", choices: s.values.map(function (v) {
+        return { label: v, sub: s.words[v], now: v === s.value, go: "end-setting", set: { value: v } };
+      }) };
+    },
+    where: function () {
+      return { q: "Where will the engine run?", choices: [
+        { label: "On this computer", sub: "Free to run; your notes stay here.", go: "hf", set: { where: "local" } },
+        { label: "On another computer I own", sub: "Set up on that computer; Claude can help.", go: "hf", set: { where: "other" } },
+        { label: "A hosted service on the internet", sub: "Paid; only public material is sent to it.", go: "provider", set: { where: "hosted" } }
+      ] };
+    },
+    // K7: a first-party service (the maker's own model on its own API host, from the owner's list) is never sent
+    // to Hugging Face: only "another service" is asked about it.
+    provider: function () {
+      var w = (data && data.wizard) || {};
+      var list = (w.first_party || []).map(function (f) {
+        return { label: f.maker, sub: "First-party (provenance only, no file scan): " + f.maker + "'s own model on " + f.host + ".",
+                 go: "hosted", set: { first: f.maker } };
+      });
+      list.push({ label: "Another service that speaks the OpenAI API", sub: "OpenRouter, Together, a company gateway: the model must come from Hugging Face.",
+                  go: "hf", set: { first: "" } });
+      return { q: "Which service?", choices: list };
+    },
+    hf: function () {
+      return { q: "Does the model come from Hugging Face?", note: data.setup.hf_rule, choices: [
+        { label: "Yes, from Hugging Face", go: answers.where === "hosted" ? "hosted" : "local" },
+        { label: "No, or I am not sure", go: "end-hf" }
+      ] };
+    },
+    local: function () {
+      return { q: "Name the engine", note: "A short name, lower-case letters, digits and dashes (for example home-gemma).",
+               fields: [{ id: "name", label: "Engine name", re: NAME_RE, bad: "Use 2 to 32 lower-case letters, digits or dashes, starting with a letter." },
+                        { id: "port", label: "Port (leave 8080 if unsure)", value: "8080", re: /^[1-9][0-9]{3,4}$/, bad: "A port is a number from 1024 to 65535." }],
+               go: answers.where === "other" ? "end-other" : "end-local" };
+    },
+    hosted: function () {
+      return { q: "Name the engine and its model", note: (answers.first ? answers.first + " is first-party: provenance only, no file scan. " : "") + data.setup.secret_store + " Do not type a key here.",
+               fields: [{ id: "name", label: "Engine name", re: NAME_RE, bad: "Use 2 to 32 lower-case letters, digits or dashes, starting with a letter." },
+                        { id: "model", label: "Model (as the service names it, for example provider/model-name)", re: MODEL_RE, bad: "Letters, digits and . _ : / - only." }],
+               go: "end-hosted" };
+    },
+    pick: function () {
+      if (!data.engines.length) {
+        return { q: "There is no engine to test yet", note: "Add one first.", choices: [{ label: "Add an engine", go: wizardOn() ? "w-f0" : "where" }] };
+      }
+      return { q: "Which engine?", choices: data.engines.map(function (e) {
+        return { label: e.name, sub: e.calibration.words, go: "end-calibrate", set: { name: e.name } };
+      }) };
+    }
+  };
+  var ENDS = {
+    "end-setting": function (box) {
+      box.appendChild(el("h3", null, "Change " + data.settings[answers.setting].label));
+      settingBox(box, answers.setting, answers.value);
+    },
+    "end-check": function (box) {
+      box.appendChild(el("h3", null, "Check your engines"));
+      box.appendChild(el("p", null, "This asks each engine once whether it answers, and saves the result for this page. It sends none of your notes."));
+      commandBox(box, data.setup.commands.check, "check my engines");
+      askBox(box, "check", "check whether my farm engines are answering", data.setup.commands.check);
+    },
+    "end-calibrate": function (box) {
+      var cmd = fill(data.setup.commands.calibrate);
+      box.appendChild(el("h3", null, "Test " + answers.name));
+      box.appendChild(el("p", null, "This first shows the plan and its estimated cost and sends nothing. Run it again without --dry-run to test."));
+      commandBox(box, cmd, "calibrate " + answers.name);
+      askBox(box, "calibrate", "test (calibrate) the farm engine " + answers.name, cmd);
+    },
+    "end-local": function (box) {
+      var cmd = fill(data.setup.commands.add_local);
+      box.appendChild(el("h3", null, "Add " + answers.name + " on this computer"));
+      var ol = el("ol", "fm-list");
+      ["Download the model file from Hugging Face; its page there must show a clean security scan.",
+       "Replace /path/to/model.gguf in the command with where you saved it, then run it. It prints the row for your service table.",
+       "Then check the scan and test the engine (Set up: Test an engine)."].forEach(function (s) { ol.appendChild(el("li", null, s)); });
+      box.appendChild(ol);
+      commandBox(box, cmd, "install a model for " + answers.name);
+      askBox(box, "add-local", "add a local farm engine named " + answers.name + " on port " + answers.port +
+             " (model from Hugging Face with a clean scan)", cmd);
+    },
+    "end-other": function (box) {
+      var cmd = fill(data.setup.commands.add_local);
+      box.appendChild(el("h3", null, "Add " + answers.name + " on another computer"));
+      box.appendChild(el("p", null, "Run this on that computer, not here. The engine listens only on that computer; reaching it from here needs a connection you own (Claude can set that up with you)."));
+      commandBox(box, cmd, "install a model on another computer", true);   // it runs on that computer, not here
+      askBox(box, "add-other", "add a farm engine named " + answers.name + " on another computer I own (model from Hugging Face with a clean scan)", cmd);
+    },
+    "end-hosted": function (box) {
+      var cmd = fill(data.setup.commands.add_hosted);
+      box.appendChild(el("h3", null, "Add the hosted engine " + answers.name));
+      box.appendChild(el("p", "fm-say warn", data.setup.secret_store));
+      box.appendChild(el("p", null, "This first shows what it would do and changes nothing. Run it again without --dry-run in your own terminal."));
+      commandBox(box, cmd, "add the hosted engine " + answers.name);
+      askBox(box, "add-hosted", "add a hosted farm engine named " + answers.name + " for model " + answers.model +
+             "; the key goes into the secret store as llm-key-" + answers.name + " at its own prompt, never through this page", cmd);
+    },
+    "end-hf": function (box) {
+      box.appendChild(el("h3", null, "Get the model from Hugging Face first"));
+      box.appendChild(el("p", null, data.setup.hf_rule));
+      box.appendChild(el("p", "muted", "Once you have one there with a clean scan, start again."));
+      askBox(box, "pick-model", "help me pick a model from Hugging Face with a clean security scan for my farm", "");
+    }
+  };
+
+  // ---- "Add an engine" (wizard-ux-spec A1, P2: engines on this Mac) -------------------------------------------
+  // F0 finds the engines already running here (gt's own, and the usual ports, on this Mac only), F1 asks the one
+  // question detection cannot answer (the model's Hugging Face page), F3 is the server's preview with its one
+  // button, F5 says whether it works and offers Calibrate and Undo. Every change goes through the presence gate
+  // (G.preview); every answer from the server is text.
+  var found = null;                                     // the last detection, reused when it is asked again too soon
+  var lotrState = null;                                 // LOTR's state from that detection (the hosted prerequisite)
+  function wizSay(box) { var p = el("p", "fm-say"); p.setAttribute("role", "status"); box.appendChild(p); return p; }
+  function taken() { return ((data && data.engines) || []).map(function (e) { return e.name; }); }
+  function stepOf(id) {
+    var qs = answers.where === "hosted" ? ["w-h1", "w-h2"] : FW.questions(answers.card);
+    var i = qs.indexOf(id);
+    return i >= 0 ? "Step " + (i + 1) + " of " + qs.length : "";
+  }
+  function linkButton(text, fn) {
+    var b = el("button", "fm-link", text);
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function choiceButton(label, sub, fn, off) {
+    var b = el("button", "fm-choice");
+    b.type = "button";
+    var inner = el("span", "fm-choice-in");
+    inner.appendChild(el("span", null, label));
+    if (sub) { inner.appendChild(el("span", "fm-small", sub)); }
+    b.appendChild(inner);
+    if (off) { b.disabled = true; } else { b.addEventListener("click", fn); }
+    return b;
+  }
+  function pickCard(c) {
+    answers.card = c;
+    answers.wname = c.source === "gt" ? c.name : FW.nameFrom(c.model, taken());
+    if ((c.models || []).length > 1) { show("w-model"); return; }
+    answers.model = c.model;
+    show("w-f1");
+  }
+  function cardWords(c) {
+    var what = "port " + c.port;
+    if (c.added) { return what + ". Already added (as " + (c.row || c.name) + ")."; }
+    if (!c.answering) { return what + ". Installed, but not answering right now."; }
+    return what + ((c.models || []).length > 1 ? ", " + c.models.length + " models" : (c.model ? ", model " + c.model : ""));
+  }
+  function renderFound(list, host) {
+    clear(host);
+    var open = (list || []).filter(function (c) { return c.answering || c.added || c.source === "gt"; });
+    if (!open.length) { host.appendChild(el("p", "fm-empty", "No engine is running on this Mac.")); return; }
+    host.appendChild(el("p", "fm-small", "Found on this Mac:"));
+    open.forEach(function (c) {
+      host.appendChild(choiceButton(c.source === "gt" ? c.name : c.source, cardWords(c), function () { pickCard(c); },
+                                    c.added || !c.answering));
+    });
+  }
+  ENDS["w-f0"] = function (box) {
+    var h = el("h3", null, "Add an engine");
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var host = el("div", "fm-found");
+    host.setAttribute("aria-live", "polite");
+    host.setAttribute("aria-busy", "true");
+    host.appendChild(el("p", "muted", "Looking for engines on this Mac…"));
+    var saved = loadHosted();
+    if (saved) {
+      box.appendChild(choiceButton("Continue setting up " + saved.answers.wname, "A hosted engine whose Terminal setup was not finished.", function () {
+        answers = saved.answers;
+        answers.attempt = saved.attempt;
+        show(saved.attempt ? "w-h4" : "w-h3");
+      }));
+    }
+    box.appendChild(host);
+    box.appendChild(el("p", "fm-small", "Or:"));
+    var or = el("div", "fm-choices");
+    or.appendChild(choiceButton("A hosted AI service", "Gemini, OpenAI, or another service.", function () {
+      answers.where = "hosted";
+      show(lotrState && lotrState.state !== "ok" ? "w-h0" : "w-h1");
+    }));
+    or.appendChild(choiceButton("Install a model on this Mac", "gt sets it up as a service that stays running.", function () { answers.where = "local"; show("local"); }));
+    or.appendChild(choiceButton("Another computer I own", "Its engine listens only on that computer.", function () { show("w-other"); }));
+    box.appendChild(or);
+    G.send("/api/wizard/test", { page: "farm", test: "detect" }).then(function (r) {
+      host.removeAttribute("aria-busy");
+      if (r.status === 200 && r.data && r.data.ok) { found = r.data.found || []; lotrState = r.data.lotr || null; renderFound(found, host); return; }
+      if (r.status === 429 && found) { renderFound(found, host); return; }
+      clear(host);
+      host.appendChild(el("p", "fm-say warn", "gt could not look for engines just now: " + ((r.data && r.data.error) || ("HTTP " + r.status)) + ". The choices below still work."));
+    }).catch(function () {
+      host.removeAttribute("aria-busy");
+      clear(host);
+      host.appendChild(el("p", "fm-say warn", "Could not reach the gt_ui server. The choices below still work."));
+    });
+  };
+  ENDS["w-other"] = function (box) {
+    box.appendChild(el("h3", null, "An engine on another computer"));
+    box.appendChild(el("p", null, "The engine there listens only on that computer. Make a forward to this Mac (Claude can help), then it appears here as Found on this Mac."));
+    box.appendChild(choiceButton("Look again", "Find the engines on this Mac once the forward is set up.", function () { show("w-f0", true); }));
+  };
+  ENDS["w-model"] = function (box) {
+    var c = answers.card || {};
+    var h = el("h3", null, "Which model on " + (c.source === "gt" ? c.name : c.source) + "?");
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var list = el("div", "fm-choices");
+    (c.models || []).forEach(function (m) {
+      list.appendChild(choiceButton(m, "", function () {
+        answers.model = m;
+        if (c.source !== "gt") { answers.wname = FW.nameFrom(m, taken()); }
+        show("w-f1");
+      }));
+    });
+    box.appendChild(list);
+  };
+  ENDS["w-f1"] = function (box) {
+    var h = el("h3", null, "Where does " + (answers.model || "this model") + " come from?");
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var w = el("label", "fm-field");
+    w.appendChild(el("span", null, FW.FIELDS[0].label + " (paste it, or owner/name):"));
+    var inp = el("input");
+    inp.type = "text";
+    inp.id = FW.FIELDS[0].id;
+    inp.name = FW.FIELDS[0].name;
+    inp.setAttribute("placeholder", FW.FIELDS[0].placeholder);
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.value = answers.hf || "";
+    w.appendChild(inp);
+    box.appendChild(w);
+    box.appendChild(el("p", "muted fm-small", "gt checks that page's security scan before any notes are sent to this engine."));
+    var row = el("div", "fm-row");
+    var scan = el("button", null, "Check the scan");
+    scan.type = "button";
+    var next = el("button", "primary", "Next");
+    next.type = "button";
+    row.appendChild(scan);
+    row.appendChild(next);
+    box.appendChild(row);
+    var say = wizSay(box);
+    box.appendChild(linkButton("I have no Hugging Face page", function () { show("w-nohf"); }));
+    function repo() {
+      var v = inp.value.trim();
+      if (KEYISH.test(v)) { say.className = "fm-say warn"; say.textContent = "That looks like a key. A key never goes into this page."; return null; }
+      var r = FW.hfRepo(v);
+      if (!r) { say.className = "fm-say warn"; say.textContent = "Paste a Hugging Face model page, like huggingface.co/owner/model."; return null; }
+      inp.value = r;
+      return r;
+    }
+    scan.addEventListener("click", function () {
+      var r = repo();
+      if (!r) { return; }
+      scan.disabled = true;
+      say.className = "fm-say";
+      say.textContent = "Asking Hugging Face about " + r + "…";
+      G.send("/api/wizard/test", { page: "farm", test: "scan", id: r }).then(function (a) {
+        var d = a.data || {};
+        say.className = "fm-say " + (d.clean ? "good" : "warn");
+        say.textContent = a.status === 200 ? (d.plain || "") : (d.error || ("HTTP " + a.status));
+      }).catch(function () { say.className = "fm-say warn"; say.textContent = "Could not reach the gt_ui server."; })
+        .then(function () { scan.disabled = false; });
+    });
+    next.addEventListener("click", function () {
+      var r = repo();
+      if (!r) { return; }
+      answers.hf = r;
+      show("w-f3");
+    });
+  };
+  ENDS["w-nohf"] = function (box) {
+    box.appendChild(el("h3", null, "No Hugging Face page"));
+    box.appendChild(el("p", null, data.setup.hf_rule));
+    box.appendChild(el("p", "muted", (data.wizard || {}).override_words || ""));
+    var list = el("div", "fm-choices");
+    list.appendChild(choiceButton("Add it anyway", "It is listed, but gt sends it nothing until its row names a page with a clean scan.", function () { answers.hf = ""; show("w-f3"); }));
+    list.appendChild(choiceButton("Pick another model", "", function () { answers = {}; trail = []; show("w-f0", true); }));
+    box.appendChild(list);
+  };
+  function addPayload() {
+    var c = answers.card || {};
+    return { name: answers.wname, base_url: c.base_url, model: answers.model, hf_repo: answers.hf || "" };
+  }
+  ENDS["w-f3"] = function (box) {
+    var h = el("h3", null, "Add " + answers.wname);
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var named = el("div", "fm-row");
+    named.appendChild(el("span", null, "It will be called " + answers.wname + "."));
+    var edit = linkButton("Change name", function () { nameBox.hidden = !nameBox.hidden; if (!nameBox.hidden) { inp.focus(); } });
+    named.appendChild(edit);
+    box.appendChild(named);
+    var nameBox = el("div", "fm-act");
+    nameBox.hidden = true;
+    var w = el("label", "fm-field");
+    w.appendChild(el("span", null, FW.FIELDS[1].label));
+    var inp = el("input");
+    inp.type = "text";
+    inp.id = FW.FIELDS[1].id;
+    inp.name = FW.FIELDS[1].name;
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.value = answers.wname;
+    w.appendChild(inp);
+    nameBox.appendChild(w);
+    var use = el("button", null, "Use this name");
+    use.type = "button";
+    nameBox.appendChild(use);
+    var nameSay = wizSay(nameBox);
+    box.appendChild(nameBox);
+    use.addEventListener("click", function () {
+      var v = inp.value.trim();
+      if (!NAME_RE.test(v)) { nameSay.className = "fm-say warn"; nameSay.textContent = "Use 2 to 32 lower-case letters, digits or dashes, starting with a letter."; return; }
+      answers.wname = v;
+      show("w-f3", true);
+    });
+    var host = el("div");
+    host.setAttribute("aria-live", "polite");
+    host.appendChild(el("p", "muted", "Preparing the preview…"));
+    box.appendChild(host);
+    G.send("/api/change/prepare", { kind: "farm-engine-add", payload: addPayload() }).then(function (r) {
+      var d = r.data || {};
+      clear(host);
+      if (r.status !== 200) {
+        host.appendChild(el("p", "fm-say warn", "Nothing was added: " + (d.error || ("HTTP " + r.status))));
+        if (d.suggest) {
+          host.appendChild(choiceButton("Use " + d.suggest, "", function () { answers.wname = d.suggest; show("w-f3", true); }));
+        }
+        return;
+      }
+      G.preview(host, d, { applyLabel: "Add", done: function (a) {
+        if (a && a.ok && a.applied) { answers.result = a; show("w-f5"); return; }
+        if (a && a.status === 409) {
+          host.appendChild(el("p", "fm-say warn", "Your service table changed since this preview, so nothing was added. Look again."));
+          host.appendChild(choiceButton("Refresh preview", "", function () { show("w-f3", true); }));
+          return;
+        }
+        host.appendChild(choiceButton("Try again", "", function () { show("w-f3", true); }));
+      } });
+    }).catch(function () { clear(host); host.appendChild(el("p", "fm-say warn", "Could not reach the gt_ui server; nothing was added.")); });
+  };
+  function testEngine(name, badgeBox, lines, again) {
+    clear(badgeBox);
+    badgeBox.appendChild(badge("checking…", "info"));
+    G.send("/api/wizard/test", { page: "farm", test: "engine", id: name }).then(function (r) {
+      var d = r.data || {};
+      if (r.status === 429) { setTimeout(function () { testEngine(name, badgeBox, lines, again); }, ((d.retry_in || 3) + 1) * 1000); return; }
+      clear(badgeBox);
+      clear(lines);
+      if (r.status !== 200) { badgeBox.appendChild(badge("not checked", "unknown")); lines.appendChild(el("p", "fm-say warn", d.error || ("HTTP " + r.status))); again.hidden = false; return; }
+      badgeBox.appendChild(badge(d.state === "works" ? "works" : (d.plain || "not working"), d.state === "works" ? "good" : "warn"));
+      if (d.state === "works") { lines.appendChild(el("p", null, "It answers, with the model the table names.")); }
+      (d.warnings || []).forEach(function (w) { lines.appendChild(el("p", "muted fm-small", "Note: " + w)); });
+      again.hidden = d.state === "works";
+    }).catch(function () { clear(badgeBox); badgeBox.appendChild(badge("not checked", "unknown")); again.hidden = false; });
+  }
+  ENDS["w-f5"] = function (box) {
+    var r = answers.result || {};
+    var name = answers.wname;
+    var top = el("div", "fm-result");
+    var h = el("h3", null, name);
+    h.tabIndex = -1;
+    top.appendChild(h);
+    var badgeBox = el("span");
+    badgeBox.setAttribute("aria-live", "polite");
+    top.appendChild(badgeBox);
+    box.appendChild(top);
+    box.appendChild(el("p", null, r.message || ("Added " + name + ".")));
+    var lines = el("div");
+    box.appendChild(lines);
+    var again = el("button", null, "Check again");
+    again.type = "button";
+    again.hidden = true;
+    again.addEventListener("click", function () { again.hidden = true; testEngine(name, badgeBox, lines, again); });
+    if (r.hosted) {
+      badgeBox.appendChild(badge(r.hosted.word, r.hosted.kind === "works" ? "good" : "warn"));
+      lines.appendChild(el("p", null, r.hosted.plain));
+    } else if (r.state === "applied" && r.test) { testEngine(name, badgeBox, lines, again); }
+    else { badgeBox.appendChild(badge(r.state === "queued" ? "queued" : "added", "info")); }
+    var cal = ((r.next || {}).calibrate) || fill(data.setup.commands.calibrate).replace("NAME", name);
+    box.appendChild(el("p", "fm-small", "Next: Calibrate. It shows the plan and its cost first and sends nothing."));
+    var row = el("div", "fm-row");
+    var calb = el("button", "primary", "Calibrate");
+    calb.type = "button";
+    var done = el("button", null, "Done");
+    done.type = "button";
+    var undo = el("button", null, "Undo: remove " + name);
+    undo.type = "button";
+    row.appendChild(calb);
+    row.appendChild(again);
+    row.appendChild(done);
+    if (r.undo) { row.appendChild(undo); }
+    box.appendChild(row);
+    var more = el("div");
+    box.appendChild(more);
+    if (r.hosted && r.hosted.offer === "replace-key" && r.command) {
+      var rk = el("button", null, "Replace the key");
+      rk.type = "button";
+      row.appendChild(rk);
+      rk.addEventListener("click", function () {
+        clear(more);
+        more.appendChild(el("p", null, "This asks for the key again at LOTR's own prompt in your terminal; the row stays as it is."));
+        commandBox(more, r.command + " --replace-key", "replace a key", true);
+      });
+    }
+    calb.addEventListener("click", function () { clear(more); commandBox(more, cal, "calibrate " + name); });
+    done.addEventListener("click", function () { answers = {}; trail = []; saveHosted(null); load(); show("start", true); });
+    undo.addEventListener("click", function () {
+      clear(more);
+      more.appendChild(el("p", "muted", "Preparing the undo…"));
+      G.send("/api/change/prepare", { kind: r.undo.kind, payload: r.undo.payload }).then(function (p) {
+        var d = p.data || {};
+        clear(more);
+        if (p.status !== 200) { more.appendChild(el("p", "fm-say warn", "Not removed: " + (d.error || ("HTTP " + p.status)))); return; }
+        G.preview(more, d, { title: "Remove " + name, applyLabel: "Remove", done: function (a) {
+          if (a && a.ok && a.applied) { undo.hidden = true; calb.hidden = true; again.hidden = true; load(); }
+        } });
+      }).catch(function () { clear(more); more.appendChild(el("p", "fm-say warn", "Could not reach the gt_ui server; nothing was removed.")); });
+    });
+  };
+  // ---- "Add an engine": a hosted service (wizard-ux-spec P3) ----------------------------------------------------
+  // F1-hosted asks which service and F2-hosted which model (for "another service" also its address and, when that
+  // address is not first-party, the model's Hugging Face page). F3 is the server's preview; its one button starts the
+  // setup in a Terminal window after Touch ID, and the key is typed there, at LOTR's own prompt. F4 waits for that
+  // window's result file; F5 is the shared result screen, with Undo. The page never sees the key, and has no field
+  // for one. First-party is never decided here: the server works it out from the address and the owner's list.
+  var HOSTED_SAVE = "gt-farm-hosted-setup";             // a per-viewer "Continue" convenience; never a value typed as a key
+  var pollToken = 0;
+  function saveHosted(v) {
+    try {
+      if (v) { window.sessionStorage.setItem(HOSTED_SAVE, JSON.stringify(v)); } else { window.sessionStorage.removeItem(HOSTED_SAVE); }
+    } catch (e) { /* storage is optional: the page works without it */ }
+  }
+  function loadHosted() {
+    try {
+      var v = JSON.parse(window.sessionStorage.getItem(HOSTED_SAVE) || "null");
+      return v && v.answers && v.answers.provider && NAME_RE.test(v.answers.wname || "") ? v : null;
+    } catch (e) { return null; }
+  }
+  function hostedKeep() {
+    return { answers: { where: "hosted", provider: answers.provider, wname: answers.wname, model: answers.model,
+                        haddr: answers.haddr || "", hf: answers.hf || "", fp: answers.fp || "", host: answers.host || "" },
+             attempt: answers.attempt || "" };
+  }
+  function providerCard() {
+    var list = ((data && data.wizard) || {}).providers || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].key === answers.provider) { return list[i]; } }
+    return null;
+  }
+  function isOther(p) { return ((p && p.needs) || []).indexOf("base_url") >= 0; }
+  function firstPartyOf(host) {
+    var list = ((data && data.wizard) || {}).first_party || [];
+    for (var i = 0; i < list.length; i++) { if (list[i].host === host) { return list[i].maker; } }
+    return "";
+  }
+  function shortLabel(p) { return String((p && p.label) || answers.provider || "").replace(/^Google /, ""); }
+  function lotrBox(box, words, fix) {
+    box.appendChild(el("p", "fm-say warn", words));
+    if (fix) { box.appendChild(el("p", null, fix)); }
+    var go = el("a", "btn", "Open the LOTR page");
+    go.href = G.link("lotr");
+    box.appendChild(go);
+  }
+  function textField(spec, value, hint) {
+    var w = el("label", "fm-field");
+    w.appendChild(el("span", null, hint || spec.label));
+    var inp = el("input");
+    inp.type = "text";
+    inp.id = spec.id;
+    inp.name = spec.name;
+    if (spec.placeholder) { inp.setAttribute("placeholder", spec.placeholder); }
+    inp.autocomplete = "off";
+    inp.spellcheck = false;
+    inp.value = value || "";
+    w.appendChild(inp);
+    return { wrap: w, input: inp };
+  }
+  function fieldSpec(id) { return FW.FIELDS.filter(function (f) { return f.id === id; })[0]; }
+  ENDS["w-h0"] = function (box) {
+    var h = el("h3", null, "Before you add a hosted engine");
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var st = lotrState || {};
+    var ul = el("ul", "fm-list");
+    ul.appendChild(el("li", null, (st.installed ? "[ok] " : "[no] ") + "LOTR installed"));
+    if (st.installed) { ul.appendChild(el("li", null, (st.set_up ? "[ok] " : "[no] ") + "LOTR set up")); }
+    if (st.set_up) { ul.appendChild(el("li", null, st.running === false ? "[no] Gateway not running" : "[ok] Gateway running")); }
+    box.appendChild(ul);
+    lotrBox(box, st.words || "Hosted engines keep their key in LOTR.", st.fix || "");
+    var say = wizSay(box);
+    box.appendChild(choiceButton("Check again", "After you set it up or start it.", function () {
+      say.className = "fm-say";
+      say.textContent = "Checking…";
+      G.send("/api/wizard/test", { page: "farm", test: "detect" }).then(function (r) {
+        if (r.status === 429) { say.className = "fm-say warn"; say.textContent = "It was checked a moment ago; wait a few seconds."; return; }
+        if (r.status === 200 && r.data && r.data.ok) { found = r.data.found || found; lotrState = r.data.lotr || null; }
+        show(lotrState && lotrState.state === "ok" ? "w-h1" : "w-h0", true);
+      }).catch(function () { say.className = "fm-say warn"; say.textContent = "Could not reach the gt_ui server."; });
+    }));
+  };
+  ENDS["w-h1"] = function (box) {
+    var h = el("h3", null, "Which service?");
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var list = el("div", "fm-choices");
+    (((data && data.wizard) || {}).providers || []).forEach(function (p) {
+      var sub = p.first_party ? (p.country ? "first-party, made in " + p.country : "first-party (" + p.first_party + ")") :
+                (p.examples ? "(" + p.examples + ") " : "") + (isOther(p) ? "The model's maker depends on the model; you pick it next." : "Not on your first-party list.");
+      list.appendChild(choiceButton(p.label, sub, function () {
+        if (answers.provider !== p.key) { answers.model = ""; answers.haddr = ""; answers.hf = ""; answers.wnameAuto = true; answers.wname = ""; }
+        answers.provider = p.key;
+        show("w-h2");
+      }));
+    });
+    box.appendChild(list);
+    box.appendChild(el("p", "muted fm-small", "Each one keeps its key in LOTR: you paste it in a Terminal window, never on this page."));
+  };
+  ENDS["w-h2"] = function (box) {
+    var p = providerCard() || { key: answers.provider, label: answers.provider, models: [], needs: ["model"], first_party: "" };
+    var other = isOther(p);
+    var h = el("h3", null, other ? "Which service and model?" : "Which " + shortLabel(p) + " model?");
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var addr = null;
+    if (other) {
+      addr = textField(fieldSpec("fm-in-haddr"), answers.haddr);
+      box.appendChild(addr.wrap);
+      box.appendChild(el("p", "muted fm-small", "The address its documentation gives for the OpenAI API, like openrouter.ai/api/v1 (https is assumed). gt keeps only the address."));
+    }
+    var say;
+    if ((p.models || []).length) {
+      var list = el("div", "fm-choices");
+      p.models.forEach(function (m, i) {
+        list.appendChild(choiceButton(m, i === 0 ? "first on the list" : "", function () { next(m); }));
+      });
+      box.appendChild(list);
+    }
+    var model = textField(fieldSpec("fm-in-hmodel"), (p.models || []).indexOf(answers.model) >= 0 ? "" : answers.model,
+                          (p.models || []).length ? "Or another model id:" : "The model id, as the service names it:");
+    box.appendChild(model.wrap);
+    var fpLine = el("p", "muted fm-small");
+    box.appendChild(fpLine);
+    var hf = textField(fieldSpec("fm-in-hhf"), answers.hf, "The model's Hugging Face page (paste it, or owner/name):");
+    box.appendChild(hf.wrap);
+    function firstParty() {
+      if (!other) { return p.first_party || ""; }
+      var ho = FW.hostOf(addr.input.value);
+      return ho.host ? firstPartyOf(ho.host) : "";
+    }
+    function sync() {
+      var fp = firstParty();
+      var src = ((data && data.wizard) || {}).first_party_source === "vault" ? "your list" : "the shipped list";
+      if (fp) {
+        var host = other ? FW.hostOf(addr.input.value).host : p.host;
+        fpLine.textContent = "First-party (provenance only, no file scan): " + fp + " on " + host + " (" + src + ").";
+      } else {
+        fpLine.textContent = other ? "Not first-party: gt checks the model's Hugging Face scan before it sends anything." :
+                             p.host + " is not on your first-party list, so gt checks the model's Hugging Face scan first.";
+      }
+      hf.wrap.hidden = !!fp;
+    }
+    if (addr) { addr.input.addEventListener("input", sync); }
+    sync();
+    var nx = el("button", "primary", "Next");
+    nx.type = "button";
+    nx.addEventListener("click", function () { next(""); });
+    box.appendChild(nx);
+    say = wizSay(box);
+    function next(picked) {
+      var m = (picked || model.input.value).trim();
+      var vals = [m, addr ? addr.input.value : "", hf.input.value];
+      var bad = "";
+      if (vals.some(function (v) { return KEYISH.test(String(v).trim()); })) {
+        bad = "That looks like a key. A key never goes into this page: the Terminal asks for it at LOTR's own prompt.";
+      }
+      var host = p.host;
+      if (!bad && other) { var ho = FW.hostOf(addr.input.value); if (ho.why) { bad = ho.why; } else { host = ho.host; } }
+      if (!bad && !m) { bad = "Pick a model, or type its id."; }
+      if (!bad && !MODEL_RE.test(m)) { bad = "The model id is letters, digits and . _ : / - only."; }
+      var fp = firstParty(), repo = "";
+      if (!bad && !fp) {
+        repo = FW.hfRepo(hf.input.value);
+        if (!repo) { bad = "Paste the model's Hugging Face page, like huggingface.co/owner/model: " + host + " is not first-party."; }
+      }
+      if (bad) { say.className = "fm-say warn"; say.textContent = bad; return; }
+      answers.model = m;
+      answers.haddr = other ? addr.input.value.trim() : "";
+      answers.hf = repo || "";
+      answers.fp = fp;
+      answers.host = host;
+      if (!answers.wname || answers.wnameAuto !== false) {
+        answers.wname = other ? FW.nameFrom(m, taken()) : FW.freeName(p.key, taken());
+        answers.wnameAuto = true;
+      }
+      show("w-h3");
+    }
+  };
+  function hostedPayload() {
+    var other = isOther(providerCard());
+    return { transport: "lotr", provider: answers.provider, name: answers.wname, model: answers.model,
+             base_url: other ? answers.haddr : "", hf_repo: answers.hf || "" };
+  }
+  function rowOf(d) {
+    var diff = d.diff || [];
+    var last = diff.length ? diff[diff.length - 1] : "";
+    return /^[+~=] \|/.test(last) ? last.slice(2) : "";
+  }
+  ENDS["w-h3"] = function (box) {
+    var h = el("h3", null, "Add " + answers.wname);
+    h.tabIndex = -1;
+    box.appendChild(h);
+    var named = el("div", "fm-row");
+    named.appendChild(el("span", null, "It will be called " + answers.wname + "."));
+    var nameBox = el("div", "fm-act");
+    nameBox.hidden = true;
+    var nf = textField(fieldSpec("fm-in-wname"), answers.wname);
+    named.appendChild(linkButton("Change name", function () { nameBox.hidden = !nameBox.hidden; if (!nameBox.hidden) { nf.input.focus(); } }));
+    box.appendChild(named);
+    nameBox.appendChild(nf.wrap);
+    var use = el("button", null, "Use this name");
+    use.type = "button";
+    nameBox.appendChild(use);
+    var nameSay = wizSay(nameBox);
+    box.appendChild(nameBox);
+    use.addEventListener("click", function () {
+      var v = nf.input.value.trim();
+      if (!NAME_RE.test(v)) { nameSay.className = "fm-say warn"; nameSay.textContent = "Use 2 to 32 lower-case letters, digits or dashes, starting with a letter."; return; }
+      answers.wname = v;
+      answers.wnameAuto = false;
+      show("w-h3", true);
+    });
+    var host = el("div");
+    host.setAttribute("aria-live", "polite");
+    host.appendChild(el("p", "muted", "Preparing the preview…"));
+    box.appendChild(host);
+    G.send("/api/change/prepare", { kind: "farm-engine-add", payload: hostedPayload() }).then(function (r) {
+      var d = r.data || {};
+      clear(host);
+      if (r.status !== 200) {
+        if (/^lotr-/.test(d.code || "")) { lotrBox(host, d.error || "Hosted engines keep their key in LOTR.", ""); return; }
+        host.appendChild(el("p", "fm-say warn", "Nothing was started: " + (d.error || ("HTTP " + r.status))));
+        if (d.suggest) {
+          host.appendChild(choiceButton("Use " + d.suggest, "", function () { answers.wname = d.suggest; answers.wnameAuto = false; show("w-h3", true); }));
+        }
+        return;
+      }
+      answers.prepared = { commands: d.commands || [], row: rowOf(d), columns: Array.isArray(d.columns) ? d.columns : [] };
+      G.preview(host, d, { applyLabel: "Start", done: function (a) {
+        if (a && a.ok && a.attempt) { answers.attempt = a.attempt; saveHosted(hostedKeep()); show("w-h4"); return; }
+        if (a && a.status === 409) {
+          host.appendChild(el("p", "fm-say warn", "Your service table changed since this preview, so nothing was started. Look again."));
+          host.appendChild(choiceButton("Refresh preview", "", function () { show("w-h3", true); }));
+          return;
+        }
+        host.appendChild(choiceButton("Try again", "", function () { show("w-h3", true); }));
+      } });
+    }).catch(function () { clear(host); host.appendChild(el("p", "fm-say warn", "Could not reach the gt_ui server; nothing was started.")); });
+  };
+  function whoName() {
+    var p = providerCard();
+    return answers.fp || (p && p.first_party) || answers.host || "";
+  }
+  function finishHosted(o) {
+    answers.outcome = o;
+    if (!o.rowWritten) { show("w-h5", true); return; }
+    saveHosted(null);
+    var row = (answers.prepared || {}).row || "";
+    // Undo takes back a header column this add gave the table (hf_repo, origin) only while no other row uses it (server)
+    var cols = ((answers.prepared || {}).columns || []).filter(function (c) { return c === "hf_repo" || c === "origin"; });
+    var pay = row ? { name: answers.wname, row: row } : { name: answers.wname };
+    if (row && cols.length) { pay.columns = cols; }
+    answers.result = { ok: true, applied: true, state: "applied", hosted: o,
+                       command: ((answers.prepared || {}).commands || [])[0] || "",
+                       message: "Added " + answers.wname + " to " + (((data && data.wizard) || {}).table || "your service table") + ".",
+                       undo: { kind: "farm-engine-remove", payload: pay } };
+    show("w-f5", true);
+  }
+  ENDS["w-h4"] = function (box) {
+    var me = ++pollToken;
+    var p = providerCard();
+    var top = el("div", "fm-result");
+    var spin = el("span", "fm-spin");
+    spin.setAttribute("aria-hidden", "true");
+    top.appendChild(spin);
+    var h = el("h3", null, "Waiting for you in Terminal");
+    h.tabIndex = -1;
+    top.appendChild(h);
+    box.appendChild(top);
+    var ol = el("ol", "fm-list");
+    ol.appendChild(el("li", null, "Type the code the Terminal shows (it names the address your key will go to)."));
+    ol.appendChild(el("li", null, "Paste your " + (shortLabel(p) || "service") + " key when asked. Nothing shows while you paste."));
+    box.appendChild(ol);
+    box.appendChild(el("p", "muted", "This page updates by itself. It never sees the key."));
+    var prog = el("ul", "fm-list");
+    prog.setAttribute("aria-live", "polite");
+    box.appendChild(prog);
+    var row = el("div", "fm-row");
+    var cmd = ((answers.prepared || {}).commands || [])[0] || "";
+    var copy = el("button", null, "Copy the command");
+    copy.type = "button";
+    var stop = el("button", null, "Stop waiting");
+    stop.type = "button";
+    if (cmd) { row.appendChild(copy); }
+    row.appendChild(stop);
+    box.appendChild(row);
+    var more = el("div");
+    box.appendChild(more);
+    var say = wizSay(box);
+    copy.addEventListener("click", function () {
+      clear(more);
+      more.appendChild(el("p", null, "If the window did not open, run this in your own terminal:"));
+      commandBox(more, cmd, "the hosted engine setup", true);   // the key is typed at its own prompt: yours to run
+    });
+    stop.addEventListener("click", function () {
+      pollToken++;
+      stop.hidden = true;
+      spin.hidden = true;
+      clear(more);
+      more.appendChild(el("p", null, "Stopped waiting. The Terminal window is still yours; Continue reads its result when it is done."));
+      more.appendChild(choiceButton("Continue", "Read the Terminal setup's result again.", function () { show("w-h4", true); }));
+    });
+    function progress(res) {
+      clear(prog);
+      ((res && res.steps) || []).forEach(function (s) {
+        var words = FW.HOSTED_STEPS[s.step];
+        if (words) { prog.appendChild(el("li", null, words + ": " + (s.status === "done" ? "done" : s.status === "skipped" ? "already in place" : "stopped"))); }
+      });
+    }
+    function poll() {
+      if (me !== pollToken || current !== "w-h4") { return; }
+      G.read("/api/wizard/attempt?page=farm&id=" + encodeURIComponent(answers.attempt || "")).then(function (r) {
+        if (me !== pollToken || current !== "w-h4") { return; }
+        var d = r.data || {};
+        if (r.status === 404) { finishHosted({ kind: "failed", plain: "This setup was not finished.", offer: "continue" }); return; }
+        if (r.status !== 200) { say.className = "fm-say warn"; say.textContent = "The page could not read the setup's progress just now; it keeps trying."; setTimeout(poll, 4000); return; }
+        say.textContent = "";
+        progress(d.result);
+        var o = FW.hostedOutcome(d, whoName());
+        if (o.kind === "waiting") { setTimeout(poll, 2000); return; }
+        finishHosted(o);
+      }).catch(function () { setTimeout(poll, 4000); });
+    }
+    poll();
+  };
+  ENDS["w-h5"] = function (box) {
+    var o = answers.outcome || {};
+    var h = el("h3", null, "Not finished: " + answers.wname);
+    h.tabIndex = -1;
+    box.appendChild(h);
+    box.appendChild(el("p", "fm-say warn", o.plain || "The setup stopped."));
+    var more = el("div");
+    var list = el("div", "fm-choices");
+    if (o.offer === "lotr") { lotrBox(box, "Set up LOTR, then start again.", ""); }
+    if (o.offer === "rename") {
+      list.appendChild(choiceButton("Use another name", "A new name gets its own LOTR connection.", function () {
+        answers.wname = FW.freeName(answers.wname, taken().concat([answers.wname]));
+        answers.wnameAuto = false;
+        show("w-h3", true);
+      }));
+    }
+    if (o.offer === "copy-row" && (answers.prepared || {}).row) {
+      list.appendChild(choiceButton("Copy the row", "Add it to your table yourself; the key and the LOTR connection are already in place.", function () {
+        clear(more);
+        commandBox(more, answers.prepared.row, "a service table row", true);
+      }));
+    }
+    list.appendChild(choiceButton(o.offer === "continue" ? "Continue" : "Start again", "The setup picks up where it stopped; nothing is added twice.", function () {
+      show("w-h3", true);
+    }));
+    box.appendChild(list);
+    box.appendChild(more);
+  };
+  function navRow(box) {
+    var nav = el("div", "fm-nav");
+    if (trail.length) {
+      var back = el("button", null, "Back");
+      back.type = "button";
+      back.addEventListener("click", function () { show(trail.pop(), true); });
+      nav.appendChild(back);
+      var over = el("button", null, "Start over");
+      over.type = "button";
+      over.addEventListener("click", function () { answers = {}; trail = []; show("start", true); });
+      nav.appendChild(over);
+    }
+    box.appendChild(nav);
+  }
+  var current = "start";
+  function show(id, noPush) {
+    if (!noPush && current !== id) { trail.push(current); }
+    current = id;
+    var box = $("fm-wiz");
+    clear(box);
+    var step = stepOf(id);
+    $("fm-wiz-step").textContent = step || ({ "w-f3": "Preview", "w-f5": "Done", "w-h0": "Before you start", "w-h3": "Preview",
+                                              "w-h4": "In Terminal", "w-h5": "Not finished" })[id] ||
+      (id.indexOf("w-") === 0 ? "" : id.indexOf("end-") === 0 ? "Last step" : "Question " + (trail.length + 1));
+    if (ENDS[id]) {
+      ENDS[id](box);
+      navRow(box);
+      guard(box);
+      var head = box.querySelector ? box.querySelector("h3") : null;
+      if (head && trail.length) { head.tabIndex = -1; head.focus(); }
+      return;
+    }
+    var s = STEPS[id]();
+    var q = el("div", "fm-q");
+    var h = el("h3", null, s.q);
+    h.tabIndex = -1;
+    q.appendChild(h);
+    if (s.note) { q.appendChild(el("p", "muted", s.note)); }
+    if (s.choices) {
+      var list = el("div", "fm-choices");
+      s.choices.forEach(function (c) {
+        var b = el("button", "fm-choice" + (c.now ? " now" : ""));
+        b.type = "button";
+        var inner = el("span", "fm-choice-in");
+        inner.appendChild(el("span", null, c.label + (c.now ? " (now)" : "")));
+        if (c.sub) { inner.appendChild(el("span", "fm-small", c.sub)); }
+        b.appendChild(inner);
+        b.addEventListener("click", function () {
+          Object.keys(c.set || {}).forEach(function (k) { answers[k] = c.set[k]; });
+          show(c.go);
+        });
+        list.appendChild(b);
+      });
+      q.appendChild(list);
+    }
+    if (s.fields) {
+      var inputs = {};
+      s.fields.forEach(function (f) {
+        var w = el("label", "fm-field");
+        w.appendChild(el("span", null, f.label));
+        var inp = el("input");
+        inp.type = "text";
+        inp.id = "fm-in-" + f.id;
+        inp.autocomplete = "off";
+        inp.spellcheck = false;
+        inp.value = answers[f.id] || f.value || "";
+        w.appendChild(inp);
+        inputs[f.id] = inp;
+        q.appendChild(w);
+      });
+      var say = el("p", "fm-say");
+      say.setAttribute("role", "status");
+      var next = el("button", "primary", "Next");
+      next.type = "button";
+      next.addEventListener("click", function () {
+        var bad = null;
+        s.fields.forEach(function (f) {
+          var v = inputs[f.id].value.trim();
+          if (!bad && KEYISH.test(v)) { bad = "That looks like a key. Never type a key here: the setup command asks for it in your terminal."; }
+          if (!bad && !f.re.test(v)) { bad = f.bad; }
+          if (!bad && f.id === "port" && (+v < 1024 || +v > 65535)) { bad = f.bad; }
+        });
+        if (bad) { say.className = "fm-say warn"; say.textContent = bad; return; }
+        s.fields.forEach(function (f) { answers[f.id] = inputs[f.id].value.trim(); });
+        show(s.go);
+      });
+      q.appendChild(next);
+      q.appendChild(say);
+    }
+    box.appendChild(q);
+    navRow(box);
+    guard(box);
+    if (trail.length) { h.focus(); }
+  }
+  // no secret field, ever (the shell's rule; an older shell without it has no wizard either)
+  function guard(box) {
+    if (!G.assertNoSecretFields) { return; }
+    try { G.assertNoSecretFields(box); } catch (e) { G.notice(e.message, "warn"); }
+  }
+  // Esc leaves the set-up questions and changes nothing (a change is made only by its own Touch ID)
+  $("fm-wiz").addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && current !== "start") { ev.preventDefault(); answers = {}; trail = []; show("start", true); }
+  });
+
+  // ---- loading ----------------------------------------------------------------------------------------------
+  function render(d) {
+    data = d;
+    renderNext(d.next || {});
+    renderEngines(d.engines || []);
+    renderCal(d.engines || [], d.calibration || { engines_calibrated: 0, records: 0 });
+    renderSettings(d.settings || {});
+    renderSavings(d.savings || {});
+    renderBatches(d.batches || {});
+    (d.notes || []).forEach(function (n) { G.notice(n, "warn"); });
+    if (!$("fm-wiz").dataset.ready) { $("fm-wiz").dataset.ready = "1"; show("start", true); }
+    $("fm-foot").textContent = "gt-farm " + d.version + ". Read " + d.generated + ". This page shows status and prepares commands. It changes your setup only after Touch ID names the change.";
+  }
+  function load() {
+    if (!G.hasToken) { failed("Open this page with the link gt_ui.py open printed."); return; }
+    busy(true, "Reading your farm status…", "This reads saved records only; it contacts no engine.");
+    G.read("/api/page/farm").then(function (r) {
+      if (r.status !== 200 || r.data.error) { failed("Could not read the farm status: " + (r.data.error || ("HTTP " + r.status))); return; }
+      render(r.data);
+      busy(false, "Up to date.", "Engine answers are from the last check. To ask the engines again, use Set up: Check whether my engines are answering.");
+    }).catch(function () { failed("Could not reach the gt_ui server."); }).then(function () {
+      clearTimeout(poller);
+      poller = setTimeout(function () { if (document.visibilityState === "visible") { load(); } }, 30000);
+    });
+  }
+  $("fm-reload").addEventListener("click", load);
+  window.addEventListener("gtui:reselect", load);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && data) { load(); } });
+  load();
+})();
+</script>

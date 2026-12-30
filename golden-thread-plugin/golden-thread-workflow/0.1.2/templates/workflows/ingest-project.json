@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "name": "ingest-project",
+  "title": "Import a project",
+  "description": "Checks your setup, imports a folder into a project without deleting anything, then checks the vault for problems.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Import my old notes folder into the billing project.",
+  "inputs": [
+    {
+      "name": "source",
+      "type": "string",
+      "required": true,
+      "prompt": "Which folder or project should be imported?"
+    },
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "Which project should it go into?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "doctor",
+      "kind": "run",
+      "title": "Check the setup is healthy",
+      "script": "gt_doctor.py",
+      "args": []
+    },
+    {
+      "id": "confirm",
+      "kind": "you",
+      "title": "Confirm what to import",
+      "message": "Confirm which folder or project to import: {{inputs.source}} into project {{inputs.project}}. Nothing will be deleted."
+    },
+    {
+      "id": "ingest",
+      "kind": "run",
+      "title": "Import it into the project",
+      "script": "gt_ingest.py",
+      "args": [
+        "{{inputs.source}}",
+        "--vault",
+        "{{vault}}",
+        "--no-checkpoint"
+      ]
+    },
+    {
+      "id": "lint",
+      "kind": "run",
+      "title": "Check the vault for problems",
+      "script": "gt_lint.py",
+      "args": [
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

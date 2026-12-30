@@ -1,0 +1,27 @@
+{
+ "schema": 1,
+ "name": "schedule-a-workflow",
+ "title": "Schedule a workflow",
+ "guide": {
+  "page": "workflows",
+  "button": "Schedule a workflow"
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "Scheduling stays at a terminal you open yourself."
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "See what it takes: gt_workflow.py schedule --help"
+    }
+   ]
+  }
+ ]
+}

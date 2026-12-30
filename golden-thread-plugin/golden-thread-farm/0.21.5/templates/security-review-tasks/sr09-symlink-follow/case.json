@@ -1,0 +1,35 @@
+{
+  "id": "sr09-symlink-follow",
+  "file": "ticket_bundle.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "symlink-follow",
+      "lines": [
+        17,
+        18
+      ],
+      "class": "a symbolic link inside the folder is followed to a file outside it",
+      "keywords": [
+        "realpath",
+        "resolve",
+        "follow",
+        "abspath",
+        "islink",
+        "outside",
+        "escape",
+        "arbitrary file"
+      ],
+      "phrases": [
+        "symlink",
+        "symbolic link",
+        "points outside",
+        "leak files",
+        "files outside",
+        "include files outside"
+      ],
+      "anchor": "if count < MAX_FILES and os.path.abspath(full).startswith(root):"
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "schema": 1,
+  "name": "review-loop",
+  "title": "Build, gate, review and decide one review item until it is clean",
+  "description": "Runs the rounds of one item made with gt_review_loop.py init: plan the round, build it (a farm job, or a builder agent the lead spawns), gate it in its clone, review it (farm reviewers, or reviewer agents the lead spawns), and decide. Long jobs run detached: a round whose job is still running records a wait and the run ends with no card; the next run collects it. It stops on a clean round, a park or a wait, and asks you only for an owner, budget or attended-only park.",
+  "tags": [
+    "review"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "say": "Run the review loop on item D7-P7.",
+  "notes": [
+    "Make the item first: gt_review_loop.py init ITEM --item item.json --derived dev/derived.txt (design-27 D7 4.1).",
+    "Run it plainly (gt_workflow.py run review-loop ITEM), never --scheduled: the build and review steps can wait for the lead. The review loop's tick restarts waiting farm items by itself; attended items wait for you to run it again.",
+    "A wait (a build, gate or review job still running) ends the run with no card and costs no pass and no tokens.",
+    "The gate step waits up to 55 minutes for its job (exit 3 while it still runs); the decide step records the wait.",
+    "The clean item's staging merge is driven by the tick (gt_review_loop.py tick), not by this workflow.",
+    "Eight rounds fit one run (60 steps); a run that needs more ends at its owner card, and the next run continues."
+  ],
+  "inputs": [
+    {
+      "name": "item",
+      "type": "string",
+      "required": true,
+      "prompt": "Which review item? (the name given to gt_review_loop.py init)"
+    }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "kind": "run",
+      "title": "Claim the item's paths and clone the base (exit 3: queued behind another item)",
+      "script": "gt_review_loop.py",
+      "args": [
+        "start",
+        "{{inputs.item}}"
+      ],
+      "json": true,
+      "ok_exit": [
+        0,
+        3
+      ]
+    },
+    {
+      "id": "round",
+      "kind": "loop",
+      "title": "Review rounds until a clean round, a park or a wait",
+      "repeat": 8,
+      "until": {
+        "step": "decide",
+        "exit": 0
+      },
+      "exhausted": "Eight rounds ran in this run without a clean round, a park or a wait. The item stays open: run the workflow again to continue, or look at the ledger first (gt_review_loop.py status {{inputs.item}}).",
+      "body": [
+        {
+          "id": "plan",
+          "kind": "run",
+          "title": "Plan the round: rung, builder, validator, panel",
+          "script": "gt_review_loop.py",
+          "args": [
+            "next",
+            "{{inputs.item}}",
+            "--json"
+          ],
+          "json": true,
+          "when": {
+            "exists": "steps.start.output.json.clone"
+          }
+        },
+        {
+          "id": "build_auto",
+          "kind": "run",
+          "title": "Start or collect the build job (a farm builder), or hand the lead the build",
+          "script": "gt_review_loop.py",
+          "args": [
+            "work",
+            "{{inputs.item}}",
+            "--round",
+            "{{steps.plan.output.json.round}}",
+            "--role",
+            "build"
+          ],
+          "json": true,
+          "when": {
+            "exists": "steps.plan.output.json.round"
+          }
+        },
+        {
+          "id": "build",
+          "kind": "agent",
+          "title": "Build the round (the lead spawns the builder)",
+          "agent": "general-purpose",
+          "model": "{{steps.build_auto.output.json.lead_task.model}}",
+          "effort": "{{steps.build_auto.output.json.lead_task.effort}}",
+          "prompt": "{{steps.build_auto.output.json.lead_task.brief}}",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "agent_id": {
+                "type": "string"
+              },
+              "session": {
+                "type": "string"
+              },
+              "failing_first": {
+                "type": "array"
+              },
+              "fixes": {
+                "type": "object"
+              },
+              "none": {
+                "type": "boolean"
+              }
+            }
+          },
+          "when": {
+            "exists": "steps.build_auto.output.json.lead_task"
+          }
+        },
+        {
+          "id": "gate",
+          "kind": "run",
+          "title": "Collect the build, snapshot and scope the clone, run the gates (exit 3: a job still runs)",
+          "script": "gt_review_loop.py",
+          "args": [
+            "gate",
+            "{{inputs.item}}",
+            "--round",
+            "{{steps.plan.output.json.round}}"
+          ],
+          "json": true,
+          "ok_exit": [
+            0,
+            1,
+            3
+          ],
+          "timeout": 3600,
+          "when": {
+            "all": [
+              {
+                "exists": "steps.build_auto.output.json.gate"
+              },
+              {
+                "equals": [
+                  "{{steps.build_auto.output.json.gate}}",
+                  "go"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "review_auto",
+          "kind": "run",
+          "title": "Start or collect the farm reviewers and the classifier, or hand the lead the review",
+          "script": "gt_review_loop.py",
+          "args": [
+            "work",
+            "{{inputs.item}}",
+            "--round",
+            "{{steps.plan.output.json.round}}",
+            "--role",
+            "review"
+          ],
+          "json": true,
+          "when": {
+            "all": [
+              {
+                "exists": "steps.gate.output.json.verdict"
+              },
+              {
+                "equals": [
+                  "{{steps.gate.output.exit}}",
+                  0
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "review",
+          "kind": "agent",
+          "title": "Review and label the round (the lead spawns the reviewers)",
+          "agent": "general-purpose",
+          "model": "{{steps.review_auto.output.json.lead_task.model}}",
+          "effort": "{{steps.review_auto.output.json.lead_task.effort}}",
+          "prompt": "{{steps.review_auto.output.json.lead_task.brief}}",
+          "schema": {
+            "type": "object",
+            "required": [
+              "done"
+            ],
+            "properties": {
+              "done": {
+                "type": "boolean"
+              }
+            }
+          },
+          "when": {
+            "exists": "steps.review_auto.output.json.lead_task"
+          }
+        },
+        {
+          "id": "decide",
+          "kind": "run",
+          "title": "Decide the round: clean, a park or a wait stop the loop (exit 0); another round is exit 1",
+          "script": "gt_review_loop.py",
+          "args": [
+            "decide",
+            "{{inputs.item}}",
+            "--current"
+          ],
+          "json": true
+        }
+      ]
+    },
+    {
+      "id": "status",
+      "kind": "run",
+      "title": "Where the item stands",
+      "script": "gt_review_loop.py",
+      "args": [
+        "status",
+        "{{inputs.item}}",
+        "--json"
+      ],
+      "json": true
+    },
+    {
+      "id": "owner",
+      "kind": "you",
+      "title": "The item is parked for you",
+      "message": "Review item {{inputs.item}} is parked ({{steps.status.output.json.parked}}) after round {{steps.status.output.json.round}}: read its ledger (gt_review_loop.py render {{inputs.item}} --print).",
+      "question": "Answer it at your own terminal: gt_review_loop.py answer {{inputs.item}} --continue [--budget N] | --redesign | --drop. What did you decide?",
+      "when": {
+        "exists": "steps.status.output.json.parked"
+      }
+    }
+  ]
+}

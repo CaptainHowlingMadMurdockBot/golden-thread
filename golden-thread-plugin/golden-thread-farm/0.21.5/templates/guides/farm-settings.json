@@ -1,0 +1,46 @@
+{
+ "schema": 1,
+ "name": "farm-settings",
+ "title": "How gt uses my engines",
+ "guide": {
+  "item": "farm",
+  "page": "farm",
+  "button": "How gt uses my engines",
+  "order": 10,
+  "personas": [
+   "developer",
+   "operations"
+  ],
+  "settings": []
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "farm_first",
+     "type": "choice",
+     "label": "Engine usage mode",
+     "help": "Choose how GT should use your farm engines",
+     "required": true,
+     "choices": [
+      "auto",
+      "ask",
+      "off"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "apply",
+   "kind": "terminal",
+   "script": "gt_settings.py",
+   "args": [
+    "set",
+    "farm_first",
+    "{{steps.ask.output.farm_first}}"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,66 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 331,
+   "sha256": "2d8c744c56f699a74f7b20ae77d47da51735f9f2acc4138884ade1ebcecb63c1"
+  },
+  "demo/act.md": {
+   "bytes": 569,
+   "sha256": "b8a481bb2b2536dbc42a2c24f3b3efd4a649e7e6df933947d9e53c31f77447e0"
+  },
+  "help/help-data-pane.js": {
+   "bytes": 6842,
+   "sha256": "a3adc9554e61c09b5ac936af12020fde0706fda0d17a52702f7932e2e0dc7e92"
+  },
+  "hooks/hooks.json": {
+   "bytes": 453,
+   "sha256": "6a7b9b99660a891a5f9dd2faf2e03e1d655ffbeaf24f9e80e8c516ac287540f6"
+  },
+  "hooks/pane_core.js": {
+   "bytes": 16089,
+   "sha256": "0b8bd329e78159d511856e1d447aa886275fa8058fd41217b77c39ec7abf0651"
+  },
+  "hooks/register.js": {
+   "bytes": 18289,
+   "sha256": "1b94a4d3d1d4f79e8701f270137fd7b4defeb5fb71e2e460db88fa9ef5d9c1bd"
+  },
+  "module.json": {
+   "bytes": 4655,
+   "sha256": "72c092cc9cb07c5e278218610f52958a11d6f3dac521dab81151a3b8ad5ca5ae"
+  },
+  "scripts/gt_home.py": {
+   "bytes": 16751,
+   "sha256": "3b7502c0e513af8cb4b6202bff08ccff1215efe00220476328eb693fba87aa75"
+  },
+  "scripts/gt_pane.py": {
+   "bytes": 13011,
+   "sha256": "e3f54d30c344e5e9e3fd6f87ae6eb1cdf4d66047cb4b767fd5d7025389f3df89"
+  },
+  "skills/gt-pane/SKILL.md": {
+   "bytes": 7225,
+   "sha256": "5d7636256258adeae9dfb80d69de7877edfa9fd51c73b4f4dd3afcc1f43c24b6"
+  },
+  "templates/obsidian-gt-panel/main.js": {
+   "bytes": 22130,
+   "sha256": "66e2c8e70534b33a92ec28c5b63207adb8a961cd8ac30120fb6be0f7d0a92a48"
+  },
+  "templates/obsidian-gt-panel/manifest.json": {
+   "bytes": 332,
+   "sha256": "a9fc2bb2edabd65121071cda17e32b5d89dd524554ae49b1efb0034b27bc8010"
+  },
+  "templates/obsidian-gt-panel/styles.css": {
+   "bytes": 474,
+   "sha256": "f7f890d4d1fc2dc0e51d2da49cd21e8c170506c39190f1d382589ecd57d69f37"
+  },
+  "tests/pane.test.ts": {
+   "bytes": 29356,
+   "sha256": "0286cc827f221e03cfa899214d0c2ed1a81e1a7e6e69619973ea828db7ae4a39"
+  },
+  "tests/pane_core.test.mjs": {
+   "bytes": 19130,
+   "sha256": "dc34531c52d042253baedb7749460b8bae4da5d9179e423b2c63466b43f31ba9"
+  }
+ },
+ "generated": "2026-12-29T12:50:44",
+ "version": "0.1.3"
+}

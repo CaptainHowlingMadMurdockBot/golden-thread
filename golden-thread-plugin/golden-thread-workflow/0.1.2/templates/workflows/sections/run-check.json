@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "section": "run-check",
+  "title": "Run the checkers on a path",
+  "description": "One run step: gt_check.py runs the checkers that apply to the path. Exit 0 is a pass.",
+  "inputs": [
+    {
+      "name": "path",
+      "required": true,
+      "prompt": "Which path should the check run on?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "check",
+      "kind": "run",
+      "title": "Run the checkers on the path",
+      "script": "gt_check.py",
+      "args": [
+        "run",
+        "{{inputs.path}}"
+      ]
+    }
+  ]
+}

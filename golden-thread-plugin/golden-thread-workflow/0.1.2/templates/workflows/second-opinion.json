@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "second-opinion",
+  "title": "Get a second opinion from another AI",
+  "description": "Sends a piece of work to an engine that is not Claude for review, so you can compare its answer with the original.",
+  "personas": [],
+  "say": "Get a second opinion on this work from another engine.",
+  "inputs": [
+    {
+      "name": "packet",
+      "type": "string",
+      "required": true,
+      "prompt": "Which piece of work should be reviewed?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "review",
+      "kind": "claude",
+      "title": "Send it to another engine for review",
+      "prompt": "Use /gt-farm:gt-farm to send {{inputs.packet}} to a non-Claude engine for review, and show its answer."
+    },
+    {
+      "id": "compare",
+      "kind": "you",
+      "title": "Read the answer beside the original",
+      "message": "Read the other engine's answer beside the original and decide what, if anything, to change."
+    }
+  ]
+}

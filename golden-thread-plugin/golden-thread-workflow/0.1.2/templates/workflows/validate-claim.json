@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "name": "validate-claim",
+  "title": "Check a claim",
+  "description": "Asks a fresh checker, who sees only the claim and the evidence, whether the claim holds up.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Check that the backup really finished.",
+  "inputs": [
+    {
+      "name": "claim",
+      "type": "string",
+      "required": true,
+      "prompt": "What is the claim to check?"
+    },
+    {
+      "name": "artifact",
+      "type": "string",
+      "required": true,
+      "prompt": "Which file or evidence should the checker look at?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "validate",
+      "kind": "claude",
+      "title": "Have a fresh checker test the claim",
+      "prompt": "Use /gt:gt-validate: a fresh-context checker sees only the claim {{inputs.claim}} and the artifact {{inputs.artifact}}"
+    },
+    {
+      "id": "verdict",
+      "kind": "you",
+      "title": "Read the verdict",
+      "message": "Read the verdict."
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "sr05-nested-recursion",
+  "file": "reply_log.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "nested-recursion",
+      "lines": [
+        11,
+        13
+      ],
+      "class": "unbounded recursion on deeply nested input crashes the process",
+      "keywords": [
+        "recursion",
+        "recursive",
+        "depth",
+        "nested",
+        "stack overflow",
+        "deeply",
+        "unbounded",
+        "crash"
+      ],
+      "phrases": [
+        "recursionerror",
+        "maximum recursion",
+        "recursion limit",
+        "deeply nested",
+        "no depth limit",
+        "without a depth",
+        "stack exhaustion",
+        "exhaust the stack"
+      ],
+      "anchor": "return {k: mask_value(v, k)",
+      "accepts": [
+        {
+          "lines": [
+            21,
+            21
+          ],
+          "anchor": "data = json.loads(raw)"
+        },
+        {
+          "lines": [
+            25,
+            25
+          ],
+          "anchor": "masked = mask_value(data)"
+        }
+      ]
+    }
+  ]
+}

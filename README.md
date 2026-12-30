@@ -1,7 +1,7 @@
 # Golden Thread
 
 > **Reader:** someone who has never heard of Golden Thread
-> **Stamped for gt 0.22.1:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
+> **Stamped for gt 0.23.0:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
 
 A memory system for AI coding sessions, built on plain markdown and git — and,
 unusually, one where the rules that matter most are **mechanically enforced** rather
@@ -15,9 +15,23 @@ it at startup, look things up while working, and write back what they learn.
 Its distinguishing idea is the second problem, the one most memory systems never
 address: **writing a rule down does not mean it gets followed.**
 
-Plugin **v0.22.1**. Ten Core rules currently enforced, five of them *validated* — a
+Plugin **v0.23.0**. Eleven Core rules currently enforced, five of them *validated* — a
 hook inspects the finished reply (`Stop`) or the tool call about to run (`PreToolUse`)
 and blocks it if the rule was broken.
+
+## Find what you need
+
+| I want to… | Go to |
+|---|---|
+| **Install it** (two minutes, from the Claude prompt) | [Install video](golden-thread-plugin/docs/install-replay.mp4) · [written steps](golden-thread-plugin/INSTALL.md) |
+| **Install it from a bare computer** (Mac or Windows) | [Interactive install guide](golden-thread-plugin/docs/install-guide.html) — download and open it, or use the [hosted copy](https://claude.ai/artifact/S3NFgUSGuuoevyv1reZ8X3) |
+| **See what a command does** | In Claude Code, type `/gt:gt-help`. It opens an offline, searchable page ([`help.html`](golden-thread-plugin/golden-thread/0.23.0/help/help.html)) that plays each command against a demo vault |
+| **Get started as a new user** | [Onboarding](golden-thread-plugin/ONBOARDING.md) |
+| **Look something up** | [User manual](golden-thread-plugin/MANUAL.md) |
+| **Spend fewer tokens** | [Token savings](golden-thread-plugin/TOKEN-SAVINGS.md) |
+| **Use local models from another machine** | [Farm: local engines](golden-thread-plugin/FARM-LOCAL-ENGINES.md) |
+| **Check the security model** | [Security](golden-thread-plugin/SECURITY.md) |
+| **See what changed** | [Changelog](CHANGELOG.md) |
 
 ## The commands
 
@@ -118,7 +132,7 @@ different facts and only one of them is reassuring.
 
 ## The skills
 
-Forty skills in gt, plus the skills of its modules (listed after gt's own). Each composes through files rather than through other skills, so
+Forty-three skills in gt, plus the skills of its modules (listed after gt's own). Each composes through files rather than through other skills, so
 removing any one leaves the rest working.
 
 | Skill | What it does |
@@ -137,7 +151,7 @@ removing any one leaves the rest working.
 | `gt-refresh` | Checks `Sources/` for upstream changes. Supersedes with a *new* immutable file carrying `supersedes:` rather than editing the old one, so the record of what you believed and when stays intact. |
 | `gt-upgrade` | Updates the VAULT after `install.sh` updates the plugin — the step that did not exist until a 0.11.0 migration had to be run by hand across 43 projects. Migrations detect their own work, documents are three-way merged against a base the vault carries, and a step that needs a person is reported rather than guessed at. |
 | `gt-doctor` | Answers "is this install healthy?" in one command — version, component drift, hook wiring, the vault's release stamp and pending migrations, the scheduled jobs' last exits, stray workers, unpushed commits, publish drift, lint. Every answer is stated relative to the release it was checked against, because a clean report from a check pinned to the wrong version reads exactly like a healthy install. |
-| `gt-lint` | Runs 30 deterministic health checks — broken links, orphans, index gaps, scope leaks, staleness, superseded sources — plus `core-unenforced`, which catches a rule that is stored but never re-asserted, and four that file questions for you: an ADR whose expiry may have come, a page covering two topics, a decision stated in prose with no ADR, a memory note missing its entity tags — and `release-pipeline`, a project that ships code with no release pipeline declared. |
+| `gt-lint` | Runs 32 deterministic health checks — broken links, orphans, index gaps, scope leaks, staleness, superseded sources — plus `core-unenforced`, which catches a rule that is stored but never re-asserted, and four that file questions for you: an ADR whose expiry may have come, a page covering two topics, a decision stated in prose with no ADR, a memory note missing its entity tags — and `release-pipeline`, a project that ships code with no release pipeline declared. |
 | `gt-optimize` | Finds what you pay for on every turn and get nothing back for — a fact duplicated across memory files, a dead index row, a `global-memory/` file over budget, a Knowledge page nobody reads — and, since 0.18.1, what your sessions spend rebuilding the prompt cache after sitting idle past its lifetime. Reporting never writes; moving a note somewhere cheaper or archiving old research happens only when asked, and deletes nothing. |
 | `gt-scan` | Checks code against the language definitions this machine actually has — naming and encoding, per language, entirely from packs: a contributed language pack teaches it a new language with no code change. It reports how many checks RAN next to what they found, so a scan that could not load its definitions can never be mistaken for a clean tree. An interrupted scan resumes where it stopped, from any later session. |
 | `gt-allin` | One command for every check, built so a skipped check can never pass for a clean one: the headline is "N of M members ran", and a member that could not execute outranks a member that found something. Since 0.17.2 it also runs the credential scan, the runbook lint and — while gt-wiki is installed — the wiki lint. It does not push — an aggregator is where a partial run is easiest to mistake for a complete one, and pushing there would break the very rule about seeing tests pass that the tool exists to serve. Since 0.18.1 it also runs a project's release pipeline up to the owner gate, where one is adopted. |
@@ -159,6 +173,7 @@ removing any one leaves the rest working.
 | `gt-minimize` | Prunes a heavy session before you cut it: measures it and how long its prompt cache stays warm, keeps the few things worth keeping, and tells you to `/compact` or `/clear` while that is still cheap. |
 | `gt-settings` | Shows and changes everything the plugin does on its own — component drift checking, the version check, orphaned-worker detection, the unpushed-commit check, the session-start MUST DO and handoff surfacing (and where a waiting handoff is shown: every session, only in its project, or only on request), the pre-commit test gate, the parallel-work budget, the protected-path prompt, and the settings each installed module adds (the report card, the close-out question, the upstream watch). Every automatic behaviour is registered here and every one can be switched off. |
 | `gt-route` | Mid-session: names what the session has actually become, says where its output belongs, and checks you are in the right project. For when a session has drifted from what it opened with, or you cannot name what you are doing. |
+| `gt-console` | Moves this terminal session into gt-console: the console carries the same conversation on once you end it here. |
 | `gt-next` | Says the one best next action from the vault, and why, in under five lines. No model call; shaped by your role. |
 | `gt-adopt` | *(0.22.0)* Lets gt work in a notes vault you already have, where your folders are not the ones gt expects: it inspects the vault read-only, proposes a layout manifest, and writes it only after your yes. |
 | `gt-disposable` | *(0.22.0)* Runs work a gate refuses on this machine in a throwaway VM or container instead, without loosening the gate: the tree is copied in, the command runs, you get the exit code and output, and the guest is destroyed. |
@@ -183,14 +198,16 @@ end, and is switched with `/gt:gt-settings`.
 
 ## Install
 
-New to the terminal? The [animated install guide](https://htmlpreview.github.io/?https://github.com/shaven/golden-thread/blob/main/golden-thread-plugin/golden-thread/0.22.1/help/artifacts/install-guide.html) walks from a bare Mac or Windows PC to a first session, one screen per step.
+New to the terminal? The [animated install guide](golden-thread-plugin/golden-thread/0.23.0/help/artifacts/install-guide.html) (open the file in a browser) walks from a bare Mac or Windows PC to a first session, one screen per step.
 
 **From inside Claude Code (no terminal):**
 
 ```
-/plugin marketplace add shaven/golden-thread
+/plugin marketplace add <github repo>/golden-thread.git
 /plugin install gt-all@golden-thread-plugin
 ```
+
+`<github repo>` stands for the GitHub address that holds the gt repository (see INSTALL.md).
 
 `gt-all` installs gt and every module in one step (use `gt@golden-thread-plugin` for gt alone).
 Restart Claude Code, and the first session says gt is not set up yet: run `/gt:gt-setup`. It asks, in
@@ -205,10 +222,10 @@ bash golden-thread-plugin/install.sh --vault <path>
 ```
 
 At a terminal a new install asks the same first question; `--all-modules` and `--core-only` answer it.
-Either route installs gt and every **module** that is on. Twelve ship: `wiki`, `demo`,
+Either route installs gt and every **module** that is on. Sixteen ship: `wiki`, `demo`,
 `watch`, `report-card`, `flow`, `visualize` and `usage` are on by default; `pane` (new in 0.21.0, the gt button pane) is asked at install; `farm` is off for a
 fresh install and kept on when you upgrade from a gt that had `/gt:gt-farm`; `lotr` (new in
-0.17.11) is off until you ask for it with `--with lotr`; `workflow` (new in 0.21.4, saved chains of steps you run by name) is off until you ask for it with `--with workflow`; `recall` (new in 0.22.0, vault page ranking for a question) is off until you ask for it with `--with recall`. Choose with `--list-modules`,
+0.17.11) is off until you ask for it with `--with lotr`; `workflow` (new in 0.21.4, saved chains of steps you run by name) is off until you ask for it with `--with workflow`; `recall` (new in 0.22.0, vault page ranking for a question) is off until you ask for it with `--with recall`. `ai-translator` (new in 0.23.0, one shared loopback translator for running a session on OpenAI or Gemini; not a command you run in the vault) is off until you ask for it with `--with ai-translator`; `aiproxy` (new in 0.23.0, an optional single-backend translator that lets an OpenAI-shaped provider be the one main provider of a session) is off until you ask for it with `--with aiproxy`; `bridge` (new in 0.23.0, an encrypted mailbox in a private Git repository so Claude sessions on different machines can message each other) is off until you ask for it with `--with bridge`; `hermes` (new in 0.23.0, gt's vault memory and a tool guard for a Hermes agent host; untested against a real Hermes host) is off until you ask for it with `--with hermes`; `dart` (new in 0.23.0, DART builds, a preview for macOS) is off until you ask for it with `--with dart`. Choose with `--list-modules`,
 `--without <name>` and `--with <name>`; the choice is remembered. Re-running it upgrades from any older release to
 the newest, removing what old releases left behind and applying vault upgrades when your
 vault is committed. See the [Install Guide](golden-thread-plugin/INSTALL.md).
@@ -236,7 +253,7 @@ cannot be reached and the rules are not loaded — the banner names the cause.
 
 ## What it saves (measured, not claimed)
 
-![Golden Thread savings: without the Core rules a correct result costs 1.26x (measured); LOTR keeps main-context tokens down by 50% or more (estimated)](golden-thread-plugin/docs/gt-savings.png)
+![Golden Thread savings: without the Core rules a correct result costs 1.26x (measured); through LOTR, main-context growth on nine bulk tool reads fell by a median 74% (measured; 45-94% on eight reads, 16% on one small filtered call)](golden-thread-plugin/docs/gt-savings.png)
 
 Golden Thread costs tokens: the Core rules are re-sent on every prompt, and the hooks and agents
 add work. It also saves tokens in several ways. The `gt-usage` module keeps a **savings ledger** on
@@ -247,7 +264,7 @@ from measured inputs), or *design* (a claim no measurement backs yet, never coun
 | Mechanism | What it saves | Evidence |
 |---|---|---|
 | **Core rules** | Rework. Same coding tasks, rules on vs off, every failed run re-prompted until correct: a correct result cost **1.26×** as much with the rules off (90-run A/B benchmark on Opus, Sonnet and Haiku, 2026-10-11; every failed run re-prompted until correct; weighted by a real model mix); 34/45 runs were right first time vs 44/45 with them, and 7 of 15 replies pasted a live API key vs 0 of 15 | the same benchmark (self-verified, measured) |
-| **LOTR gateway** | Tool payloads kept out of the main conversation: 98% fewer main-context tokens over 25 Jira queries | One measured session (measured); details below |
+| **LOTR gateway** | Tool payloads kept out of the main conversation: a median 74% less main-context growth across nine bulk reads (45-94% on eight, 16% on one small call), and 98% fewer main-context tokens over 25 Jira queries | Nine-read test and one 25-query session (self-verified, measured); details below |
 | **Agents keeping dumps out of context** | A subagent reads the large output and returns a summary; the main session never carries the raw text | Per agent run, from the transcripts (estimated) |
 | **Agent model tiers** | Routine agent work runs on a cheaper model than the session's. The row goes negative when an agent runs on a pricier model than its session, and the ledger shows that too | Per agent run, priced at list (estimated) |
 | **Cache-expiry guard** | Compacts an idle session before its prompt cache expires (in place, inside the open session, since 0.21.2), instead of paying a full cache rebuild | Per cut (estimated) |
@@ -256,7 +273,11 @@ from measured inputs), or *design* (a claim no measurement backs yet, never coun
 
 On the author's machine over one week the ledger showed the Core rules avoiding about 34 times
 their own token cost (estimated: the benchmark factor applied to measured usage). The graphic uses
-a 50% Opus model mix and shows LOTR at a conservative 50%.
+a 50% Opus model mix. Its LOTR panel is measured, not estimated: nine bulk tool reads, each done
+directly and through a delegated agent on a simulated server (21 headless runs, 2026-10-04,
+self-verified). Main-context growth fell by a median 74% (82% with all nine pooled, 13,999 vs
+78,160 tokens); eight reads saved 45-94%, and one small filtered call saved 16%. List-price cost
+moved less than tokens, $0.79 to $0.72 over the nine pairs.
 
 See your own figures with `/gt-usage:gt-usage-savings`. Tokens are the unit; dollars are list price.
 Set `savings_billing api` if your account is billed per token, and the report names them as spend
@@ -419,7 +440,7 @@ costly, so a broken hook announces itself.
 
 | Path | What it is |
 |---|---|
-| `golden-thread-plugin/golden-thread/<ver>/` | The `gt` plugin — 40 skills, scripts, templates, hooks, packs |
+| `golden-thread-plugin/golden-thread/<ver>/` | The `gt` plugin — 43 skills, scripts, templates, hooks, packs |
 | `golden-thread-plugin/golden-thread-wiki/<ver>/` | Module `wiki` (plugin `gt-wiki`) — 5 skills for LLM wiki vaults |
 | `golden-thread-plugin/golden-thread-demo/<ver>/` | Module `demo` (plugin `gt-demo`) — the guided PizzaBot 3000 tour |
 | `golden-thread-plugin/golden-thread-watch/<ver>/` | Module `watch` (plugin `gt-watch`) — follow upstream git repos, P0 on a security fix |
@@ -450,7 +471,7 @@ alongside the code they describe. Start with Getting Started; the Manual is the 
 | [Getting Started](golden-thread-plugin/ONBOARDING.md) · [PDF](golden-thread-plugin/ONBOARDING.pdf) | A guided first session in six steps, about fifteen minutes |
 | [User Manual](golden-thread-plugin/MANUAL.md) · [PDF](golden-thread-plugin/MANUAL.pdf) | Complete reference: every skill, the vault layout, verification, the promotion ladder |
 | [Install Guide](golden-thread-plugin/INSTALL.md) | Installing gt and its modules, choosing modules, upgrading and rolling back, wiring the hooks, adopting an existing vault |
-| [Animated Install Guide](https://htmlpreview.github.io/?https://github.com/shaven/golden-thread/blob/main/golden-thread-plugin/golden-thread/0.22.1/help/artifacts/install-guide.html) | From a bare Mac or Windows PC to a first session, one screen per step, with the optional LOTR and farm modules |
+| [Animated Install Guide](golden-thread-plugin/golden-thread/0.23.0/help/artifacts/install-guide.html) | From a bare Mac or Windows PC to a first session, one screen per step, with the optional LOTR and farm modules |
 | [Obsidian & Daily Workflow](golden-thread-plugin/OBSIDIAN-WORKFLOW.md) · [PDF](golden-thread-plugin/OBSIDIAN-WORKFLOW.pdf) | Living in the vault day to day — daily notes, properties, Dataview |
 | [Farming to Your Own Hardware](golden-thread-plugin/FARM-LOCAL-ENGINES.md) · [PDF](golden-thread-plugin/FARM-LOCAL-ENGINES.pdf) | Running open-weights models on machines you already own as gt-farm engines: what to measure, how to size a node, the service table, the sender, and the savings ledger |
 | [Spending Fewer Tokens](golden-thread-plugin/TOKEN-SAVINGS.md) · [PDF](golden-thread-plugin/TOKEN-SAVINGS.pdf) | Every way to make gt and Claude Code use less of your allowance: what to turn on, what you will notice, what each saves, and recommended settings |
@@ -562,7 +583,7 @@ Full reference, including exit codes, in the
 ## Maintenance is code, not judgement
 
 The dangerous failure is not the fact you never captured — it is the fact you captured,
-kept, and still serve after reality moved on. `gt_lint.py` runs 30 deterministic checks
+kept, and still serve after reality moved on. `gt_lint.py` runs 32 deterministic checks
 (broken links, orphans, index gaps, scope leaks, 90-day staleness, superseded sources),
 `core-unenforced`, which catches a rule that is **stored but never re-asserted** — the
 exact failure this system exists to close — and `adr-collision`, which catches two
@@ -653,11 +674,15 @@ Two scripts in `golden-thread-wiki` come directly from Jonathan's work:
 
 Newest first. Each entry is the note that used to sit at the top of this file.
 
+### 0.23.0 (unreleased)
+
+**0.23.0: a session-only provider picker, optional modules, and a stricter farm.** `gt_provider.py run NAME` starts one session with one named provider; `gt-ai-translator` (off by default) lets an OpenAI- or Gemini-shaped provider be that session's main provider; `gt-bridge` is an encrypted mailbox between Claude sessions on different machines; gt-farm 0.21.5 refuses a send to an engine without a determined max context and gates review and agent work on bug checks and orchestration grades. The full list is in the [CHANGELOG](CHANGELOG.md).
+
 ### 0.22.1
 
 **0.22.1: one setting for the token-saving settings, a hold for automatic cuts, and a clear that reads its own handoff.** `gt_settings.py set usage_plan max` (or `/gt-usage:usage-plan max`) sets the whole group, `min` the safe few, and `off` puts back exactly what you had; change one setting afterwards and it reads `custom (based on max)`, and `usage-plan changes` lists what was changed. `/gt-usage:usage-plan hold` stops all four automatic cuts for one session. An automatic clear now loads its handoff into the fresh session with nothing to press. The cut advisor stays quiet while a cut happens by itself. No default changes.
 
-### 0.22.0
+### 0.22.0 (unreleased)
 
 **0.22.0: gt checks more of what it writes, reads and installs before trusting it, and the savings report has measured rows.** An install guard scans what a command is about to install (`install_guard`), add-on writes to skills, plugins and MCP config always prompt (`addon_writes`), new or changed skills, plugins and CLAUDE.md files are scanned once (`addon_scan`), MCP tool descriptions are pinned (`mcp_pin`), unused skills of your own are listed (`gt_skill_report.py`), and past sessions can be searched on request (`session_search`, off by default). Several checks run on an island with no network and no disk writes. The install guide gains optional LOTR and farm steps. gt-farm gains agent farming (a hosted model fixes code on a copy of one repo, with a budget, a share that grows only while results hold up, and an off switch; `farm_share`, `farm_agent_budget_usd_day`), hosted-model calibration, and a model-selection export for opencode and Codex.
 
@@ -761,7 +786,7 @@ you is that packs are reviewed before merge.
 Golden Thread has **no plugin runtime** — nobody's code runs on your machine as a
 third-party add-on. Contributions arrive as **packs**: plain JSON data, reviewed and
 merged into gt itself, after which they are first-party and held to the same release
-gate as everything else. See [SUBMISSIONS.md](SUBMISSIONS.md).
+gate as everything else. See `SUBMISSIONS.md`.
 
 The packs now have consumers. **`/gt:gt-scan`** checks code against the language
 definitions in effect on this machine — and knows nothing about any language itself, so
@@ -808,8 +833,7 @@ one core, and the tools here honour it: `tests/run.sh` and `dev/render-pdfs.sh` 
 and so will anything Claude writes while the rule is active. **The first sign is
 usually your fans** — a suite that used to hold one core at 100% now holds sixteen at
 400%+, and Activity Monitor fills with `python3` or `Google Chrome` processes that all
-disappear when the run ends. That is the feature working, not a runaway job. The
-measurement behind it: the test suite went from 509s to 108s, 4.7x.
+disappear when the run ends. That is the feature working, not a runaway job. Measured: the test suite went from 509s to 108s, 4.7x.
 
 **You are in charge of how much of your machine it may use.**
 
@@ -822,19 +846,19 @@ gt_settings.py show                    # what is currently allowed
 ## How it's tested
 
 <!-- gt:tests:begin -- generated by golden-thread-plugin/dev/help_record.py build; do not edit -->
-**14,190 tests in 608 files**, counted from `golden-thread-plugin/tests/` the way the test runner loads them, each time the help page is built. By kind (sorted by test name, so approximate): 11,056 functionality, 2,521 invalid input, 613 adversarial. These say what is tested, not that a particular run passed; a release ships only on a passing run of all of them.
+**37,549 tests in 2,452 files**, counted from `golden-thread-plugin/tests/` the way the test runner loads them, each time the help page is built. By kind (sorted by test name, so approximate): 29,434 functionality, 7,056 invalid input, 1,059 adversarial. These say what is tested, not that a particular run passed; a release ships only on a passing run of all of them.
 
 | Area | Tests | Files | What they check |
 |---|---:|---:|---|
-| Install, upgrade and uninstall | 1,174 | 53 | A fresh install, an upgrade from any earlier release, a failed install rolled back, and an uninstall that leaves nothing behind, on macOS, Linux and Windows. |
-| Security guards | 1,720 | 61 | The security level, paranoid and its action tokens, gt unlock, sandbox mode, protected paths and the push and commit fingerprints: each refuses what it should and allows what it should. |
-| Secrets | 118 | 6 | No credential is shipped, logged or written into the vault, and the secrets scan finds the ones it must. |
-| LOTR gateway | 1,817 | 66 | The gateway to GitHub, Jira and Microsoft 365: reads stay reads, writes and sends need the right approval, sign-in tokens are handled safely. |
+| Install, upgrade and uninstall | 1,493 | 70 | A fresh install, an upgrade from any earlier release, a failed install rolled back, and an uninstall that leaves nothing behind, on macOS, Linux and Windows. |
+| Security guards | 3,159 | 153 | The security level, paranoid and its action tokens, gt unlock, sandbox mode, protected paths and the push and commit fingerprints: each refuses what it should and allows what it should. |
+| Secrets | 177 | 13 | No credential is shipped, logged or written into the vault, and the secrets scan finds the ones it must. |
+| LOTR gateway | 2,449 | 112 | The gateway to GitHub, Jira and Microsoft 365: reads stay reads, writes and sends need the right approval, sign-in tokens are handled safely. |
 | File and network brokers | 322 | 9 | The routes an assistant uses to read, write and fetch: limits, allow lists and refusals. |
-| Vault writes and Core rules | 915 | 51 | Every vault write goes through the queue, nothing overwrites another session's work, and the Core rules are injected and checked on every turn. |
-| Docs, help and release checks | 626 | 40 | The manual, this help page and the release notes match the code, and the release gates themselves work. |
-| Modules | 2,650 | 104 | The optional plugins beside gt: each installs, runs and removes cleanly. |
-| Commands and everyday workflows | 4,848 | 218 | Everything else gt does: tasks, handoffs, linting, promotion, scanning, the daily note and the rest of the commands. |
+| Vault writes and Core rules | 2,609 | 142 | Every vault write goes through the queue, nothing overwrites another session's work, and the Core rules are injected and checked on every turn. |
+| Docs, help and release checks | 699 | 54 | The manual, this help page and the release notes match the code, and the release gates themselves work. |
+| Modules | 8,110 | 440 | The optional plugins beside gt: each installs, runs and removes cleanly. |
+| Commands and everyday workflows | 18,531 | 1459 | Everything else gt does: tasks, handoffs, linting, promotion, scanning, the daily note and the rest of the commands. |
 <!-- gt:tests:end -->
 
 The suite itself lives in the development repository; it is not part of this published copy.
@@ -847,9 +871,9 @@ independent security audit. [`SECURITY.md`](golden-thread-plugin/SECURITY.md) sa
 
 If you are using Golden Thread, or tried it and bounced off, I would like to hear about
 it. Questions, ideas, and "this worked for me" belong in
-[Discussions](https://github.com/shaven/golden-thread/discussions). Bugs and anything
+[Discussions](../../discussions). Bugs and anything
 that behaved differently from the documentation belong in
-[Issues](https://github.com/shaven/golden-thread/issues). Both are read.
+[Issues](../../issues). Both are read.
 
 ## License
 

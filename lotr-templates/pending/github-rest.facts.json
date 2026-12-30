@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "template": "github-rest",
+  "service": "GitHub (REST API)",
+  "archetype": "http-rest",
+  "researched": "2026-11-12",
+  "researcher": "claude, from GitHub's REST API documentation (gt 0.23.0 wizard build; owner to review before signing)",
+  "facts": [
+    {
+      "id": "f1",
+      "field": "connect.base_url",
+      "value": "https://api.github.com",
+      "claim": "GitHub's REST API is served from https://api.github.com.",
+      "source": "https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api",
+      "retrieved": "2026-11-12",
+      "state": "unverified",
+      "evidence": "The page's request examples use https://api.github.com/octocat; it names no base URL in words."
+    },
+    {
+      "id": "f2",
+      "field": "connect.auth_scheme",
+      "value": "bearer",
+      "claim": "A personal access token is sent as Authorization: Bearer TOKEN.",
+      "source": "https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api",
+      "retrieved": "2026-11-12",
+      "state": "unverified",
+      "evidence": "\"you can use Authorization: Bearer or Authorization: token to pass a token\"; fine-grained tokens are recommended over classic."
+    },
+    {
+      "id": "f3",
+      "field": "network.hosts",
+      "value": [
+        "api.github.com"
+      ],
+      "claim": "Every REST call goes to api.github.com; no sign-in host is involved with a personal access token.",
+      "source": "https://docs.github.com/en/rest/authentication/authenticating-to-the-rest-api",
+      "retrieved": "2026-11-12",
+      "state": "unverified",
+      "evidence": "The page sends each request to the API host with a header; it names no other host."
+    },
+    {
+      "id": "f4",
+      "field": "smoke.op",
+      "value": "GET /user",
+      "claim": "GET /user returns the authenticated user and changes nothing (a harmless read for the smoke test).",
+      "source": "https://docs.github.com/en/rest/users/users",
+      "retrieved": "2026-11-12",
+      "state": "unverified",
+      "evidence": "\"GET /user\" (Get the authenticated user); without read:user it returns the public profile. The page does not list fine-grained permissions."
+    }
+  ],
+  "choices": [
+    {
+      "decision": "share store:github-pat with the hosted MCP template",
+      "because": "one token for both GitHub routes; setup asks once",
+      "facts": [
+        "f2"
+      ]
+    },
+    {
+      "decision": "smoke GET /user",
+      "because": "it needs no owner or repository, so it works for every account",
+      "facts": [
+        "f4"
+      ]
+    }
+  ],
+  "open": [
+    "Which fine-grained permissions GET /user needs is not stated on the users page.",
+    "The pull request, issue and search operations come from the github profile in lotrlib/profiles.py, not from this sheet."
+  ]
+}

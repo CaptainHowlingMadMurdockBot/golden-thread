@@ -1,0 +1,9 @@
+{
+  "id": "lotr",
+  "title": "LOTR",
+  "template": "lotr.html",
+  "help": "lotr-connections",
+  "data": ["scripts/lotr_ui_page.py"],
+  "proposals": ["lotr-request"],
+  "description": "LOTR connections and whether each works, enrolled machines, which operations read, write or need a confirmation, and what protects each. Read-only; changes are requests to Claude or commands to copy."
+}

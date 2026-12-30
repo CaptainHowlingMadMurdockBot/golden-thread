@@ -1,0 +1,8 @@
+{
+  "id": "lotr-agents",
+  "title": "LOTR agents",
+  "template": "lotr-agents.html",
+  "help": "lotr-agents",
+  "data": ["scripts/lotr_agents_page.py"],
+  "description": "The agents that reach services through LOTR: the ones shipped with gt-lotr and the ones you made, with what each can do. Read only."
+}

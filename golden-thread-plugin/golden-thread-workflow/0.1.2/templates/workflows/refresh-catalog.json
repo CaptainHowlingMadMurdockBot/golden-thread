@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "refresh-catalog",
+  "title": "Refresh what this Mac can do",
+  "description": "Gathers what this machine can do (connected systems, gt tools, local engines, agents, skills) into the workflow catalog, so new workflows can be built from lists. Reads only; writes only the catalog folder.",
+  "personas": [
+    "operations"
+  ],
+  "say": "Refresh the workflow catalog.",
+  "on_fail": "stop",
+  "notes": [
+    "Runs unattended: it never asks, skips the vault, and offers no new change or send (those wait for a refresh at your terminal).",
+    "Schedule it daily, or every 60 minutes: gt_workflow.py schedule refresh-catalog --every 60 (after copying it)."
+  ],
+  "steps": [
+    {
+      "id": "refresh",
+      "kind": "run",
+      "title": "Refresh the catalog",
+      "script": "gt_workflow_catalog.py",
+      "args": [
+        "refresh",
+        "--unattended"
+      ],
+      "timeout": 420
+    }
+  ]
+}

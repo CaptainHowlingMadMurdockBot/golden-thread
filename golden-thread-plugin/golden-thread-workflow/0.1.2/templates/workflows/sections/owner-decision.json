@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "section": "owner-decision",
+  "title": "Stop and ask the owner",
+  "description": "One checkpoint for the person: the run stops, shows the question, and goes on once it is answered.",
+  "inputs": [
+    {
+      "name": "question",
+      "required": true,
+      "prompt": "What should the owner be asked?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "ask",
+      "kind": "you",
+      "title": "Ask the owner",
+      "message": "A decision is needed before this goes on.",
+      "question": "{{inputs.question}}"
+    }
+  ]
+}

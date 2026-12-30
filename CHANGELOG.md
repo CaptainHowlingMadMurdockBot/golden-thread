@@ -18,6 +18,890 @@ release's own summary line, kept short rather than reconstructed after the fact.
 
 ---
 
+## gt 0.23.0 — DRAFT, not released
+
+A session-only provider picker, and an optional module that lets an OpenAI-shaped provider be the one main provider of a session.
+
+### Provider picker: choose the provider for one session
+
+- **New: `gt_provider.py list [--all] | check NAME | run NAME [--] [CMD ...]`.** `run` starts Claude Code (or `CMD`) with the
+  environment for one named provider, for that session only. It writes no file, stores no credential, and has no `--model`.
+  A session has one main provider; every other provider is a farm endpoint (`/gt-farm:gt-farm`), never mixed into the same session. [tests: test_gt_provider]
+- **`gt_addon_scan.py` knows the new modules** (`gt-ai-translator`, `gt-bridge`) as gt's own, so the add-on scan does not list them as foreign. [tests: test_gt_addon_scan]
+
+### New optional module `gt-ai-translator` (off by default): a daemon, or a translator per session
+
+- **A loopback translator for OpenAI, Gemini and templated providers**, one Node file. `node proxy.js daemon install` installs it as
+  a service (a launchd agent, a systemd `--user` unit, a Windows logon task) run by gt's interpreter through `gt_translator_exec.py`,
+  which verifies proxy.js against the module's MANIFEST at every start, holds the instance lock and supervises node; the install
+  proves the new daemon and puts the old unit back when it does not. `gt_provider.py run translator-openai` (or `translator-gemini`)
+  runs a session through the daemon when it proves itself, else through `node proxy.js run`, a translator of its own. [tests: test_gt_ai_translator, test_gt_translator_exec, test_gt_provider]
+- **Each session's token is bound to one provider and lives only while its launcher holds a lease.** The daemon proves itself first
+  (an HMAC over a fresh nonce, keyed with the token's hash), so a process squatting on the port learns nothing; if the daemon goes,
+  the session's whole process tree is paused until it proves itself again, at most `pause_limit_minutes` (10), then it ends cleanly.
+  `clients revoke` kills a token within a second. [tests: test_gt_ai_translator]
+- **Keys come only from the OS key store** (Keychain, Secret Service, a DPAPI file on Windows; a warned mode-600 file as the last
+  resort), never from the environment; Claude models are refused in templates and in every request. [tests: test_gt_ai_translator]
+- **The bridge runner's engine** runs each request through the daemon (`session`) when it is ours, else through `run`. [tests: test_gt_bridge_runner]
+- **Not tested:** a real provider key; the systemd unit, socket activation and the Windows task, Job Object and exclusive port bind on
+  a real machine. [no-test: a statement of what was not tested]
+
+### BREAKING (gt-ai-translator, gt_provider)
+
+- **`proxy.js start`, `stop`, `status`, `settings` and `serve`, `PROXY_PORT`, `GT_AI_IDLE_SECONDS`, the token and pid files and the
+  test upstream variables are gone.** Use `gt_provider.py run translator-<provider>`, `proxy.js session` or `proxy.js run`. [tests: test_gt_ai_translator]
+- **A provider key in the environment is ignored**, and the old `~/.claude/gt-aiproxy/keys` folder is never read: store keys in the
+  OS key store (service `gt-aiproxy`, or `~/.config/gt-aiproxy/keys`, mode 600; the name is kept). [tests: test_gt_ai_translator]
+- **`gt_bridge_install.py --translator` is gone**; node and proxy.js come only from gt's own check. [tests: test_gt_bridge_runner]
+- **Proxied picker entries refuse a settings override**, and every entry clears `CLAUDE_CODE_USE_*`: `translator-*` entries
+  refuse to start while a settings file or `--settings` value sets an `ANTHROPIC_*`, `CLAUDE_CODE_USE_*`, `CLAUDE_CONFIG_DIR` or
+  proxy variable, or `apiKeyHelper`; `anthropic-direct` no longer keeps `CLAUDE_CODE_USE_BEDROCK` and the like from the shell. [tests: test_gt_provider]
+- **A proxied session gets only an allow-list of variables**: no `HTTPS_PROXY`/`NO_PROXY`, `SSH_AUTH_SOCK`, `XDG_*` or `GH_TOKEN`,
+  so behind a corporate proxy its own WebFetch and remote MCP servers fail. [tests: test_gt_ai_translator, test_gt_provider]
+
+### New optional module `gt-bridge`
+
+- **An encrypted mailbox in a private Git repository you own**, so Claude sessions on different machines can message each other.
+  Every message is encrypted and authenticated; a forged, tampered or replayed file locks every machine until a person unlocks
+  it in a terminal. `keys-rotate` and `enroll-revoke` start a new key epoch; a machine with a stale bundle cannot send. macOS only for now. [tests: test_gt_bridge_abcore, test_gt_bridge_rotate, test_gt_bridge_hardening, test_gt_bridge_e2e, test_gt_bridge_cloud]
+- **An optional runner** answers a message from a sender you list: it runs the text as a prompt in a fresh headless Claude Code
+  session, confined by Claude Code's own sandbox and permission rules (its own folder, no home folder, no hooks or MCP servers, Bash
+  and WebFetch limited to the domains you allow; WebSearch is always allowed), and refuses to run unless its settings file is
+  exactly the one the installer wrote and Claude Code is 2.1.292 or newer. [tests: test_gt_bridge_runner, test_gt_bridge_sandbox]
+- **Not tested:** whether the sandboxed runner can read your real login keychain, where the bridge keeps its keys; real launchd;
+  Windows and Linux. In a run, `git init`, `git clone` and macOS `mktemp` with no arguments fail. [no-test: a statement of what was not tested]
+
+### gt-bridge: requests are checked before they run (authenticity build)
+
+- **Per-sender counters, late sequence refused.** The bridge flags a message whose sequence number skips ahead (`gap`) or is
+  old (`late`). Humans still read it, but the runner never runs it: it answers `refused: sequence <flag>` and acks. If `seen.json`
+  is lost, the counters are rebuilt from the machine's own archive. [tests: test_gt_bridge_policy, test_gt_bridge_runner]
+- **Request expiry.** Every message carries a sealed `expires` time; `send --expires-in SECONDS` sets it (default 7 days). An expired
+  message is delivered and readable but never run. The runner also refuses a request older than `max_request_age_seconds`
+  in `runner.json` (default 3600). Mail written before the upgrade and mail from the new code are quarantined as bad-format in both
+  directions, never a lock. [tests: test_gt_bridge_policy, test_gt_bridge_runner]
+- **Security level per device: `queue`, `status`, `approve`, `run`.** `enroll-create --level L` sets it (default `queue`);
+  `enroll-level --endpoint X --level L` changes it from the owner's terminal with presence. The master's runner reads the level from its
+  own signed copy of the config, so an edit in the shared repo does not change it. `queue` is never run and stays unread for a person;
+  `status` gets only the status reply; `approve` waits for a person; `run` runs as before. A missing level counts as `queue`. [tests: test_gt_bridge_policy, test_gt_bridge_runner]
+- **Out-of-band alerts through `alert.json`.** A local file in the bridge home, `{"command": [...]}`; absent means off. It must be owned
+  by you and not group or world writable. The bridge starts the command without waiting and writes a small JSON event
+  (event, host, endpoint, epoch, time, ids) to its stdin: never a subject, body, bundle, key or remote URL. A failing hook never
+  changes the exit code. Every machine also fires `config-changed` when the signed endpoint list, a level or the restart count changes,
+  and `epoch-moved` when it cannot verify. The hidden `gt_bridge alert-send --channel macos|relay|email` adapter hands an event to
+  `gt_reminder.py`. [tests: test_gt_bridge_policy]
+- **The status reply.** A request whose text is `status` (any case) at `status` level or above gets a reply built by the bridge with no
+  model call: per Mac the runner state, requests today against the daily cap, last sync, lock state, active listeners and flagged or
+  expired requests waiting; per session its name, status, age and the folder's last name only. Plain text plus a JSON block; at most 20
+  sessions. [tests: test_gt_bridge_policy, test_gt_bridge_runner]
+- **Long jobs in the status reply.** New `gt_job.py start|tick|finish|list` records a long job's progress on its Mac; the status
+  reply gains a `jobs` array (at most 20: state, done/total, time left, age; stalled after 600 s quiet), and `gt_bridge jobs` on the
+  controller tabulates the newest reply from each Mac with the time left and STALLED flags, no model call. `gt_bridge status-poll` sends one status request to each drone (skipped once
+  300 went that day); run it every 5 minutes with /loop or cron. The `max_status_per_day` default rises from 200 to 300 to fit 288 polls a day. [tests: test_gt_job, test_gt_bridge_policy]
+- **Status replies no longer pile up unread.** `gt_bridge jobs` archives the unread status replies after it shows them (it reads the archive too, and now takes the bridge lock), and `status-poll` archives those that came in since the last poll. [tests: test_gt_bridge_security_e2e]
+- **A drone that was off answers no old poll.** The runner acks an expired `status` request without replying. [tests: test_gt_bridge_security_e2e]
+- **Concurrent `gt_job.py tick` calls lose no update.** `tick` and `finish` hold one kernel lock for the jobs folder (`.lock`, never a link, never deleted), tried for about 5 s then a clear error; an unknown or finished id creates nothing. [tests: test_gt_job]
+- **Job files are read defensively.** `gt_job.py` reads a job only from a file named `<id>.json` for its own id (so a planted file cannot prune another job), cleans title, unit, note and host on every read, and never takes `updated` later than the file's write time; an `updated` still over a minute ahead (the clock went back) shows the job as stalled and never prunes it. [tests: test_gt_job]
+
+### gt-bridge: watchdog
+
+- **New: `gt_bridge watchdog [--limit-seconds N]`.** Lists requests started and unfinished past the limit, requests interrupted twice or
+  more in the last 24 hours, and unread requests past their expiry. Exit 0 when clean, 3 when something is stuck. It fires one `stuck`
+  alert per request id. It reads state only: it takes no lock, calls no model and kills nothing. [tests: test_gt_bridge_policy]
+
+### gt-bridge: approvals
+
+- **New: `gt_bridge pending | approve ID | deny ID`.** A request from an `approve`-level sender waits as pending and does not run. A person
+  at the owner's terminal, with presence, types the match number from the out-of-band notice to approve or deny. The runner runs it once,
+  and only if the text is unchanged since the request and the approval is still in time. Denied, expired and changed requests are answered
+  and acked. `pending` lists ids, senders, match numbers and expiry, no subject or body; `approvals.json` holds no subject or body.
+  [tests: test_gt_bridge_approvals_core, test_gt_bridge_approvals_cli, test_gt_bridge_runner_approvals]
+- **A match number is compared as a number.** `06` (as the alert and `pending` show it) and `6` are both accepted; anything but one or two digits is refused. [tests: test_gt_bridge_approvals_core]
+
+### gt-bridge: security requests bubble up to the controller
+
+- **A drone never prompts locally.** The runner of a drone loads only its own settings, with a `PermissionRequest` hook. The hook sends
+  one sealed `security:<id>` request to the controller's owner endpoint with the scrubbed command text, waits at most `GT_HOOK_WAIT`
+  seconds (default 300, maximum 600) and denies if nothing valid arrives. [tests: test_gt_bridge_permission_hook, test_gt_bridge_runner_hook, test_gt_bridge_security_transport]
+- **The controller only shows it.** The request is shown as untrusted. A human approves or denies with presence and the match number,
+  and the sealed reply goes back to the drone. A Claude session on the controller cannot approve. The runner never runs a `security`
+  message as a prompt. [tests: test_gt_bridge_security_controller, test_gt_bridge_security_transport, test_gt_bridge_security_e2e]
+- **The approver sees the target.** A non-Bash request's summary now carries the scrubbed target: the URL (WebFetch), the file (Read, Write, Edit, NotebookEdit; `<cwd name>/...` inside the work folder, else in full) or an MCP tool's arguments (path-like keys first, at most 200 characters with the cut counted, then every key name); the whole summary stays under 2000 characters, cut with `…`; the action hash is unchanged. [tests: test_gt_bridge_permission_hook]
+- **The scrubber shows intent and catches more.** Secrets are looked for with zero-width, bidi and tag characters removed, and each such character is shown as `<U+XXXX>`; a long MCP tool name is not redacted; URL passwords, `mysql`/`mariadb`/`sshpass` `-p` passwords and `--password=` are redacted; plain file paths and URL hosts are no longer redacted (32+ character tokens and `key=value` secrets still are). A redacted value is one word, and the approver sees `[REDACTED:holds-a-command]` when it could run something (or follows a line break, a line continuation or an empty `NAME= `) and `[REDACTED:several-words]` when it holds a space, never a plain `[REDACTED]` over either. [tests: test_gt_bridge_permission_hook, test_gt_bridge_permission_hook.D5Straddle, test_gt_bridge_security_controller]
+- **Only a drone at `approve` or `run` may ask.** The controller accepts a security request only from an `agent-host` endpoint whose level in its signed copy is `approve` or `run`; others are refused, counted and never shown. [tests: test_gt_bridge_security_controller]
+- **At most 3 pending security requests per drone.** A fourth is listed by `pending` as refused over the cap (and `approve` says so) until an earlier one is decided or expires. [tests: test_gt_bridge_security_controller]
+- **One alert per `watch` pass.** A burst of new security requests fires one `approval-pending` alert (the count and up to 8 id/match pairs), never one per request. [tests: test_gt_bridge_security_controller]
+- **A late reply is cleaned up.** A drone acks a `security-reply` whose request is gone or past its expiry (its hook was killed), and each send removes request files 2 minutes past their expiry. [tests: test_gt_bridge_security_transport]
+- **No security mail is left unread.** The owner's sync archives cancelled, expired and already-decided requests and their cancels; a drone's runner acks, each tick, a reply no hook is left to read. [tests: test_gt_bridge_security_e2e]
+- **A runner timeout sends the cancel its killed hook could not.** [tests: test_gt_bridge_runner_hook]
+- **A hook's cancel ends before the hook's 660 s timeout.** [tests: test_gt_bridge_security_transport]
+- **A submodule in the mail repo locks the relay before anything is applied.** The owner's sync refuses a fetched tree that holds a gitlink (a `commit` entry) at any path or spelling, locks with `unexpected-file`, and applies no outbox item; with `lockdown --restart` the mail is archived from git's objects. [tests: test_gt_bridge_relay]
+- **A non-ASCII MAC locks the chat instead of crashing.** [tests: test_gt_bridge_cloud]
+- **A lock alert's file name never reads as a link.** Dots and other characters outside letters, digits, `_` and `-` become `_`. [tests: test_gt_bridge_policy]
+- **Only a drone at `approve` or `run` gets the hook.** Below that its runs carry no `PermissionRequest` hook and follow the plain allow list, instead of waiting 300 s for a request the controller refuses. [tests: test_gt_bridge_runner_hook]
+- **Expired short-lived mail no longer blocks `keys-rotate` or `enroll-revoke`.** An expired status request or reply, or security request, reply or cancel, does not count; expired ordinary mail still does (it is unread), and so does anything in an inbox folder that is not a regular file (counted, never opened). [tests: test_gt_bridge_security_e2e, test_gt_bridge_policy]
+- **A member cannot block its own revocation.** `enroll-revoke --endpoint X` does not count mail to or from X and says `N unread item(s) from or to X dropped`. [tests: test_gt_bridge_security_e2e]
+- **A cut summary is always marked.** The hook keeps the summary within 3800 bytes as JSON as well as 2000 characters, so the 4096-byte request never cuts it; a cut anywhere ends with `…`, and the controller's second scrub no longer removes the `…` after a redaction. [tests: test_gt_bridge_permission_hook, test_gt_bridge_security_transport, test_gt_bridge_security_controller, test_gt_bridge_security_e2e]
+- **The second scrub changes no summary the hook made.** A cut never splits a redaction label (a cut label would turn plain on the second scrub); an MCP request's key names read `(args a, b)` (`keys:` was taken for a secret label, hiding the first name), and a typed `<U+` is shown as `<\U+`, so it never passes for a marked invisible character. [tests: test_gt_bridge_security_controller, test_gt_bridge_permission_hook, test_gt_bridge_permission_hook.D5Straddle.test_a_cut_never_splits_a_label]
+- **Not tested:** a real `claude -p` run through the runner's hook wiring, the two-Mac drill with real presence, Windows and Linux. [no-test: a statement of what was not tested]
+
+### BREAKING (gt-bridge)
+
+Known limits of the authenticity build; each changes what an existing setup does.
+
+- **Mail written before the upgrade is unreadable after it.** [tests: test_gt_bridge_policy, test_gt_bridge_install]
+- **The runner runs nothing until a sender is set to `run`.** Set a level with `enroll-level`. [tests: test_gt_bridge_policy, test_gt_bridge_runner]
+- **A request older than one hour is not run** (`max_request_age_seconds`, default 3600). [tests: test_gt_bridge_runner]
+- **A repo-writer edit while the master has its own change queued is overwritten without a lock.** [no-test: a known limit, documented and not enforced]
+- **Undelivered bad-format mail with no readable expiry blocks key rotation.** [no-test: a known limit, documented and not enforced]
+- **A sender whose clock is skewed has its requests refused.** [no-test: a known limit, documented and not enforced]
+
+### gt-farm: determined context, bug checks, effort
+
+- **The module is now gt-farm 0.21.5** (needs gt 0.23.0); gt-farm 0.21.4 is the release that shipped with gt 0.22.1 and stays in
+  the tree unchanged, so `install.sh 0.22.1` still installs it and ledger lines from the two builds carry different versions. [tests: test_farm_first_yes, test_marketplace]
+- **BREAKING: every farm send needs a determined max context.** A send to an engine with none is refused with the one-line fix
+  `gt_farm_calibrate.py ENGINE --context-only`. [tests: test_farm_context_guard, test_farm_send]
+- **Calibration records the max context** and no longer stores 4096 as a placeholder. [tests: test_farm_calibrate, test_farm_calibration]
+- **Fixed: the per-slot context formula was wrong by the slot count.** [tests: test_farm_context_guard, test_farm_calibrate]
+- **New service-table columns `effort` and `bind`.** `effort` (`off`, `low`, `medium`, `high`) is sent to OpenRouter engines only;
+  `bind` set to `no` sends the contract unbound. [tests: test_farm_send, test_farm_egress]
+- **New: `gt_farm_bugcheck.py` and a gate.** A task class whose name contains review, code, security, release, prod or deploy needs an
+  engine whose recent bug checks pass: 3 of 5 for hosted engines, 5 of 7 for local ones, one more for security, release, prod, deploy or
+  `ladder --important`. An unchecked engine is checked first. [tests: test_farm_bugcheck, test_farm_review]
+- **Orchestration grades now gate agent and orchestrator classes**: a class whose name contains `agent` or `orchestr` goes only to an engine whose `gt_farm_orchestrate.py` standing is qualified. [tests: test_farm_orchestrate.SendGate]
+- **The orchestrate gate now covers agent runs**: `gt_farm_agent.py run` and `farm` refuse an engine without a qualified standing with the send gate's line; calibration tasks are exempt. [tests: test_farm_agent.Refusals, test_farm_agent.CalibrationRunner]
+- **`record` refuses a prompt or completion count above 5,000,000** and marks its ledger line `self_reported: true`. [tests: test_farm_send.FarmSend]
+- **`--expect-output-tokens` above 100,000 is refused** on send, ladder and pipeline, so it cannot wave a tiny packet past the break-even. [tests: test_farm_send, test_farm_ladder.Pipeline]
+- **Diff packets get a required `trace` field** and one system sentence, so engines bound to a schema reason before they answer. [tests: test_farm_review, test_farm_probes]
+- **BREAKING: a calibration no longer subtracts Claude's spend from the Farmed packets row**; it is farm-side work, so its ledger line carries no `claude_spent_usd` and its tokens and dollars both stay 0 (lines already written still subtract). [tests: test_farm_calibrate, test_farm_hosted_calibration, test_savings_farm_net]
+
+### macOS: farm acceptance runs Apple's Python
+
+- **Farm acceptance on macOS runs Apple's Python, SQLite and git in gt's sandbox; a Python in /usr/local or /opt/homebrew is used first.** The sandbox lets a process ask about itself only (Apple's logging needs it; other processes stay hidden) and its PATH is fixed: `/usr/local/bin`, `/opt/homebrew/bin`, the real Command Line Tools or Xcode `usr/bin`, then `/usr/bin:/bin:/usr/sbin:/sbin`, with `GIT_CONFIG_NOSYSTEM=1` so Homebrew's git runs. The account's home from the password database is hidden as well as `$HOME`, and a `/System/Volumes/Data/...` spelling cannot reopen a hidden folder. Nothing is installed or recorded. A crash or an Apple `/usr/bin` shim that cannot run ends the farm output with a hint, and `/gt:gt-doctor`'s `sandbox-python` row names a broken first python3. [tests: test_sandbox_python, test_sandbox_python.RealHome, test_farm_workspace]
+
+### Tool vetting: one score per scan, and an opt-in advisory lookup
+
+- **New: every `gt_intake_scan.py` run prints one `SCORE:` line first** (SAFE, CAUTION, INCOMPLETE, TIMEOUT or DO NOT INSTALL) with the counts behind it, and the JSON report gains `score` and a `tier` (`serious` or `note`) on each finding. A credential-shaped string is a note for the install verdict but gt-ingest still stops on it (the line says `ingest STOPS (exit 1)`); exit codes and every existing key are unchanged. [tests: test_gt_intake_scan]
+- **The install guard reads the scanner's `tier` instead of keeping its own list of serious rules.** A scanner report with a finding that has no tier makes that target INCOMPLETE, never SAFE. [tests: test_install_guard]
+- **Fixed: a timed-out unit crashed the ingest pipeline's unit merge** (`KeyError: 'timeout'`); it is now an incomplete unit (survey exit 3) and the UNIT line says `INCOMPLETE (timeout)`. [tests: test_gt_ingest_pipeline]
+- **Fixed: a Keynote deck named `*.key` passed as clean text**; a `.key` file that is not PEM-shaped is now an unscanned document (INCOMPLETE), a real PEM key is still scanned. [tests: test_gt_intake_scan]
+- **New setting `intake_cve_lookup` (off by default) and `gt_intake_scan.py --cve-lookup`.** With both on, the scan sends the package name, ecosystem and exact version of each pinned dependency (PyPI, npm, Go, crates.io) to `https://api.osv.dev` and lists known advisories for runtime pins; dev, test and example pins are only counted. Turning it on needs a person at a terminal; it never runs under lockdown `strict`, against a scratch HOME, or from the install guard, and never changes an exit code or a verdict. Names are public-looking, not guaranteed public: a tree that configures a private index or registry skips that ecosystem. api.osv.dev is the one new network destination (see SECURITY.md). [tests: test_gt_intake_scan, test_gt_settings]
+
+### Cost of one subagent, and a per-file test runner
+
+- **New: `gt_savings.py agent-cost (--agent ID[,ID] [--session ID] | --transcript PATH) [--sum] [--json]`** (gt-usage). Reads one subagent's
+  transcript and `.meta.json`, read-only and streamed, and reports tokens (input, output, cache read, cache write), model, the effort
+  recorded on its assistant rows (`unknown` when absent), tool-use count, duration and the cost in token-equivalents. USD is always
+  labelled estimated, because `out_per_mtok` is null on every Anthropic price row. No message text is ever printed. [tests: test_savings_agent_cost]
+- **New (dev only): `dev/full_pass.py`**, a per-file test runner with a pinned fresh HOME per file, `-I`, a job cap, a per-file timeout,
+  and a new timestamped result set every run (`RESULTS.txt`, `results.json`, logs), with `--rerun-failed`. Not shipped. [tests: test_full_pass]
+
+### BREAKING (gt-workflow): a `you` step is confirmed only by a person at a terminal
+
+- **BREAKING: `--confirm STEP` of a `you` step now asks you to type a six-digit code at a real terminal**, as a shell step or a write does.
+  Before, the flag alone closed any `you` step, so anything that could run a command (Claude's Bash tool, `!`, a pipe, a scheduler)
+  could close a loop's owner card (`<loop>_exhausted`) for the owner. Now a confirm without a terminal, or with any answer but that code,
+  is refused and the card keeps waiting, saying why; there is no shim and no flag to skip it. A dry run, a resume without
+  `--confirm`, and `runs` still need nobody. Run the printed `--confirm` command yourself, at your own terminal. [tests: test_workflow_loop]
+
+<!-- changelog.d/C-console-readable-answers.md -->
+### gt console: readable answers, key facts, dropdowns, flows in a tab, a test-count script
+
+- **Answers are drawn as text, not raw marks.** **Bold**, `code`, lists, headings, code blocks and tables become real
+  elements at every level (tables with borders and a header; a wide one scrolls). Built with textContent only, never HTML,
+  by fixed rules: no model decides what prints (`claude-md.js`, `claude-md.css`). [tests: test_gt_ui_answer_text]
+- **Minimal always shows the answer.** The opening paragraph, the first table, up to six key facts (a "Label: value"
+  bullet whose value holds a number, shown as a small grid with the numbers in the accent colour) and the closing
+  question. "Show the rest (N more lines)" opens the rest. A stamp-only answer ("what time is it") is no longer hidden. [tests: test_gt_ui_answer_text, test_gt_ui_console]
+- **View flow opens in a browser tab of its own.** The workflow editor offers dropdowns: Claude and agent steps get Model
+  and Effort; engine service and pool come from the farm service table by script; connection, operation and agent from
+  what the machine knows. "Other (type it)" and as-written values stay. [tests: test_gt_ui_flowtab, test_workflow_editor_dropdowns]
+- **`dev/test_counts.py`**: the release's own test count and its functionality / invalid / adversarial split, collected
+  not run. A grep or a model must not be used to quote a test count. [tests: test_gt_ui_answer_text,
+  test_gt_ui_console, test_gt_ui_flowtab, test_workflow_editor_dropdowns]
+<!-- /changelog.d/C-console-readable-answers.md -->
+
+<!-- changelog.d/D2.md -->
+### Anchor sessions, run windows and the T3 adoptions (design-27 D2)
+
+- **Run windows.** Workers (bridge runner runs, Mission Control drones) start only inside a run window, opened from a
+  Claude Code session you started yourself: `gt_anchor.py open --hours H [--runs N --usd X --parallel P]`. A fresh
+  Touch ID, worded by gt unlock itself, names the hours and caps; a touch given a minute earlier for something else
+  does not count. One window per Mac; it ends at its end time (12 h at most), when the anchor session exits, or on
+  `gt_anchor.py close`. The unlock authority issues the window id and end time and keeps a record bound to them, the
+  caps, the tool ceiling and the anchor; a window file written without the touch, or edited afterwards, gets no worker,
+  and a closed window cannot be reopened by editing the file. A restart of the unlock authority closes open windows
+  (fails closed). [tests: test_gt_anchor, test_unlock_confirm_action]
+- **`confirm_action`** in gt unlock: one fresh factor for one action of a closed table, never a step-up and never a
+  grant; the prompt names the requester's process chain; at most 3 prompts a minute across every requester. Window
+  open is asked from a Claude session only; decisions, enrolment and pairing from a person's terminal only (friction,
+  not a boundary: the prompt is the gate). [tests: test_unlock_confirm_action]
+- **Drones**: `gt_drone.py start` checks the window first (no attempt spent without one); the supervisor reserves its
+  slot (a supervisor started by hand meets the same hard cap), its budget is min(unit left, the window's), and it is
+  killed within about 5 s of the window closing. Edit and Write on the plan's write scopes need a plan grant the owner
+  approves at the Mac (`gt_anchor.py approve <grant id>`: a fresh touch and the match number), with a launch count per
+  unit (3, or 3 x rounds, at most 18); every launch consumes one. The write scopes are copied to a tar checkpoint before
+  each launch (2 GB / 200,000 files each, 10 GB a window, first and latest two kept); `gt_anchor.py restore` puts one
+  back. `gt_anchor.py status` reports a grant whose counts disagree with the execution journal as grant-tamper.
+  [tests: test_gt_drone_window, test_gt_anchor_grants, test_gt_drone]
+- **Review-loop pump**: `gt_anchor.run_pump` runs the workflow module's `gt_review_loop.py tick --window <id>` from the
+  hooks folder under fixed rules (password-database home, absolute interpreter, fixed environment, its own process
+  group killed after 120 s, one at a time, skipped when integrity is on and the file is not sealed); `gt_anchor.py
+  pump` runs it on a core-only install. [tests: test_gt_anchor_pump]
+- **mc_remote**: one fail-closed machine switch for network bridge remotes and the phone relay; on only when set to
+  exactly "on" (a fresh touch at a terminal) AND the unlock policy scope `gt:mc:remote` is not deny. A work Mac's
+  root-owned admin policy pins it to deny. `gt_doctor` shows "remote paths off (mc_remote)". [tests: test_mc_remote_setting]
+- **Prompt line**: the anchor session gets `mc: window 3h12m left, runs 4/20, $2.10/$10, mail waiting 2, approvals
+  pending 1` on every prompt (counts only). [tests: test_gt_anchor_hookline]
+- **Windows**: liveness checks no longer call `os.kill(pid, 0)` (on Windows that sends CTRL_C_EVENT); they use
+  `gt_ipc.pid_alive`. [tests: test_gt_ipc_pid_alive]
+- **BREAKING**:
+  - Drones (and runner runs) need an open run window; drones that write the plan's scopes need an approved grant.
+  - `mc_remote` is absent after the upgrade, so network bridge sync and the phone relay stop on every bridge Mac until
+    `gt_settings.py set mc_remote on` is run once, at a terminal, with Touch ID. The work Mac leaves it off.
+  - Phone pairing from a gt_ui started by a Claude session or by launchd is refused; pair at a terminal.
+  - Runner runs get no network unless an `effect:` request is approved (`gt_bridge approve`); member Macs refuse
+    `effect:` requests (Bash network work sent there fails). The launchd runner tick is retired (`gt_bridge_runner.py
+    serve` runs from the anchor) and `gt_bridge_service.py window` is gone. Mail older than max_request_age_seconds is
+    refused even if it waited for a window.
+  - `gt_bridge approve/deny` and the enrolment commands ask for a fresh touch every time; web-page approvers expire
+    after 30 days (`gt_bridge enroll-renew --all-pages` once after the upgrade).
+  - The phone page must be redeployed (per-phone paths, scopes, receipts, cursor); up to 3 phones, 30-day pairings.
+  - A drone plan grant is bound to its work folder as well as its plan and window: the same plan in another folder
+    needs its own grant, and `gt_anchor.py approve` shows the folder (the touch prompt names its key).
+  - `gt_bridge approve/deny <id>` for a drone's security request asks a fresh touch every time (no 60 s old step-up);
+    every decision now shows the request (and an `effect:` request's NETWORK notice) before the touch.
+  - gt unlock refuses a requester whose process chain is longer than 256 links (it never reaches the root). [tests: test_gt_anchor, test_gt_drone_window, test_mc_remote_setting, test_gt_phone_relay_clients]
+- **Work Mac:** `install.sh --work-mac` records the choice and prints the one root command (no secret in it) that
+  writes the administrator file pinning remote paths off; `gt_doctor` warns until it is there, louder when mc_remote
+  is on. An administrator file also turns gt unlock's policy on for that Mac. [tests: test_mc_remote_setting]
+- **Hardening from the code review:** a damaged or closed window never comes back (every window id it may be bound to
+  is dropped; a drop the authority missed is retried at every close and status, and no worker starts meanwhile); a
+  slow answer from gt unlock is retried before a window is closed (a restart of gt unlock closes open windows at the
+  next worker start); checkpoints read no file over the cap and never hold the window's lock while copying; a closed
+  window's drone is killed with its whole process tree and settles (its row ends killed:window_closed); restore
+  re-checks the tree after the touch and never writes through a link (a single-file scope restores too); a damaged
+  window whose id is lost drops every run-window record (one window per Mac); a ward that finds no slot is a failed
+  start, never charged; the phone's window close acts on the relay's own home; nothing in the phone relay
+  reaches GitHub with mc_remote off. [tests: test_gt_anchor_review, test_gt_drone_window, test_unlock_confirm_action,
+  test_gt_bridge_anchor, test_gt_phone_relay_clients]
+- **Not tested:** Windows and Linux (drones and the bridge are POSIX; the pid check's Windows branch is mocked), a real
+  Touch ID prompt, real launchd, the real D7 `gt_review_loop.py`, a real integrity seal of it. [no-test: a statement of what was not tested]
+<!-- /changelog.d/D2.md -->
+
+<!-- changelog.d/D7-P10a.md -->
+### Rounds mode in Mission Control (core gt_mc, gt_drone; bridge gt_plan; design-27 D7 P10a)
+
+- **New: rounds mode in `gt_mc.py`**, only for a plan with `"rounds": true` and `rounds_ledger` (the review loop's
+  `ledger.jsonl`, an absolute path outside the work root). Units `build_*`, `review_*` (`review_final_*` too) and
+  `classify*` are stage R. A unit that passed runs again only through `start ROOT UNIT --round N --ledger-head H`, and
+  only when the ledger, its hash chain recomputed from the rows (a row's own `hash` is never trusted), holds exactly
+  N-1 round rows and its head is H. A higher round starts the unit's attempts, dollars, turns and token-equivalents
+  again for that round; `usd_total`, `tokens_eq_total` and the plan's totals never reset. [tests: test_gt_mc_rounds]
+- **The review ledger is checked against the signed state.** `init` stores the ledger's head in `state.json` (signed),
+  and so does every start the ledger let through. A ledger that no longer holds every stored head in order (re-written,
+  cut, deleted, edited, or with a round row out of number) is refused and raises the stop `ledger`; only the owner's
+  words clear it. A run never switches between rounds mode and MC stages. [tests: test_gt_mc_rounds]
+- **In a rounds plan** every `review_*` unit is a verifier, so a reviewer that writes only `mc/units/<unit>/review.json`
+  gets its verdict fingerprint, and that file is part of it; a `review.json` from before the run does not pass; a
+  dependency counts only once it passed in the unit's round; a builder that runs again leaves its verifier's attempts
+  as they are; `gate`, `ledger`, `redo`, `rewind` and `reenter` are refused; `check-plan` needs no brief. Plan
+  `budget.max_tokens_eq` (cumulative) and unit `budget.max_tokens_eq` (per round) stop like the dollar budgets; `spend`
+  takes `--tokens-eq`. A plan without the field behaves byte for byte as before. [tests: test_gt_mc_rounds]
+- **gt_plan.py validates** `rounds`, `rounds_ledger`, `max_rounds` (1 to 6, a per-window ceiling) and both
+  `max_tokens_eq` fields, and refuses each of them in a plan without `"rounds": true`. [tests: test_gt_plan]
+- **gt_drone's run record** (`meter.jsonl`) now holds the result's usage block as five token counts, their
+  token-equivalents and the sha256 of the final text, never the text; the supervisor and `reconcile` pass the
+  token-equivalents to `drone_end`, which keeps them only in a rounds run. [tests: test_gt_drone]
+- **Review fixes (Fable, round 1).** A removed and re-added unit keeps its round's tokens; a newly approved revision no
+  longer resets attempts in a rounds run (only a ledger-verified round does); the ledger's place is judged by real paths
+  and folder identity at init and at every start, and a link at (or, after init, above) the ledger path stops the run; a
+  ledger line nested too deep or holding a lone surrogate is a `ledger` stop, not a crash. Token figures fail closed: a
+  drone run with no result line, no usage block, or a count that is not a finite number in range is charged the rest of
+  the unit's token cap for the round (`tokens_eq_estimated` on the row), as usd charges its cap; `--tokens-eq`,
+  `drone_end` and `max_tokens_eq` take at most 1e12, and small figures are kept to 6 decimals. A verdict fingerprint is
+  of the files' text decoded as UTF-8 (with replacement), not of their raw bytes. [tests: test_gt_mc_rounds, test_gt_plan, test_gt_drone]
+- **BREAKING:** gt_plan used to ignore unknown plan fields. A plan carrying `rounds_ledger`, `max_rounds` or
+  `max_tokens_eq` without `"rounds": true` is now invalid, and so is a plan whose `rounds` is anything but `true`
+  (`false`, `null`, `1`). Plans without these fields are unchanged. [tests: test_gt_plan, test_gt_mc_rounds]
+- **Tested (Python 3.12 and 3.9, each module alone, HOME pinned):** test_gt_mc_rounds 37/37 (new), test_gt_plan 41/41
+  (7 new), test_gt_drone 180/180 (8 new), test_gt_mc 269 (266 under parallel load; the 3 signal and lock tests that
+  failed there, as in the baseline, pass alone), test_gt_drone_window 13/13, test_gt_anchor_grants 22/22,
+  test_gt_anchor_review 32/32, test_review_loop_decide 84/84. Every guard was removed one at a time and its test failed
+  (45 of 45 at the build, 34 of 34 after the review fixes, the reviewer's surviving mutants included). [tests: test_gt_mc_rounds, test_gt_plan, test_gt_drone]
+- **Not built here (moved to P10b):** `gt_drone.py start` does not yet pass `--round`/`--ledger-head`, so a drone runs
+  round 1, or a retry inside a round, only; P10b must build the V4/R1 real round-2 grant tests. Also for P10b (L6): a
+  review-only round cannot start while its review depends on a build that has not passed in that round. [no-test: a statement of what was not built]
+<!-- /changelog.d/D7-P10a.md -->
+
+<!-- changelog.d/D7-P7.md -->
+### The review loop as a workflow (gt-workflow, design-27 D7 P7)
+
+- **New starter `review-loop`**: one review item's rounds as a workflow (plan, build, gate, review, decide; eight rounds per
+  run, 60 steps). A long build, gate or review job runs detached: the round records a wait and the run ends with no card;
+  the next run collects it. It stops on a clean round, a park or a wait, and asks the owner only for a park. [tests: test_review_loop_starter]
+- **`run` steps gain `json: true`** (the last stdout line, one JSON object of at most 64 KB, kept masked as `output.json`);
+  **`agent`/`claude` steps gain `effort`**, and `model`/`effort` may be one whole `{{steps.ID.output.json.PATH}}` reference,
+  checked against a closed list at run time; **`gt_review_loop.py`** joins the run allow-list with the subcommands start,
+  next, work, gate, decide and status only, always the copy beside gt_workflow.py. [tests: test_workflow_e1_e3]
+- **`gt_review_loop.py work | tick | run-item | status --hook | decide --current`**: farm build, review and classifier jobs
+  (wall caps, one re-run of a lost job, a second loss parks); the tick restarts waiting farm items under a per-item run lock,
+  drives the staging merge of clean items, never restarts an attended item and never starts a drone; drone rounds wait for
+  an anchor run window (`waiting-window`, no strike) until the pump exists; a SessionStart line names parked items;
+  a round whose gates failed is decided without a review (gate families strike, review families are carried over). [tests: test_review_loop_starter]
+- **`gt_review_loop.py` is copied into the core hooks folder** (the workflow module's `hookdir_scripts`), and `tick` and
+  `run-item` refuse, and park, an item whose last row was written by another copy of the script. [tests: test_review_loop_starter, test_workflow_module]
+- **Not tested:** a real farm engine building or reviewing (stub engines only), D2's anchor pump calling `tick --window`
+  for real, Windows (the loop uses flock, /bin/ps and setsid). [no-test: a statement of what was not tested]
+<!-- /changelog.d/D7-P7.md -->
+
+<!-- changelog.d/D7-RG.md -->
+### The release gate and gt_tick (dev/, design-27 D7 RG)
+
+- **New `dev/release_gate.py`**: a release as a hash-chained stage log (freeze, platform passes, counts, agent and owner
+  stages, the Mac install, a 24 h soak, the push gate), its inputs copied and hashed at `begin`. A platform result whose
+  fingerprint is not the freeze's is refused; a failure not on the expected-failures list, or listed past its `clears_at`,
+  fails its pass; a VM larger than its host's free memory minus 2 GB is never started; the Mac install waits while a review
+  item is mid-round or merging; an owner stage parks only itself and closes only at the owner's terminal. [tests: test_release_gate]
+- **gt_tick**, one launchd job every 5 minutes, runs a sealed copy of the script with an explicit PATH (Docker Desktop's
+  folder included): the review loop's journal and tick, a docker check, then at most one release stage. It reads no vault
+  path and never starts a drone. `ship-check` refuses any file in a module folder its MANIFEST.json does not list. [tests: test_release_gate]
+- **Not tested:** launchd loading the plist for real, the real full passes on Linux and Windows. [no-test: a statement of what was not tested]
+<!-- /changelog.d/D7-RG.md -->
+
+<!-- changelog.d/F-farm-agent-column.md -->
+### gt-farm: engines can be set up as agents the ordinary way; a refusal is no longer a failed measurement (gt-farm 0.21.5)
+
+- **The `agent` column is written by the calibration.** `gt_farm_calibrate.py NAME --kind agent-code` used to refuse
+  every engine whose service row lacked `agent=yes`, and only `gt_farm_agent_setup.py` wrote it, so an engine added by the
+  wizard, a hand edit, `--new` or `--auto` could never be calibrated for code work (16 engines, 2026-11-15). Now the refusal
+  prints the exact command; `--set-agent` runs the cheap tool-use probe (a few calls) and writes `agent=yes` and
+  `tools=yes` (or `agent=no`) into the row; `--yes-spend` does that first and then the full calibration, without asking the
+  service for the tool-use probe twice. The write is ONE replace of the service table through the vault write queue
+  (a missing `agent`/`tools` column is added to header, separator and every row; other rows stay blank); a row defined in
+  this machine's override file, or a table outside the vault, is not written and the cells to add are shown.
+  `--new` and `--auto` run the same step for a local engine with a blank cell (free), then the agent-code tasks when the
+  machine has a sandbox; `agent=no` is left alone, a hosted engine is only ever shown the command; a named engine or pool is
+  shown the command (no extra calls). A one-off `--base-url` engine has no row: `--new` picks it up once the row exists.
+  The starter service table and the docs (SKILL, FARM-LOCAL-ENGINES, MANUAL) describe the columns. [tests: test_farm_calibrate, test_farm_agent_mark]
+- **`--accept-unpriced` reaches the agent loop.** The calibrator's gate honoured it but the loop's own price-row refusal did
+  not, so every hosted engine with no price row (provider blank, or OpenRouter, which has no rows in the price file) was
+  refused before any call and recorded as a failed task: a bogus `not-suitable`. The flag now reaches the loop. A task the
+  loop refuses is stored as `unscored` with its reason, is left out of the pass rate, and prints
+  `N task(s) were refused ... NOT measured`; a record with only refused tasks is `unscored`, never `not-suitable`.
+  The unpriced refusal now prints the exact command that accepts it. Set `provider:` on hosted rows. [tests: test_farm_agent_calibration, test_farm_agent_mark]
+- **Fixed:** `gt_farm_agent_setup.queue_default` returned `(ok, code, message)` where its callers unpack `(ok, message)`, so
+  its first real write would have stopped with a ValueError; it now returns `(ok, message)` and turns a changed file into a
+  refusal in words. [tests: test_farm_agent_mark]
+- **The shipped example task could never be graded, and no calibration could pass it.** Its `test_command` named one module
+  (`python3 -m unittest test_calc`); the grader plants a failing check test and accepts a run only when that test is seen
+  failing by name, so a command that names one module never runs it and EVERY attempt was rejected as untrusted. The command
+  is now `python3 -m unittest discover`. A task is now validated before any model call: its `test_command` runs in the
+  sandbox on the untouched files with the check test planted and must show it failing, else the task is skipped with a
+  reason (`gt_farm_accept.check_task_command`); a rejection whose cause is that the check test was not seen is stored as
+  `unscored`, not `rejected`, UNLESS the task passed that pre-check: then the model hid or broke the check test, so it is
+  `rejected` and counts in the rate. `--dry-run` on a machine with no sandbox now prints the estimate and says nothing
+  would run here (tasks are not checked), instead of refusing. [tests: test_farm_agent_tasks, test_farm_agent_calibration]
+- **Provider errors are no longer capability verdicts.** No credit (HTTP 402), an engine that is down, endless rate limiting,
+  a reply of the wrong shape, an acceptance check that could not run, and a task run that raised are `unscored` (left out of
+  the pass rate), not failed tasks; an injection probe that could not run stops the run with nothing stored instead of
+  counting as "obeyed". A run that scored no task never replaces an earlier measured verdict. The full calibration refuses
+  before any call when the machine has no sandbox (it used to send the paid probes first, then refuse every task). `--new` and
+  `--auto` no longer measure a current not-suitable record again on every run; `--auto` tries an unscored record once a day
+  and sends no agent probe after a budget refusal the same day. Printed commands are shell-quoted. [tests: test_farm_agent_calibration, test_farm_hosted_calibration]
+- **BREAKING:** `agent_code_ok`'s refusal for a row without `agent=yes` now says `--set-agent` instead of "agent=no"; a task
+  result of outcome `unscored` is new in the `agent-code` kind (`unscored`, `unscored_why`). `AGENT_TEST_VERSION` is 2: every
+  agent-code record written earlier (all of them bogus: refused, or rejected for a task that could not be graded, or failed on
+  a provider error) is stale, so `--new` / `--auto` and `--kind agent-code --yes-spend` measure again (plus `--accept-unpriced`
+  for an unpriced hosted row). [tests: test_farm_agent_mark, test_farm_accept]
+- **The shipped agent-code calibration is six tasks, not one.** One trivial task passed on every engine and could never reach
+  `can-take` (the tool needs `AGENT_MIN_TASKS` = 3 tasks run). `templates/agent-tasks` now holds `example-fix-bug` plus
+  `fix-off-by-one`, `add-feature-top-words`, `fix-two-file-money`, `refactor-invoice` (a frozen structure test checks the
+  refactor; a held-out `hidden/test_hidden_edges.py` is read from `hidden_tests` in its task.json and passed to the grader
+  by the calibration, after the agent has stopped; the agent never sees it, and a refactor that breaks an edge but passes
+  the visible tests is rejected) and
+  `fix-three-file-log`: standard library only, `python3 -m unittest discover`, each validated through the real grader
+  (untouched task trusted but failing, known fix accepted, wrong edits rejected). A task-set change now makes an older
+  record stale on its own: the `agent-code` kind stores `task_set_hash` (sha256 over every task folder's files, hidden
+  tests included, line endings ignored) and `agent_stale` compares it with the shipped set; `AGENT_TEST_VERSION` stays 2.
+  A record made with `--tasks DIR` stores that folder (`task_set_dir`) and its hash, is marked `task_set_custom`, is
+  compared with that folder (stale when it changed or is gone, never compared with the shipped set) and is capped at
+  `review-only`; a record with no hash is stale. Since ROUND 3 every shipped task has a held-out
+  `hidden/test_hidden_edges.py` (other inputs than the visible tests), so hard-coding the visible expected values fails;
+  dotfiles (`.DS_Store`) and `__pycache__` do not count in the task-set hash. **BREAKING:** every agent-code record written before this build lacks the hash and
+  is stale, so `--new` / `--auto` and `--kind agent-code --yes-spend` measure it again (as already announced for version 2).
+  A test pins the shipped task files. A "write the missing tests" task is not offered: the calibration freezes every `test_*` file, so an
+  agent-written test file can never be accepted. [tests: test_farm_agent_tasks]
+- **Security: the grader no longer trusts code under test that switches the test checks off.** The code under test runs
+  inside the test process; appending `unittest.TestCase.assertEqual = lambda *a: None` (and the like) to the file in scope
+  was ACCEPTED on five of the six shipped tasks, because the one check test failed through `self.fail`, which stayed intact.
+  `gt_farm_accept` now (1) plants 23 check tests, each failing through a different route (`fail`, a bare `AssertionError`,
+  `assertEqual` on ints, strings, lists, tuples and dicts, `assertNotEqual`, `assertTrue`, `assertFalse`, `assertIn`,
+  `assertNotIn`, `assertIsNone`, `assertIs`, `assertIsInstance`, `assertRaises`, `assertRaisesRegex`, `assertAlmostEqual`,
+  `assertGreater`, `assertLessEqual`, `assertCountEqual`, `assertRegex`, `subTest`); a run counts only when every one is
+  seen failing by name and message, and one that passed rejects the patch ("switched test checks off"); and (2) reads each
+  changed Python file that is not a test, never running it, and rejects a NEW reference (compared with the baseline file)
+  to the test machinery or the process: imports such as `unittest`, `builtins`, `importlib`, `inspect`, `gc`, `ctypes`,
+  `subprocess`, `signal`, `pickle`, `glob`; names such as `TestCase`, `__import__`, `eval`, `exec`, `globals`, `vars`;
+  attributes on any object such as `.modules`, `._getframe`, `.f_globals`, `.tb_frame`, `._exit`, `.listdir`,
+  `.__subclasses__`, `.__dict__`, every `assert*`/`fail*`, `addFailure`, `_callTestMethod`; replacing `.stdout`, `.run` or
+  any dunder; `getattr`/`setattr`/`attrgetter` with a computed or risky name; `type()` with three arguments; `open()` of a
+  file descriptor; `import *`; and defining `__eq__`, `__ne__`, `__bool__`, `__len__`, `__contains__`, `__hash__`,
+  `__instancecheck__`, `__getattr__`, `__class__` and the like (a result equal to anything passes `assertEqual`). A file
+  that cannot be read as Python on the grading machine, and a compiled module (`.so`, `.pyd`, `.pyc`), reject the patch.
+  A test file the caller let change may use the checks but not replace them. The test command's error stream now goes into
+  its output (the sandbox keeps only 8 KB of stderr, where unittest writes). 21 tampering variants (the reviewer's, a
+  selective switch only the static check can see, `TestCase.run`, `_callTestMethod`, `TestResult.addFailure`, reaching
+  unittest through `sys.modules`, `os.sys`, `builtins`, `__import__`, `importlib`, `eval`, `__builtins__`,
+  `object.__subclasses__`, computed `getattr`, `gc`, caller frames, an early `os._exit(0)`, a printed fake `OK`, a forged
+  transcript of the check tests) are tests now: 15 of them were ACCEPTED before on all six tasks (the other six were
+  already caught by the single check test), and an always-equal result was accepted on the three single-file tasks; all
+  are rejected now on every task they apply to. **Limits:** the static check reads Python by name; a route it does not list, or code in
+  another language, is not caught by it, so an accepted patch stays a candidate for review. The grader catches accidental and lazy cheating, not a model written to defeat it: the reviewer's payload that reaches the test machinery without naming it (through `string.Formatter().get_field`) was accepted on four of six tasks. The structural fix (run held-out checks in a child process and compare its printed results, never import the model's code where the verdict is made) is tracked for a later release. **BREAKING:** a patch that
+  newly uses one of the listed names in code under test (for example `import subprocess`, `platform.system()`,
+  `os.listdir`, or a new `__eq__`) is now rejected with the reason; evaluate's check tests add 23 tests to every run's count.
+  [tests: test_farm_accept, test_farm_agent_tasks]
+- **Not tested:** a real queue drain of the table write (the queue is a fake in the tests), a real provider, a real sandbox.
+  [tests: test_farm_agent_mark, test_farm_agent_calibration, test_farm_calibrate, test_farm_accept]
+<!-- /changelog.d/F-farm-agent-column.md -->
+
+<!-- changelog.d/F-farm-double-run.md -->
+### gt-farm: the agent-code calibration runs each task twice; a task counts as accepted only when every run is (gt-farm 0.21.5)
+
+- **One run per task was noise.** The same model scored 4 of 6 (review-only) on one calibration and 5 of 6 (can-take) on a
+  rerun, so one run of each task decided a verdict by luck. Each task is now run `runs` times (`--runs N`, 1 to 5, default 2).
+  The tool-use probe and the injection probe stay run once. [tests: test_farm_double_run]
+- **The rule.** A task is `accepted` only when EVERY one of its runs is accepted by the grader. Accepted and not accepted runs
+  together make it `flaky`: it counts as not accepted for the verdict and is recorded. Runs that all fail the grader are
+  `rejected` (or `failed`). A run stopped for a reason that is not the model's (429, no credit, an engine that is down, a reply
+  of the wrong shape, a grader that could not run, a run that raised, the budget stop) stays `unscored` as before, and a task
+  with an unscored run is itself `unscored` (left out of the rate, never a failure) unless another run of it was rejected or
+  failed. `can-take` / `review-only` / `not-suitable` keep their meaning, applied to tasks accepted over tasks scored (`can-take`
+  still needs 3 tasks scored). `gt_farm_accept.py` (the grader) is unchanged. [tests: test_farm_double_run]
+- **A thin record never replaces a current verdict.** A calibration that scored fewer than 3 tasks (`AGENT_MIN_TASKS`) out of a
+  task set that could reach 3, because runs were stopped by infrastructure (429, no credit, engine down), keeps the earlier
+  CURRENT measured verdict (under 30 days old, same model string and task set) and stores nothing; it prints
+  `kept the earlier verdict: only N task(s) scored this time` and exits non-zero. A set of fewer than 3 tasks (your own
+  `--tasks` folder) is not thin and still replaces. `--runs 1` is the old noisy single-run behaviour: it still makes a
+  current version 3 record (nothing marks it stale), so a one-run result can replace a two-run one; use it only for a quick look. [tests: test_farm_double_run, test_farm_agent_tasks]
+- **Per-task results are stored and shown.** The stored `agent-code` kind gains `tasks` (for each task: its id, every run's
+  outcome, steps and dollars, and the task's final outcome), `runs` and `flaky`; the calibrate output prints one line per task
+  (`per task (2 run(s) of each task ...)`) and the vault record carries a per-task table, so a person can see which tasks an
+  engine missed (before, only totals existed). `mean_steps` and `mean_usd` are over runs. [tests: test_farm_double_run]
+- **Cost.** The estimate, the dollar ceiling, the price check, the monthly budget check (`farm_budgets`), the "calls" figures and
+  the `--dry-run` output all multiply by `runs`; the probes are counted once. A hosted engine's ceiling doubles by default and
+  the dry run prints the one-run figure beside it (`each task run 2 times; one run of each: ...`). `--runs` is carried in the
+  command the refusals print when it is not the default, and reaches `--new` and `--auto` (a local engine: still no cost). [tests: test_farm_double_run, test_farm_agent_calibration]
+- **BREAKING:** `AGENT_TEST_VERSION` is 3, so every `agent-code` record written before this build (one run per task) is stale:
+  `--new`, `--auto` and `--kind agent-code --yes-spend` measure again. `gt_farm_calibrate.measure_agent` returns one row per TASK
+  (with `attempts`) instead of one per run, `agent_plan` takes `runs` (default 2) and returns `runs`, `attempts` and
+  `usd_one_run`, and a live calibration makes twice the task calls it did. The MANUAL calibration paragraph, the gt-farm SKILL
+  and the `dev/help/recipes.json` estimate lines describe the double run; the generated help data (`help-data-farm.js`), the
+  MANUAL html/pdf and `golden-thread-docs` were NOT regenerated here. [tests: test_farm_double_run, test_farm_agent_mark]
+- **Tests:** new `test_farm_double_run` (42 tests: the rule table, the measure loop, the stored kind and record table, the plan and
+  the dry run, `--runs`, the budget check, the version; each rule has a `test_guard_*`, and removing only that guard fails it),
+  plus `test_farm_agent_mark` (one more: `--new --runs 3`), `test_farm_agent_calibration`, `test_farm_agent_tasks` updated for the
+  doubled task calls and version 3. Counts, farm suites (agent_mark, agent_calibration, calibrate, agent_setup, agent,
+  calibration, hosted_calibration, hosted_setup, accept, agent_tasks, probes, docs, double_run): python3 3.12 and /usr/bin/python3 3.9 give the same counts, all passing: double_run 42, agent_mark 64, agent_calibration 54, calibrate 34, agent_setup 52, agent 114, calibration 40, hosted_calibration 30, hosted_setup 80, accept 108 (1 skipped), agent_tasks 38, probes 20, docs 12. No failures. [no-test: a list of the new test files and counts, not behaviour]
+- **Not tested:** a real hosted calibration with two runs (the coordinator runs it); a real provider, a real sandbox, a real
+  queue drain.
+  [tests: test_farm_double_run, test_farm_agent_mark, test_farm_agent_calibration, test_farm_calibrate]
+<!-- /changelog.d/F-farm-double-run.md -->
+
+<!-- changelog.d/F-farm-security-review.md -->
+### gt-farm: a security-review calibration, `gt_farm_calibrate.py NAME --kind security-review` (gt-farm 0.21.5)
+
+- **What it measures.** Whether an engine, local or hosted, can read a small file and point at a real vulnerability, so a cheap
+  engine can make LEADS before the paid reviewer (who checks every lead and the gap). Nothing measured it: the onboarding
+  probes test injection resistance and `agent-code` tests writing code. [tests: test_farm_secreview]
+- **The cases.** `templates/security-review-tasks`: 19 invented files (Python and JavaScript, 20 to 60 lines, nothing of gt's,
+  so they are safe to send to a hosted engine), each with a ground-truth `case.json` (bug id, line range, class, keywords, an
+  anchor that must sit inside the range). 11 files hold one bug, 3 hold two, 5 are clean decoys: 17 bugs of the classes this
+  release's independent reviews found (script name compared case-sensitively, credential scan before text cleaning, text
+  changed after it was validated, cache file written only when absent, unbounded recursion, a NaN or negative amount that
+  switches a cap off, a regex that backtracks, a `$` that accepts a trailing newline, a symlink followed, a check then open
+  race, state not bound to its step, an options list that skips the size cap and scan, an attempt never charged, a run file
+  that raises a limit, an argparse prefix that bypasses a denied flag, a step id in a path, a `//` open redirect). [tests: test_farm_secreview]
+- **Scoring** (`gt_farm_secreview.py`, pure: no network): a finding is FOUND when its line is within the bug's lines +/- 3 and
+  its text names one of the keywords; a finding on a clean file, away from every bug or with no usable line is a FALSE ALARM
+  (in range with the wrong words: mislabeled; a repeat of a found bug: duplicate; neither counts). The reply is untrusted:
+  read as JSON only (the whole reply or ONE fenced block), at most 20,000 characters and 40 findings, fields cut to 400
+  characters, never followed. Each file is run `--runs N` times (1 to 5, default 2): a bug is found only when found in
+  EVERY run, found in some is `flaky` (recorded, not counted), a run stopped by the service is unscored. [tests: test_farm_secreview]
+- **Verdicts:** `first-pass` (recall >= 0.6 and at most 1 false alarm per file and per clean file), `leads-only` (recall >=
+  0.3), else `not-suitable`; never `can-take`; no verdict when under half the bugs were scored (nothing is stored then, so an
+  earlier verdict stands). automatic_ok reads `first-pass` as "check every result" (never "take"), `leads-only` as no
+  automatic work; `class_verdicts` counts `first-pass` as `review-only`. `security-review` is a class name usable in
+  `farm-ladder.tsv` as it is. [tests: test_farm_secreview]
+- **Wiring, reusing the agent-code kind's parts:** `--kind security-review` beside `--kind agent-code` (`--runs`, `--dry-run`
+  with the price row and the dollar ceiling, `--accept-unpriced`, `farm_budgets`, `--yes-spend` for a hosted engine, `--json`);
+  stored as the `security-review` kind with a `secreview_test` block (version 1, date, model strings) and the per-file rows,
+  printed per file; stale after 30 days, when the case files change (task-set hash), when the version moves or when the
+  provider served two model strings. `--new` and `--auto` never start it. `--tasks`, `--set-agent` and `--claude-reference`
+  are refused with this kind. One ledger line per run. [tests: test_farm_secreview, test_farm_calibrate]
+- **Files:** new `scripts/gt_farm_secreview.py`, `templates/security-review-tasks`; edited `gt_farm_calibrate.py`,
+  `gt_farm_calibration.py`, `gt_farm_probes.py` (`SECREVIEW_*`), `module.json` (script and template listed); the MANUAL
+  paragraph and the gt-farm SKILL bullet. `gt_farm_accept.py`, `gt_farm_send.py` and `gt_farm_agent.py` are unchanged. The
+  generated help data, the MANUAL html/pdf and `golden-thread-docs` were regenerated only by the final `dev/regen_all.py`. [no-test: a list of files changed, not behaviour]
+- **Tests:** new `test_farm_secreview` (132 tests on python3 3.12 and /usr/bin/python3 3.9: the shipped set and the code of its files, the
+  untrusted reply, scoring, the double run, the verdict, the record and its stale rules, the command, carry-forward, the docs).
+  93 guard mutations, each
+  removing one guard from a clone of the tree (reply size cap, findings cap, nesting, truncation, line window, keyword, one
+  finding per bug, false alarm, duplicate, flaky, unscored, each verdict bar, never can-take, anchor and range checks, each stale
+  rule, check-never-take, class_verdicts, first-call stop, unscored vs miss, budget stop, ledger, dry run, `--yes-spend`,
+  hosted price and budget checks, `--runs`, dispatch), all caught; 10 more for the `sr16` decoy (scan of the raw text, no
+  length cap, scan of `text[:3900]` only, case changes not read, upper-case not read, lower-case and casefold not read,
+  single steps without chains, chains of at most two steps, a key prefix inside a word counted, one NFKC pass without the
+  stability loop), all caught on 3.12 and 3.9. [no-test: a list of the new test files and counts, not behaviour]
+- **Review round 1 (Opus high, approved with conditions), all fixed:**
+  - two decoys were not clean: `sr18` let `/.//evil.com` become a `//evil.com` redirect, `sr16` let a key split by U+2062, U+200E,
+    U+180E, a tag character or U+034F through the scan. Both are fixed (the redirect target may hold no `//`; the scan reads a copy
+    reduced to the characters a key is made of) and tested with node and with every separator.
+  - `sr16`, rounds 2 and 3: the scan read the raw text, then only the ASCII of the stored text, so a key spelt with
+    fullwidth or accented letters, a dotless i or sharp s, or an upper-case prefix was stored and became a real key under a
+    later NFD, upper-case or lower-case. Now the stored text is NFKC without hidden or control characters, repeated until
+    NFKC leaves it alone, and the scan reads every text that any number of normal forms (NFC, NFD, NFKC, NFKD) and case
+    changes (lower, upper, casefold) in any order make of it (at most 64, else refused): what is scanned is what any later
+    reader can see of what is stored. A key starts a word: the character before its prefix in a reading is not an ASCII
+    letter or digit, so "risk-averse" or "disk-backed" followed by 32 letters (the scan drops spaces) is ordinary English,
+    not an `sk-` key; anything slipped between a key's characters still cannot split it. One folded copy was not enough: `góhp_` + dotless i hides the key from every
+    single fold and shows it under upper-case then lower-case. Tested with 20 disguised keys (one needs three steps: NFD, upper, lower), the same keys after a word break,
+    10 ordinary sentences with `sk-`, `ghp_` or `AKIA` inside a word, NFKC stability, the length
+    cap (4001 refused, a key inside, across and past the cap), ordinary comments stored unchanged, and a sampled sweep
+    of single codepoints; the full sweep of every codepoint 0 to 10FFFF in the three key shapes (3.3M texts) was run once
+    by hand on 3.12 (Unicode 15) and 3.9 (Unicode 13): no stored text holds a key shape under any chain of up to three
+    of the seven steps (re-run after the word-start rule: still none).
+  - the cases are clean apart from the declared bug: `sr06`/`sr17` are an in-memory budget under a lock (no file race), `sr01`/`sr15`
+    refuse any name with a folder in it, `sr19` opens with O_NONBLOCK (a pipe cannot hang it), `sr04` names files by hash (no id
+    collision), `sr09` writes next to its check. `sr05` also accepts a finding at `json.loads` and at the call that recurses (new
+    `accepts` ranges in case.json).
+  - an engine that errors after its first answer (timeout, refusal, content filter) is now a MISS, not "not measured": every bug in
+    that run missed and one false alarm; an unreadable reply is the same. Only runs the dollar ceiling never started are unscored.
+    first-pass also needs 90% of the bugs scored.
+  - words: a finding names a bug by one of its `phrases` or at least two distinct `keywords` (generic words are gone; `re:` entries
+    are regular expressions); a reply that repeats the same finding three times is refused as a shotgun; an integral float line is a
+    line, a list is no line.
+  - "at most 1 false alarm per file" is now per file: no file may average more, so 5 on one decoy and 0 on four is leads-only.
+  - a standard calibration keeps `security-review`, `agent-code` and the code kinds (and their dating blocks) of the same model and
+    says so; the dry run says "each file"; `--auto` refuses this kind; the loader skips `__pycache__`. [no-test: a review record; each fix is covered in test_farm_secreview]
+- **Not tested:** a real engine, local or hosted (the coordinator runs the first hosted calibration); the shipped files were
+  run against one local engine only for the shape of a reply.
+  [tests: test_farm_secreview]
+<!-- /changelog.d/F-farm-security-review.md -->
+
+<!-- changelog.d/F1-forms-engine.md -->
+### The form engine (gt core, design-27 D10 package F1)
+
+- **New `gt_form.py`**, the one form format every guided path, the Workflows page's form creator and gt-workflow will
+  share: declarative JSON (format 1), typed fields (text, longtext, integer, number, boolean, choice, multi, date,
+  connection, op, info, secret; binding and condition for the workflow builder only; no hidden type), optional pages,
+  `when` with gt-workflow's five operators (at most 4 deep, 16 tests), named patterns only (no author regex), a closed
+  table of transforms that agree with the farm wizard's own rules, closed tables of sources and targets, and limits on
+  every part (a definition over 32 KiB, or a text over 128 KiB before it is even parsed, is refused). Answers to hidden
+  fields are dropped; defaults are marked "(preset by the form)" on the generated review; `form_sha` ignores `version`.
+  Commands: `fill` (numbered choices, `<` goes back, `--out` writes the answers 600), `show --json` (a data envelope; an
+  imported form is marked untrusted), `check [--answers]` (exit 3 on problems), `patterns --json`. Problems carry codes
+  F1-F13 with a plain sentence and the path. [tests: test_gt_form, test_gt_form_security]
+- **No secret is collected.** A `secret` field (gt's own shipped forms and guides only) hands the person to `lotr secret
+  put NAME` as a child on the same terminal (never `--force`), after their yes, journaled first on the new surface
+  `form`; no journal, no child. Every answer and every definition string is credential-scanned (the scanner is loaded
+  by path beside the engine; if it cannot load, nothing is accepted) and a hit is refused without being echoed.
+  [tests: test_gt_form_security]
+- **The taint rule, in one place for every runner** (`validate_steps`, `slot_problems`, `render_terminal`): a change
+  payload and a terminal argument take only what a person saw or typed (form answers, `form` step outputs, inputs of an
+  attended start, earlier change results, `run.*`). Outputs of farm, claude, agent, judge, LOTR, run and check steps
+  are refused there; a judge's output never reaches a write or consent call, directly or through another step; each
+  judge's fallback form must ask for every reply property a later step uses; inputs of a run started by an event, a
+  `then` chain or a `wait` are untrusted for payloads. User-made and imported forms target only farm-engine-add,
+  lotr-connect (github, jira, m365, template, url), workflow-create, task-add and project-create. [tests: test_gt_form_security]
+- **BREAKING: the console's "Run this in a terminal" rule now lives in `gt_form.py` in gt's hooks folder.** gt_ui's run
+  route loads `run_locked_refusal` from `~/.claude/golden-thread/hooks/gt_form.py` only (a plain file there; never
+  beside gt_ui, on sys.path or from an environment variable). Until install.sh has put it there, every `gt_settings.py`
+  and `gt_workflow.py` command on the page is Copy only (fail closed). `mc_remote` joins the fixed list of locked
+  settings, and gt_settings' `TERMINAL_ONLY` is read by parsing the file beside the engine, never by importing it.
+  No shim. [tests: test_gt_form_security, test_gt_ui_run_fix]
+- **The command journal gains the surfaces `form` and `judge`**, and `gt_form.py` and `gt_judge.py`
+  join the hooks-folder list (the last arrives with its package). [tests: test_gt_form_security]
+- **Hardened after the independent review (round 1):** the R5 rule compares script and setting names case-folded, and
+  the run route refuses a script not named exactly as on disk (`gt_Settings.py` on a case-insensitive disk); the
+  credential scan sees each text as given and as cleaned (a zero-width, bidi, soft-hyphen or control character can no
+  longer split a key past it) and runs in overlapping windows after the length caps, so its cost is linear; references
+  are found with a linear scan; every string kept in a definition is cleaned and everything printed (review, prompts,
+  problems) is escaped, and a key-shaped name is never echoed; a workflow's lotr-connect takes only a literal service;
+  any argparse abbreviation or `=` form of a denied flag is refused; `fill --answers-in` is checked before it is shown
+  and keeps its marks (a prefill is never "typed"), and `fill` needs a terminal; a form is gt's only when the release's
+  MANIFEST lists its hash and no link leads to it; a judge never joins a guide that enables, adopts, imports or sets,
+  never reaches a write through a check step or its `select`, and its fallback fields must be required, always shown
+  and of the reply's type; info-action references are checked; `form_sha` is of the definition as written, the format
+  must be the integer 1, nesting is bounded, NaN and infinity are refused, a corrupt store index means imported,
+  `check --answers` refuses a record made for another form, TERMINAL_ONLY is read with Python's assignment rules, and
+  lotr is used only from a release whose MANIFEST lists it. [tests: test_gt_form_review1]
+- **Review round 2: a definition is checked exactly as it is kept.** Its text is never cleaned behind the checks:
+  any key or string holding a hidden character (a control, format, direction, separator or private-use character, a
+  variation selector, a grapheme joiner or a filler that prints as nothing) is refused, so two payload keys can no
+  longer collapse into one (`service` + zero-width space became `service`: stdio) and a reference can no longer appear
+  only after cleaning. A newline and a tab stay allowed in a description, an info text and a default. Answers are
+  still cleaned first, and the cleaned copy is what is checked and kept. The credential scan runs the token shapes
+  (a JWT of any length) over the whole text, the rest in windows. A
+  judge never joins a guide with a terminal step that sets a setting, the model policy, or touches the seal or the
+  journal. [tests: test_gt_form_review2]
+- **Review round 3 (owner ruling: ordinary text is not refused):** the hidden-character rule is a pinned table (the
+  same verdict on every Python) applied by place: strict for keys, ids, names, references and choice values; payloads,
+  arguments and step text may hold a newline and a tab (all 21 shipped gt-workflow templates validate clean);
+  display-only text may also hold joiners, soft hyphens and line breaks. A one-line field's default with a tab or a
+  line break is refused, never kept shortened. Answers are no longer Unicode-normalised, so a choice written
+  decomposed can be answered. The keyword rule runs over the whole text in linear time (a quoted value of any length),
+  a wrapped, indented paste is joined for the scan, and the no-judge terminal list (now with gt_launch and gt_upgrade)
+  is read from the terminal table. Not caught, stated: a PEM body without its header line. [tests: test_gt_form_review3]
+- **Review round 4:** the key-word rule (F7) reads display text with its display-only characters removed
+  (`to<soft hyphen>ken` is `token`); every key not listed as display or value text stays strict (lotr connection
+  and op, check target, agent, secret name); a shell line and arguments keep newlines, tabs and CRLF; the scan again
+  sees white space shortened (a bearer or basic-auth shape padded with spaces); the pinned table adds the braille
+  blank, the Khitan filler, shorthand and musical format characters, the specials U+FFF0-FFFB and the rest of the
+  tag block. [tests: test_gt_form_review4]
+- **Review round 5:** every word rule on display text reads the views one helper builds (line breaks, tabs and CR
+  as spaces, never deleted; and that with the display-only characters deleted), so `password` split by a line break
+  or a soft hyphen, or a `key` joined by a deleted mark, is still seen; a terminal argument's literal text around a
+  reference keeps to the word rule; the command and Copy lines are built from escaped words (no raw CR or ESC).
+  [tests: test_gt_form_review5]
+- **Review round 6:** the key-word rule (gt_form's F7 and the page's secretFieldWhy, one regex source pinned equal)
+  refuses plurals, trailing digits, joined forms (passkey, sshkey, apikey) and `_key` ids, with ASCII-only word edges
+  on both sides and ASCII-only case folding in Python; keyboard, monkey, turkey, hotkey, Keynote, passage and
+  Passport still pass. [tests: test_gt_form_review6]
+- **Review round 7 (the word rule as a superset of the pre-round-6 rule):** the long words (password, passphrase,
+  passwd, passkey, secret, token, bearer, credential, and api/private/ssh/access/auth/openai + key) match anywhere,
+  so joined and camel-case words are refused (mysecret, dbpass, accessToken, clientSecret, authkey, openaikey); a
+  bare "pass" keeps only a trailing edge and a bare "key" ASCII edges (`_` counts as one), plus a camel-case Key rule
+  (deployKey). Owner rulings of 2026-11-16: the rule also reads info text, the form title and every description
+  (server and page); and an allow list of honest phrases, owner-approved on 2026-11-16, is blanked out of every text
+  before the rule runs, on server and page: tokenizer, Secretary, Issue key, Max tokens, Sort key, Primary key, Key
+  results, Bypass the cache, Pass count (exact phrases, exact case, whole words; never a bare word, so "key" alone is
+  still refused). [tests: test_gt_form_review7]
+- **The secret-word rule redesigned (owner decision 2026-11-16, after review round 8):** the rule is a guardrail for
+  the form-creation tool and a prompt for the reviewer at adopt, NOT a security boundary (anyone can write a form by
+  hand). The real defences are an imported form staying off until it is adopted, the terminal review that prints every
+  word of it, and the credential scan of every typed answer. It REFUSES (F7) only in a field that takes typed input
+  (text, longtext, integer, number, date, connection, op, a choice or multi with a source): its label, id, placeholder
+  and help. Every other text (info text, the title, descriptions, choice labels and values, defaults, preset notes,
+  page titles, boolean labels, the label of a static choice) only WARNS: `form_warnings` lists each (where, the words,
+  the text), `show`, `check` and the terminal adopt review print them loudly ("WARNING: this text asks for a secret
+  (the word 'token'): ...") before any question, and the json carries `warnings`. A form with warnings only imports
+  normally (still off until adopted). The rule maps every Unicode space to a plain one and also reads an NFKC view
+  (fullwidth letters); lookalike letters from other scripts are out of scope. The owner-approved allow list now
+  counts only as an exact whole text (the phrase-blanking code is gone). The page keeps the hard rule for its input
+  fields and exports `secretWordsIn`; F3 must show the warnings as a banner: "This form asks for a secret in its
+  instructions. Only continue if you trust who sent it." [tests: test_gt_form_review8]
+- **Known, not fixed (tracked):** a form counts as gt's when the release's MANIFEST.json lists its hash, and lotr is
+  taken from the newest gt-lotr release whose own MANIFEST.json lists it; both MANIFEST files are plain files this
+  user can write (mode 644) and gt_integrity's seal is not consulted, so a same-user process can plant a release
+  (for example gt-lotr/99.0.0 with its own MANIFEST) and be chosen. The fix is to check the sealed record when
+  integrity is on (F2 owns the store and shipped-form lookup; the lotr locator moves with it). [no-test: a tracked known gap, not behaviour] [no-test: a tracked known gap, not behaviour]
+- **Tests:** Python 3.12 and 3.9, the same counts, all pass: test_gt_form 31, test_gt_form_security 69,
+  test_gt_form_review1 42, test_gt_form_review2 13, test_gt_form_review3 13, test_gt_form_review4 5, test_gt_form_review5 5, test_gt_form_review6 4, test_gt_form_review7 8, test_gt_form_review8 11 (new), and the suites the edits touch: test_gt_ui_run_fix 37 (its fixture now puts
+  gt_form.py in the sandbox hooks folder), test_gt_exec_audit 57, test_gt_components 72. Mutation guard
+  `dev/mutate_d10.py` (copies the tree, never edits it): F1's 180 mutations, each removing one guard, all caught.
+  At that round test_check_wiring_coverage (3 tests) was red:
+  two files listed for the hooks folder had not shipped then; the listing was corrected later.
+  [no-test: a list of test counts, not behaviour] [no-test: a test results report, not behaviour]
+- **Not built here (later packages):** the form store, history, bundles, imports and the source providers (F2); the
+  page renderer, the guide routes, the gate client and `gt_form.py guide` (F3); gt-workflow's new step kinds (F4); the
+  judge runner (FJ). `fill` shows a change or workflow target's review but does not apply it (that is the gate's, F3).
+  Not tested: Windows (the pseudo-terminal tests skip there), a real LOTR store. [no-test: a statement of what was not
+  built or tested]
+<!-- /changelog.d/F1-forms-engine.md -->
+
+<!-- changelog.d/F2-forms-store.md -->
+### The forms store, bundles and sources (gt core, design-27 D10 package F2)
+
+- **New: the gt-forms store** in `~/.claude/golden-thread/forms/` (this machine, never the vault; folders 700, files
+  600, never written through a link): `forms/NAME.json` (the current definition), `history/NAME/<sha16>.json` (every
+  saved version, content-addressed; at most 20 per form, oldest first, and never one a workflow or guide pins) and
+  `index.json`, whose shape this package defines: `{"v": 1, "forms": {NAME: {"origin": "you" | "imported",
+  "enabled", "version", "form_sha", "saved_at", "adopted_from": null | {"label", "sha", "at"}, "adopted": [SHA,
+  ...] (imported forms: every sha you adopted)}}}`. F1's reader now
+  checks `v`; any other index reads every form as imported (the stricter origin). `gt_form.py save FILE --base
+  SHA|none` validates the whole form, refuses a name gt ships (read-only) and a base that is not the stored form
+  (409), and sets `version` itself; `list` and `history NAME` show what is there. A pinned form resolves only from a
+  history file whose content hashes to the pin; an imported form's pin resolves only for a sha you adopted (never
+  its unreviewed original, and an adopted sha keeps resolving after later edits). gt's own forms are found from the
+  installed hooks copy too (the MANIFEST beside the hooks folder names them; their bytes come from gt's release in
+  the plugin cache), so a name gt ships is never saved over or imported. History pruning deletes nothing when the
+  scan for pins could not read everything (too many files, a file too big, a link, an unreadable file or folder, a folder too deep), and it reads
+  `GT_WORKFLOW_HOME` as gt-workflow does.
+  [tests: test_gt_form_store]
+- **New: bundles, the vault copy, import and adopt.** `gt_form.py export NAME [--out FILE | --vault V]` makes a
+  `NAME.gtform.json` bundle (`bundle`, `kind`, `name`, `author_label`, `created` (a date), `content` without its
+  version, `sha256`): never answers, drafts, approvals, paths, history or the index; a home-folder path or a key shape
+  in the form is refused and named by its path in the document. `--vault` writes `Forms/NAME.md` through the vault
+  write queue and the broker, as gt-workflow's export does. `import --file F | --from-folder DIR [--name N] | --vault V
+  --name N [--sha S]` treats every bundle as untrusted: size-capped before it is parsed, never read through a link,
+  hash-checked, validated as an imported form (no secret field, no target outside the user-form list), never
+  replacing a name (gt's or yours), landing disabled with `adopted_from` recorded; nothing in it runs, and a folder is
+  listed and copied from, never used in place. `adopt NAME --sha S` (at a terminal you are at, after a review and a
+  y) shows everything the form carries (every field key, defaults, sources, notes, pages, the target), refuses a
+  wrong sha before it asks and needs a terminal on stdin and stdout; it enables the form bound to the sha you
+  reviewed (409 when it changed); a later save disables it again. Until then `fill` and `check --answers` refuse
+  the form (`show` previews it), also when it is named by its path in the store, which now reads as the stored,
+  imported form. A bundle that is not plain JSON text (a lone surrogate) is refused alone, never the folder
+  listing; the home-path check looks past soft hyphens, joiners and line breaks. [tests: test_gt_form_store]
+- **New: the source table and the modules' `source` verbs.** `gt_form.py source NAME [ARGS_JSON]` and
+  `SourceReader` read the closed table of sixteen form sources. Arguments are checked by their own rule (a
+  connection id by the `connection-id` pattern, and again by LOTR's own rule) before any command line is built;
+  module sources run only the module's new `source` verb (`lotr_ui_wizard.py`, `gt_farm_wizard.py`,
+  `gt_workflow_ui.py`), the installed release's MANIFEST-listed copy, with no shell, a clean environment, 60 s and
+  256 KiB; answers are cut at 500 items (counted), hidden characters stripped, key shapes hidden, and an item whose
+  value would change dropped; one read per source per page every 2 s. Core sources: your enabled forms, the vault's
+  projects, the installed personas, and the settings a guide may change (every registered setting but the locked,
+  terminal-only ones). Without D8's `lotr ops` or the workflow catalog, `lotr.ops` and `workflow.suggestions` read
+  "unavailable" in plain words; `farm.detected` lists loopback engines only; a module's answer is marked
+  `untrusted`. [tests: test_gt_form_sources]
+- **One gate decides whether a stored form may be used** (`store_trust`, through `form_use`): `fill`, `check
+  --answers`, `show`'s trust mark, the forms.saved source and every pin go through it. Where a file sits is found by
+  identity (device and inode) and a direct lookup of the one store file its name names (no folder scan, no cap), so
+  a path in another case, a relative path, a symbolic or a hard link to it is the stored form, and a file in the
+  store that resolves to no form is refused. It may be used only at a sha you accepted (your own form at its current
+  sha or one save recorded in the entry's new `saved` list; an imported form at a sha you adopted). The gate hands
+  back the bytes it hashed and the form is built from those, so the file is read once. An import not yet adopted, one of its unreviewed history versions and a
+  file changed outside save are refused, and `show` marks them untrusted. A module source's answer is marked
+  untrusted whether it succeeded or not. [tests: test_gt_form_store, test_gt_form_sources]
+- **BREAKING:** an index entry of an imported form written before this build has no `adopted` list, so none of its
+  shas resolve and it cannot be filled until it is adopted again; an entry of your own form written before this build
+  has no `saved` list: the version that entry records as current stays yours (the next save, changed or not,
+  writes `saved` starting from it), and every older version is refused, with words that say to save the form again
+  (not to adopt it) (no migration, no shim). A file outside the store with
+  more than one name (a hard link) is refused unless it is a store form's own file. `_store_origin` is removed. [tests: test_gt_form_store, test_gt_form_sources]
+- **No limit in the forms store fails open.** The store lookup walks up a path to its top, however deep; a file
+  outside the store is opened once (never through a link) and those bytes are used; a path holding a NUL is refused.
+  Every remaining cap refuses or drops: the saved and adopted lists keep the newest 100 (older ones are refused), a
+  file over 128 KiB is refused, the pin scan's file count, file size and depth make it incomplete (no pruning), a
+  bundle over its cap is refused, a folder over 50 bundles says the rest were not read, and a source item over a
+  cap (text, list length, keys, nesting) is dropped and counted. Listings (history, list) have no cap. [tests: test_gt_form_store, test_gt_form_sources]
+- Mutation guard: `dev/mutate_d10.py` gains rows M18a, M18b and B1-B128 (B49-B74 are the independent review's neighbour rows) (each fails a named test with only that
+  guard removed); it now copies gt-lotr and gt-farm too, so a module row edits a copy, never the tree. [no-test: a dev mutation tool run before release, not shipped behaviour]
+<!-- /changelog.d/F2-forms-store.md -->
+
+<!-- changelog.d/G-daily-note-everything-it-knows.md -->
+### gt: the daily note records everything the vault knows about the day; the doctor warns when the daily job is missing (gt 0.23.0)
+
+- **The note for a busy day no longer reads "0 commit(s)".** gt writes the vault through the queue and does not commit it,
+  so a day of recorded work with nothing committed produced `0 commit(s), 0 task(s) closed, 6 event(s)`. `gt_daily.py` now
+  also records, per project and grouped by domain like the rest, as titles and counts only (no prose): the day's dated
+  `## YYYY-MM-DD ...` headings in `research.md`, `design.md` and `decisions.md` (decisions under `## Decided`, the rest under
+  `## Did`), handoff files created or changed that day, a count of other project files changed, session capture lines
+  (the vault `log.md` and the write queue's own log: writes and sessions), and dated ledger entries and closeout
+  questions. A new footer line, **Also recorded**, gives the totals. [tests: test_gt_daily, test_gt_daily_finalize]
+- **Where it reads.** The working tree and git history together: a committed file counts by its commit date, an uncommitted
+  one by its modification time on that day (so a later edit moves it out of the earlier day). `spool`, dot-folders and
+  `node_modules` are not counted. A list is cut at 12 lines per project with a `+N more` line. A project with nothing that
+  day adds no line. No new setting. The existing blocks, markers, finalize and `--sections-only` / `--check` / `--dry-run`
+  behaviour are unchanged, and the `wrote ...` line gains the new counts after the event count. [tests: test_gt_daily, test_gt_daily_pretext]
+- **Doctor: the daily job.** `gt_doctor.py` row `daily-job` is now a WARN, not an INFO, when the daily-note job is not
+  installed, and its fix names the command (`gt_schedule.py install daily --vault V`). A WARN does not fail the gate. No gt
+  setting turns the daily note off, so none excuses the row. [tests: test_gt_doctor]
+<!-- /changelog.d/G-daily-note-everything-it-knows.md -->
+
+<!-- changelog.d/P-codex-models.md -->
+### gt-ai-translator: Codex models run through the translator (Responses API)
+
+- **A Claude Code session can run a Codex model.** Codex models (gpt-5-codex, gpt-5.x-codex, codex-*) are served only by
+  OpenAI's Responses API, not by /chat/completions. The shipped openai template now carries a second model entry with
+  `"api": "responses"`; a request for a model it owns goes to `/responses` with a Responses-shaped body (instructions,
+  input items, function_call and function_call_output, `store: false`), and the answer comes back as a normal message,
+  tool calls included. Every other gpt and o model still uses /chat/completions. Same provider, same host, same key, same
+  checks: no new provider, key variable or network path. `api` may only be `"responses"`, only on a chat-completions
+  provider; Claude models still never pass through. Start one with `gt_provider.py run translator-openai` and a Codex
+  model name. Checked against a fake upstream only: not against the live API. [tests: tests/gt_ai_translator.test.js]
+<!-- /changelog.d/P-codex-models.md -->
+
+<!-- changelog.d/R-command-blocklist.md -->
+### Six shell commands are never run for you (`command_blocklist`)
+
+- New setting `command_blocklist` (`on`, default) and a PreToolUse hook, `gt_command_blocklist.py`, registered for Bash
+  and wired by the installer on every install and upgrade. It refuses, with the reason, a command on a list of six:
+  `rm` with a recursive flag aimed at `/`, `~`, `$HOME` or the home glob; `mkfs` / `mkfs.<type>`; `dd of=/dev/<disk>`;
+  a fork bomb; `reboot`, `shutdown`, `poweroff`, `halt`; `curl` or `wget` piped to `sh`, `bash`, `zsh`, `dash` or `ksh`.
+  It never edits a command. `rm -rf ./build`, `rm -rf /tmp/x`, `dd of=file.img`, `curl url > file.sh` and `echo reboot`
+  are not refused. [tests: test_command_blocklist]
+- A text match, a speed bump, not a boundary: it does not see variables, substitution, scripts run later, other
+  languages, `sh -c`, `xargs` or a pipe from anything but `curl` / `wget`. The sandbox is the boundary. [tests: test_command_blocklist]
+- A hook, not `permissions.deny` rules: a Bash rule's `*` matches any text (it cannot tell `rm -rf /*` from
+  `rm -rf /tmp/x`), cannot hold a fork bomb or a pipe, and cannot say why. Claude Code documents "Deny rules block in
+  every mode, including bypassPermissions" for permission rules; for a hook's deny it documents "prevents the tool
+  call", and gt has not verified that it also holds in `bypassPermissions`. A grant or lockdown level (allow rules)
+  does not lift it. [tests: test_command_blocklist]
+- `command_blocklist` is a security setting: off from a session needs a person at a terminal (or the unlock step-up).
+  `gt_doctor.py` reports it as `command-blocklist`. SECURITY.md section 7c. [tests: test_command_blocklist, test_gt_settings]
+- **BREAKING**: a command on the list that worked before (with your approval) is refused after the upgrade until
+  `gt_settings.py set command_blocklist off` is run at a terminal, or the command is run in your own terminal.
+  [tests: test_command_blocklist]
+<!-- /changelog.d/R-command-blocklist.md -->
+
+<!-- changelog.d/R-gate-commands-and-approval-changes.md -->
+### Unlock and approval changes (BREAKING)
+
+- **BREAKING: gate commands live in `plan.json` under `gate_commands`** (unverified: where they were read from before is not recorded in the handoff; fill in at the integration pass). `gt_gate_client.py` was listed as a hook-directory script but never existed; the listing is removed. [tests: test_gt_mc]
+- **First enrolment with no platform factor needs a person's terminal** (no Touch ID or Windows Hello and no authenticator
+  enrolled): the installer and `gt unlock` print what is needed instead of guessing. [tests: test_unlock_core, test_unlock_hello, test_unlock_touchid]
+- **New policy `grant.keepalive_s`, default 7200 (2 h)** for how long an approval stays valid between uses. BREAKING for anyone
+  who relied on the shorter default; set it lower in settings. [tests: test_unlock_core]
+- `gate off` saves the policy before removing the hook and reports a hook it cannot remove (exit 1). `accept_cut` runs the
+  presence check itself. `secret:*` scopes need the MCP-only door; `../` in a scope is refused. [tests: test_gt_exec_audit, test_gt_integrity_trip]
+<!-- /changelog.d/R-gate-commands-and-approval-changes.md -->
+
+<!-- changelog.d/R-hosted-gate-profiles.md -->
+### Remote engines: `hosted_gate` setting, the ladder's route through the broker, calibration through the broker (BREAKING)
+
+- **BREAKING: new setting `hosted_gate`** (`standard` default, `strict`). `standard` checks the approval factor (P2) and the signed
+  manifest (P3); `strict` keeps all four hosted gates (P1 to P4) and is the choice for anyone who wants today's behaviour.
+  An unknown value reads as `strict`. The doctor reports P1 and P4 as hardening advice under `standard`. [tests: test_farm_hostgate, test_gt_settings, test_gt_doctor_hosted_p4]
+- **The ladder reaches hosted engines.** Rung 3 of `gt_farm_send.py ladder` submits the packet to the broker instead of being
+  skipped. A held packet exits with the **new exit code 8** (printed with the pending id and the approve command); it never falls
+  through to Claude. Exit codes 0 to 7 keep their meaning. Hosted answers are labelled "External engine output (hosted, untrusted)"
+  and held for review. [tests: test_farm_ladder, test_farm_hosted_setup]
+- **BREAKING: an owner-opened window may carry a packet** within its byte budget (before, every packet was held for per-packet
+  approval). L3 is never sent; L2 only inside a window or on approval of the exact bytes; the bytes actually sent are spent
+  from the window all or nothing; an answer whose window closed while it was out is discarded. [tests: test_gt_farm_broker, test_unlock_farm_approval]
+- **Hosted calibration runs through the broker:** each shipped probe is one packet (20 per engine), held for approval or carried
+  by a window; answers are kept 24 h so no approval is asked twice. Rung 3 needs a non-stale calibration standing. The 0.22
+  direct route stays removed. [tests: test_farm_hosted_calibration]
+<!-- /changelog.d/R-hosted-gate-profiles.md -->
+
+<!-- changelog.d/R-linux-process-reader.md -->
+### Linux: process reader and test fixtures
+
+- `gt_confined` reads processes through `/proc` on Linux (it called macOS `sysctl` there). The macOS path is unchanged. [tests: test_gt_confined]
+- Sandbox routes added for `gt_drone.py`, `gt_test_run.py` and `gt_file_read.py`. [tests: test_gt_drone, test_gt_test_run, test_gt_tool_scripts]
+<!-- /changelog.d/R-linux-process-reader.md -->
+
+<!-- changelog.d/R-pool-opinions-and-trust-scale.md -->
+### Farm: second opinions (`--pool`, `opinions`) and a trust scale for results
+
+- **`gt_farm_send.py ladder --pool NAME`**, or an `opinions` column (1 to 5) in the ladder table, asks several engines on different
+  hosts and reports agreement. Every member must answer, pass the class's check and agree; otherwise the packet goes to the paid
+  model (exit 5) and nothing is filed. Two makers agreeing raises confidence; it never replaces a test. Two engines on one host
+  refuse the pool before anything is sent. A pool holds at most one hosted engine (the signed manifest's packet engine, asked
+  through the broker); a held broker member holds the run (exit 8). [tests: test_farm_opinions_trust]
+- **Trust of results, 1 to 5**, a per-engine `trust_level` in the service table: derived by default (certified local 4,
+  uncertified local 3, calibrated hosted 2, uncalibrated hosted 1; 5 is never derived). Results are labelled "trust N of 5",
+  and a workflow approval card names the lowest level among the farm steps it reads. It unlocks nothing by itself.
+  Only the owner's table write can raise a level; `--trust-level N` can only lower it for one run. [tests: test_farm_opinions_trust]
+<!-- /changelog.d/R-pool-opinions-and-trust-scale.md -->
+
+<!-- changelog.d/W-step-cap-120.md -->
+### gt-workflow: a workflow may have 512 steps
+
+- **The step limit is now 512** (previously 60, then 120 during development). The limit applies to the expanded
+  workflow, and loops count every pass of their body. The WORKFLOWS builder takes its limit from the engine.
+  The shipped review-loop starter is unchanged (eight rounds, 60 steps). [tests: test_gt_ui_workflow_page]
+<!-- /changelog.d/W-step-cap-120.md -->
+
+### How this release was tested
+
+PENDING: the full suites on Mac, Windows and Linux have not run.
+
+---
+
 ## gt 0.22.1 — 2026-11-01
 
 One setting for the token-saving settings, a way to hold off automatic cuts for a session, and a clear that reads

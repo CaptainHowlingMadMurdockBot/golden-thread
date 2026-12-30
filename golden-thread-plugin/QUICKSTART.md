@@ -17,6 +17,17 @@ One page. You have installed gt and restarted Claude Code. Five commands cover a
 5. **Change how gt behaves.** Type `/gt:gt-settings`. It shows the few settings that matter,
    in plain words. Each one says how to change it. The full list is `show --all`.
 
+## Workflows (optional)
+
+The workflow module lets you save a chain of steps and run it by name. It is off until you
+add it: type `/gt:gt-setup` and pick gt-workflow. Or ask Claude: `/gt-workflow:gt-workflow`.
+In a terminal:
+
+    python3 gt_workflow.py list           see the starters
+    python3 gt_workflow.py copy healthy   make one your own
+    python3 gt_workflow.py run healthy    run it
+    python3 gt_workflow.py runs           see what happened
+
 ## Good to know
 
 - Everything gt writes goes into your vault as plain text files. You can read them in

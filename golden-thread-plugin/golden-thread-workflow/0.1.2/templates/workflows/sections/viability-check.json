@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "section": "viability-check",
+  "title": "Ask whether the current fix path is viable",
+  "description": "One Claude step that answers viable or not-viable with a reason, against a schema, and fixes nothing.",
+  "inputs": [
+    {
+      "name": "unit",
+      "required": true,
+      "prompt": "What is being fixed?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "verdict",
+      "kind": "claude",
+      "title": "Is the current fix path viable?",
+      "prompt": "An earlier attempt did not succeed for: {{inputs.unit}}\nIs the current fix path viable at all? Answer with the single word viable or not-viable and one line of reason. Do not fix anything in this step.",
+      "schema": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "reason"
+        ],
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "viable",
+              "not-viable"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

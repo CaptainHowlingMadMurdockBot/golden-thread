@@ -1,0 +1,1 @@
+- **Fixed: the gt console's hover previews have a solid background again.** The file and image previews were attached outside the element that defines the console's colours, so their text showed over the transcript.

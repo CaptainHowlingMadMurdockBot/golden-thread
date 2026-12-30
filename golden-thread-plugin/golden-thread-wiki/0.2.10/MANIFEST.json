@@ -1,5 +1,21 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 284,
+   "sha256": "3ac5d819f2dcd149219f081b92db72f8bc0be85f8b94a8c3ddcac89dcbfd5d3b"
+  },
+  "demo/act.md": {
+   "bytes": 375,
+   "sha256": "3b0198ba128d7a744a5c14ea3918b8c313a87059694d5682c85796eb7572ee28"
+  },
+  "help/help-data-wiki.js": {
+   "bytes": 13451,
+   "sha256": "4ad306cdaa984d0cff017da06e86382c771794ab90c4c7153c6b80ed5885424f"
+  },
+  "module.json": {
+   "bytes": 788,
+   "sha256": "04769b53a72f71bba8676c9cdbddf30010d118b7a478842f0ec9903ae77988e6"
+  },
   "scripts/vault_init.py": {
    "bytes": 7662,
    "sha256": "554bc0eaaa73f1d0e49259ad926c7a913c6b14072e64ac26db2cf3832ab2afc4"
@@ -16,6 +32,26 @@
    "bytes": 7982,
    "sha256": "9285d345da1ab1d90767671e6b0a732d52e9d92768b314d8ab48c05e47548b32"
   },
+  "skills/gt-wiki-ingest/SKILL.md": {
+   "bytes": 9317,
+   "sha256": "a9f45c7d21ee689e1d6d90f8bd70eb8965d88c7f96ab9ef2af7db5f8cfd0c265"
+  },
+  "skills/gt-wiki-init/SKILL.md": {
+   "bytes": 3363,
+   "sha256": "d3824b642e112ba4fb5f39c0bbcfa0d06e70fd9d61d2aced59071fcd47264138"
+  },
+  "skills/gt-wiki-lint/SKILL.md": {
+   "bytes": 6147,
+   "sha256": "2f06ec297780ae0776d0204bfd3d6a1aebb93b100b59c75a59ee75f4c732f728"
+  },
+  "skills/gt-wiki-refresh/SKILL.md": {
+   "bytes": 7244,
+   "sha256": "5cd15d8550c6a804350c1a660f7fd58a7b4c86d1351a86914efb93b5af2d7718"
+  },
+  "skills/gt-wiki/SKILL.md": {
+   "bytes": 6914,
+   "sha256": "93ccba9ce6be1dbf996bbd83a98764751d94c284b7d8b04e6fb5a6e3b6dfd276"
+  },
   "templates/wiki-CLAUDE.md": {
    "bytes": 1801,
    "sha256": "6977157b56eeee34b93f747395f428f7fb448605c0f718c0b865c1a1405f3dc6"
@@ -25,6 +61,6 @@
    "sha256": "b69a18d40ce8cdf112106cb345f399ff36c0f061836c5cd76a61bf4249c83f70"
   }
  },
- "generated": "2026-10-28T06:22:12",
+ "generated": "2026-11-03T06:07:38",
  "version": "0.2.10"
 }

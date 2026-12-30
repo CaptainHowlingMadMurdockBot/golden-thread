@@ -1,0 +1,8 @@
+{
+  "name": "gt-hermes",
+  "version": "0.1.0",
+  "description": "Golden Thread for a Hermes agent host: a memory provider offering 14 vault tools (every write through gt's write queue and broker, every path held inside the vault, vault text returned as enveloped data) and a pre-tool guard against destructive shell and secrets in tool arguments. Untested against a real Hermes host. Off by default.",
+  "author": {
+    "name": "Stacy Haven"
+  }
+}

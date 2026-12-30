@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "name": "dart-full-tests",
+  "title": "DART: full test run",
+  "description": "Run every full test suite on every platform you have, plus one real build proving the workers.",
+  "say": "run the full DART tests",
+  "tags": [
+    "build",
+    "dart"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "inputs": [
+    {
+      "name": "tree",
+      "type": "string",
+      "required": true,
+      "prompt": "Path of the plugin folder to test?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "suites",
+      "kind": "claude",
+      "title": "Run every test suite",
+      "prompt": "Run every test suite for {{inputs.tree}} on this computer and on each other platform the user has set up. Report pass counts per platform and the commit tested. Any failure goes to the dart-repair workflow. A platform that is not set up is reported as not run, never as passed."
+    },
+    {
+      "id": "proof",
+      "kind": "claude",
+      "title": "Prove the workers with one real build",
+      "prompt": "Run one real item through dart-build-item and report which workers ran its tests."
+    }
+  ],
+  "notes": [
+    "A pass counts only for the commit that was tested."
+  ],
+  "source": "description",
+  "created": "2026-12-24"
+}

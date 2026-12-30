@@ -1,15 +1,19 @@
 {
   "name": "gt-all",
-  "version": "0.22.1",
-  "description": "Golden Thread, everything in one step: installs gt and every module (demo, farm, flow, lotr, pane, recall, report-card, usage, visualize, watch, wiki, workflow) as dependencies. Then run /gt:gt-setup. Installing a module turns none of its behaviour on.",
+  "version": "0.23.0",
+  "description": "Golden Thread, everything in one step: installs gt and every module (ai-translator, bridge, dart, demo, farm, flow, hermes, lotr, pane, recall, report-card, usage, visualize, watch, wiki, workflow) as dependencies. Then run /gt:gt-setup. Installing a module turns none of its behaviour on.",
   "author": {
     "name": "Stacy Haven"
   },
   "dependencies": [
     "gt",
+    "gt-ai-translator",
+    "gt-bridge",
+    "gt-dart",
     "gt-demo",
     "gt-farm",
     "gt-flow",
+    "gt-hermes",
     "gt-lotr",
     "gt-pane",
     "gt-recall",

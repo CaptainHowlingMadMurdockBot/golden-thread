@@ -1,0 +1,1 @@
+- **Changed: an automatic cut now says which action and which rule made it.** The cut message, handoff header, on-screen notice and completion record name `gt_auto_clear` or `gt_auto_compact`, with `threshold` (the auto_compact setting) or `cost rule` (the auto_clear setting). Both rules used to be reported as auto_compact.

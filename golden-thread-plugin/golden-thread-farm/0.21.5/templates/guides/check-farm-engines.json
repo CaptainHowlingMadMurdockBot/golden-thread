@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "name": "check-farm-engines",
+ "title": "Check farm engines",
+ "description": "Run a quick check of farm engine configuration via the farm send script.",
+ "guide": {
+  "item": "farm-engine",
+  "page": "farm",
+  "button": "Check engines",
+  "order": 10,
+  "personas": [
+   "developer",
+   "operations"
+  ],
+  "settings": []
+ },
+ "steps": [
+  {
+   "id": "intro",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "msg",
+     "type": "info",
+     "text": "This step runs the farm send script to verify the engine setup."
+    }
+   ]
+  },
+  {
+   "id": "run_check",
+   "kind": "terminal",
+   "script": "gt_farm_send.py",
+   "args": [
+    "setup",
+    "--check"
+   ]
+  }
+ ]
+}

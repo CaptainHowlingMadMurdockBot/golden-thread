@@ -1,0 +1,8 @@
+builder	security	validator
+farm	no	farm-review>=builder|sonnet
+sonnet	no	farm-review>=2|sonnet
+sonnet	yes	opus
+opus	no	opus
+opus	yes	fable
+fable	no	fable
+fable	yes	fable

@@ -1,0 +1,8 @@
+{
+  "id": "workflow-view",
+  "title": "Workflow view",
+  "template": "workflow-view.html",
+  "help": "workflow-view",
+  "data": ["scripts/gt_workflow_view.py"],
+  "description": "One workflow as a picture: what each step does (its shape), which part of the tool chest it is (its colour), what happened last run (its ring), and how often runs reached it. Read-only; Edit opens the editor."
+}

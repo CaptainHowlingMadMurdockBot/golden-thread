@@ -1,0 +1,519 @@
+<style nonce="{{NONCE}}">
+/* The Workflow view (gt-workflow). Read-only: shape = what a step does, fill = its tool-chest category, outer ring = what happened last run. Shapes are CSS only. */
+:root {
+  --wv-claude: #6a5bd6; --wv-farm: #1f9c91; --wv-script: #3d7fc4; --wv-you: #cc6a50; --wv-lotr: #7f9a2c; --wv-loop: #7d8494;
+  --wv-claude-f: #e6e3f6; --wv-farm-f: #dcefed; --wv-script-f: #e0e8f2; --wv-you-f: #f3e2de; --wv-lotr-f: #e8ecd9; --wv-loop-f: #e8eaee;
+  --wv-pass: #2f9e5e; --wv-fail: #d24a4a; --wv-wait: #c08a1e; --wv-skip: #8a92a1;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --wv-claude: #a89bf5; --wv-farm: #4fc7ba; --wv-script: #82b4ec; --wv-you: #eba08a; --wv-lotr: #b9cc78; --wv-loop: #98a0b2;
+  --wv-claude-f: #2a2740; --wv-farm-f: #1f3533; --wv-script-f: #232f3f; --wv-you-f: #3b2a27; --wv-lotr-f: #2c3220; --wv-loop-f: #262a33;
+  --wv-pass: #5fcb8b; --wv-fail: #ee7f7f; --wv-wait: #dcb35c; --wv-skip: #8089a0; } }
+:root[data-theme="dark"] {
+  --wv-claude: #a89bf5; --wv-farm: #4fc7ba; --wv-script: #82b4ec; --wv-you: #eba08a; --wv-lotr: #b9cc78; --wv-loop: #98a0b2;
+  --wv-claude-f: #2a2740; --wv-farm-f: #1f3533; --wv-script-f: #232f3f; --wv-you-f: #3b2a27; --wv-lotr-f: #2c3220; --wv-loop-f: #262a33;
+  --wv-pass: #5fcb8b; --wv-fail: #ee7f7f; --wv-wait: #dcb35c; --wv-skip: #8089a0; }
+.wv { display: flex; flex-direction: column; gap: var(--s4); max-width: 72rem; margin: 0 auto; }
+.wv .wf-live { display: flex; gap: var(--s3); align-items: center; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); }
+.wv .wf-live-text { flex: 1; }
+.wv-bar { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.wv-bar input[type="search"] { flex: 1 1 14rem; min-width: 0; }
+.wv-tags { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.wv-tag { border: 1px solid var(--line); border-radius: var(--r-pill); padding: 2px var(--s2); font-size: var(--t-sm); background: var(--bg); color: var(--fg); cursor: pointer; }
+.wv-tag.on { background: var(--accent); color: var(--bg); border-color: transparent; }
+.wv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: var(--s3); }
+.wv-card { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--card); min-width: 0; }
+.wv-card h3 { font-size: var(--t-lg); }
+.wv-nm { font: var(--t-sm) ui-monospace, Menlo, monospace; color: var(--muted); }
+.wv-head { display: flex; flex-wrap: wrap; gap: var(--s3); justify-content: space-between; align-items: flex-start; }
+.wv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--s2); }
+.wv-st { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s2) var(--s3); }
+.wv-st b { display: block; font-size: var(--t-xl); font-variant-numeric: tabular-nums; }
+.wv-st span { color: var(--muted); font-size: var(--t-sm); }
+.wv-st.t-good b { color: var(--wv-pass); } .wv-st.t-fail b { color: var(--wv-fail); } .wv-st.t-wait b { color: var(--wv-wait); }
+.wv-st.t-good { border-color: var(--wv-pass); } .wv-st.t-fail { border-color: var(--wv-fail); } .wv-st.t-wait { border-color: var(--wv-wait); }
+.wv-main { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--s4); align-items: start; }
+@media (max-width: 820px) { .wv-main { grid-template-columns: minmax(0, 1fr); } }
+.wv-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s3); min-width: 0; display: flex; flex-direction: column; gap: var(--s2); }
+.wv-panel h3 { font-size: var(--t-sm); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.wv-flow { display: flex; flex-direction: column; align-items: center; }
+.wv-arrow { color: var(--muted); height: 18px; line-height: 18px; }
+.wv-step { width: min(100%, 360px); display: flex; --wv-c: var(--wv-script); --wv-f: color-mix(in srgb, var(--wv-c) 30%, var(--card)); --wv-rc: var(--muted); }
+.wv-step.c-claude { --wv-c: var(--wv-claude); }
+.wv-step.c-farm { --wv-c: var(--wv-farm); }
+.wv-step.c-you { --wv-c: var(--wv-you); }
+.wv-step.c-lotr { --wv-c: var(--wv-lotr); }
+.wv-ring { flex: 1; padding: 3px; background: transparent; display: flex; }
+.wv-fill { flex: 1; position: relative; padding: 12px 16px 11px 38px; min-height: 64px; background: var(--wv-f); color: var(--fg); }
+.wv-ic { position: absolute; left: 12px; top: 9px; font-size: 16px; line-height: 1; color: var(--wv-c); }
+.wv-t { font-weight: 600; font-size: 0.9rem; line-height: 1.3; margin-bottom: 1px; }
+.wv-d { font-size: 12px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wv-rs { display: block; margin-top: 5px; font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--wv-rc); }
+.wv-n { display: block; font-size: 11px; margin-top: 1px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.r-pass { --wv-rc: var(--wv-pass); } .r-pass .wv-ring { background: var(--wv-pass); }
+.r-fail { --wv-rc: var(--wv-fail); } .r-fail .wv-ring { background: var(--wv-fail); }
+.r-wait { --wv-rc: var(--wv-wait); } .r-wait .wv-ring { background: var(--wv-wait); }
+.r-skip { --wv-rc: var(--wv-skip); } .r-skip .wv-ring { background: repeating-linear-gradient(90deg, var(--wv-skip) 0 6px, transparent 6px 10px); }
+.r-skip .wv-fill { background: var(--card); color: var(--muted); }
+.r-none .wv-ring { background: color-mix(in srgb, var(--wv-c) 85%, var(--card)); }
+.sh-pill .wv-ring, .sh-pill .wv-fill { border-radius: 999px; text-align: center; padding-left: 14px; min-height: 40px; }
+.sh-doc .wv-ring, .sh-doc .wv-fill { clip-path: polygon(0 0, 100% 0, 100% 90%, 75% 96%, 50% 90%, 25% 84%, 0 90%); }
+.sh-doc .wv-fill { padding-bottom: 18px; }
+.sh-rect .wv-ring { border-radius: 3px; }
+.sh-rect .wv-fill { background-image: repeating-linear-gradient(0deg, transparent 0 17px, color-mix(in srgb, var(--wv-c) 22%, transparent) 17px 18px); background-color: var(--wv-f); }
+.sh-para .wv-ring, .sh-para .wv-fill { clip-path: polygon(7% 0, 100% 0, 93% 100%, 0 100%); }
+.sh-para .wv-fill { padding-left: 42px; }
+.sh-para .wv-ic { left: 28px; }
+.sh-hex .wv-ic, .sh-dia .wv-ic { font-size: 18px; }
+.sh-dia { width: min(100%, 400px); }
+.sh-dia .wv-ring, .sh-dia .wv-fill { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.sh-dia .wv-fill { min-height: 96px; padding: 14px 60px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.sh-dia .wv-ic { position: static; display: block; margin-bottom: 2px; }
+.sh-hex .wv-ring, .sh-hex .wv-fill { clip-path: polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); }
+.sh-hex .wv-fill { padding-left: 40px; }
+.sh-hex .wv-ic { left: 20px; top: 50%; transform: translateY(-50%); }
+.sh-fold .wv-ring, .sh-fold .wv-fill { clip-path: polygon(0 0, 38% 0, 44% 14%, 100% 14%, 100% 100%, 0 100%); }
+.sh-fold .wv-fill { padding-top: 18px; }
+.sh-fold .wv-ic { top: 16px; }
+.wv-step { position: relative; }
+.wv-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wv-pop { display: none; position: absolute; z-index: 30; left: calc(100% + 14px); top: 0; width: min(300px, 90vw);
+  background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow); padding: var(--s3); text-align: left; flex-direction: column; gap: var(--s2); }
+.wv-step:hover .wv-pop, .wv-step:focus-within .wv-pop { display: flex; }
+.wv-sec { position: relative; }
+.wv-sec:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.wv-sec:hover > .wv-pop, .wv-sec:focus-within > .wv-pop { display: flex; }
+.wv-sec > .wv-pop { left: 12px; top: calc(100% - 6px); }
+.wv-sec > .wv-pop::before { left: 0; top: -14px; bottom: auto; width: 100%; height: 14px; }
+.wv-pop::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 16px; }
+.wv-pop h4 { font-size: var(--t-md); }
+.wv-pop .wv-d { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.wv-pop .wv-kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 12px; }
+.wv-pop .wv-kv b { color: var(--muted); font-weight: 600; }
+.wv-pop .wv-pe { color: var(--wv-fail); font-size: 12px; }
+.wv-lg { display: flex; flex-direction: column; gap: var(--s3); }
+.wv-lg h4 { font-size: 12px; font-weight: 650; color: var(--muted); margin-bottom: 6px; }
+.wv-lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 8px 12px; }
+.wv-li { display: flex; align-items: center; gap: 10px; font-size: 12px; line-height: 1.25; min-width: 0; }
+.wv-li small { display: block; color: var(--muted); font-size: 11px; }
+.wv-step.wv-mini { width: 48px; flex: none; }
+.wv-mini .wv-ring { padding: 2px; }
+.wv-mini .wv-fill { min-height: 30px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.wv-mini .wv-ic { position: static; transform: none; display: block; margin: 0; font-size: 14px; }
+.wv-mini.sh-dia { width: 48px; } .wv-mini.sh-dia .wv-fill { min-height: 36px; padding: 0; }
+.wv-mini.sh-pill .wv-fill { min-height: 22px; }
+.wv-sw2 { width: 16px; height: 16px; border-radius: 3px; flex: none; background: var(--wv-f); border: 1px solid var(--wv-c); }
+.wv-loop { width: 100%; max-width: 440px; position: relative; border: 1px dashed var(--wv-loop); border-radius: 10px; padding: 12px 12px 10px 40px; background: color-mix(in srgb, var(--card) 70%, transparent); display: flex; flex-direction: column; align-items: center; }
+.wv-loop.r-pass { border-color: var(--wv-pass); } .wv-loop.r-fail { border-color: var(--wv-fail); }
+.wv-lh { align-self: stretch; font-weight: 600; font-size: var(--t-sm); margin-bottom: 6px; }
+.wv-lh span { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.wv-back { position: absolute; left: 8px; top: 44px; bottom: 44px; width: 22px; border-left: 2px solid var(--wv-fail); border-top: 2px solid var(--wv-fail); border-bottom: 2px solid var(--wv-fail); border-radius: 8px 0 0 8px; }
+.wv-back::before { content: "\25B6"; position: absolute; right: -8px; top: -9px; font-size: 11px; color: var(--wv-fail); }
+.wv-passes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; justify-content: center; }
+.wv-pc { font-size: 11px; font-weight: 600; border-radius: 4px; padding: 2px 6px; border: 1px solid var(--line); background: var(--card); font-variant-numeric: tabular-nums; }
+.wv-pc.fail { border-color: var(--wv-fail); color: var(--wv-fail); } .wv-pc.pass { border-color: var(--wv-pass); color: var(--wv-pass); }
+.wv-pc.none { border-style: dashed; color: var(--wv-skip); }
+.sh-clock .wv-ring, .sh-clock .wv-fill { border-radius: 28px; }
+.sh-clock .wv-ic { font-size: 18px; }
+.wv-mini.sh-clock .wv-ring, .wv-mini.sh-clock .wv-fill { border-radius: 999px; }
+.wv-branch { width: 100%; max-width: 560px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 6px; }
+@media (max-width: 520px) { .wv-branch { grid-template-columns: minmax(0, 1fr); } }
+.wv-arm { border: 1px dashed var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.wv-arm.taken { border-color: var(--wv-pass); border-style: solid; }
+.wv-arm h5 { align-self: stretch; font-size: 12px; font-weight: 650; color: var(--muted); margin: 0 0 6px; }
+.wv-arm .wv-step { width: 100%; }
+.wv-err { width: min(100%, 340px); margin: 4px 0; border: 1px solid var(--wv-fail); border-left-width: 4px; border-radius: 6px; background: var(--card); padding: 6px 10px; font-size: 12px; }
+.wv-rungs { display: flex; flex-direction: column; gap: 6px; }
+.wv-rung { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.wv-rung.on { border-color: var(--wv-pass); }
+.wv-key { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: center; font-size: 12px; }
+.wv-sw { width: 30px; height: 20px; display: block; background: var(--wv-c); }
+.wv-rk { width: 30px; height: 20px; border-radius: 4px; border: 3px solid var(--wv-rc); background: transparent; }
+.wv-rk.skip { border-style: dashed; }
+.wv table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.wv td, .wv th { text-align: left; padding: 4px; border-bottom: 1px solid var(--line); }
+@media (forced-colors: active) { .wv-ring, .wv-fill { forced-color-adjust: none; } }
+</style>
+<main id="page">
+  <div class="wv" id="wv-root">
+    <section class="wf-live busy" id="wv-live" role="status" aria-live="polite">
+      <span class="wf-live-text" id="wv-live-text">Reading your workflows…</span>
+      <button type="button" id="wv-again">Check again</button>
+    </section>
+    <section id="wv-list-view">
+      <div class="wv-bar">
+        <label for="wv-q" class="gt-sr">Filter workflows</label>
+        <input type="search" id="wv-q" placeholder="Filter by name, title, description or tag" autocomplete="off" spellcheck="false">
+        <button type="button" id="wv-clear">Clear</button>
+      </div>
+      <div class="wv-tags" id="wv-tags" aria-label="Tags"></div>
+      <p id="wv-count" class="wf-count" role="status" aria-live="polite"></p>
+      <div class="wv-list" id="wv-list"></div>
+    </section>
+    <section id="wv-one-view" hidden></section>
+  </div>
+</main>
+<script nonce="{{NONCE}}">
+(function () {
+  "use strict";
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  var $ = function (id) { return document.getElementById(id); };
+  var data = null, loading = false, query = "", tagsOn = [], timer = null;
+  var RING_WORDS = { pass: "✓ passed", fail: "✗ failed", wait: "… waiting", skip: "– skipped", none: "not run yet" };
+  var KIND_WORDS = { run: "Runs a script", farm: "A local engine does it", claude: "Claude does it", agent: "A Claude helper does it", you: "Waits for you", lotr: "Reads or writes a connected service", loop: "Repeats its steps",
+    wait: "Waits a while", "if": "Picks a branch", set: "Makes a value", folder: "Lists or writes the workflow's own folder" };
+  var CAT_WORDS = { claude: "Claude", farm: "Local engine", script: "Script", you: "You", lotr: "Service", loop: "Logic" };
+
+  function pickName() {
+    var b = new URLSearchParams(location.hash.slice(1)).get("b");
+    return b && /^[a-z0-9][a-z0-9-]{0,39}$/.test(b) ? b : "";
+  }
+  function live(tone, text) {
+    $("wv-live").className = "wf-live " + tone;
+    $("wv-live-text").textContent = text;
+  }
+  function chipRow(tags) {
+    var d = el("div", "wv-tags");
+    (tags || []).forEach(function (t) { d.appendChild(el("span", "wv-tag", t)); });
+    return d;
+  }
+
+  // ---- the list, with the filter and tag chips --------------------------------------------------------
+  function matches(w) {
+    var hay = (w.name + " " + w.title + " " + w.description + " " + w.tags.join(" ")).toLowerCase();
+    var words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    for (var i = 0; i < words.length; i++) { if (hay.indexOf(words[i]) < 0) { return false; } }
+    for (var j = 0; j < tagsOn.length; j++) { if (w.tags.indexOf(tagsOn[j]) < 0) { return false; } }
+    return true;
+  }
+  function renderList() {
+    var box = $("wv-list"), tg = $("wv-tags");
+    clear(box); clear(tg);
+    (data.tags || []).forEach(function (t) {
+      var b = el("button", "wv-tag" + (tagsOn.indexOf(t) >= 0 ? " on" : ""), t);
+      b.type = "button";
+      b.setAttribute("aria-pressed", tagsOn.indexOf(t) >= 0 ? "true" : "false");
+      b.addEventListener("click", function () {
+        var i = tagsOn.indexOf(t);
+        if (i >= 0) { tagsOn.splice(i, 1); } else { tagsOn.push(t); }
+        renderList();
+      });
+      tg.appendChild(b);
+    });
+    var shown = 0;
+    (data.names || []).forEach(function (n) {
+      var w = data.workflows[n];
+      if (!w || !matches(w)) { return; }
+      shown += 1;
+      var c = el("div", "wv-card");
+      c.appendChild(el("h3", null, w.title || w.name));
+      c.appendChild(el("div", "wv-nm", w.name + (w.mine ? "" : " (starter)")));
+      c.appendChild(el("p", null, w.description));
+      c.appendChild(chipRow(w.tags));
+      c.appendChild(el("div", "wv-d", w.nodes.length + " steps · " + w.stats.runs + " runs"));
+      var b = el("button", null, "View");
+      b.type = "button";
+      b.addEventListener("click", function () { location.hash = location.hash.replace(/&?b=[^&]*/, "") + "&b=" + n; show(); });
+      c.appendChild(b);
+      box.appendChild(c);
+    });
+    $("wv-count").textContent = shown + " of " + (data.names || []).length + " workflows";
+  }
+
+  // ---- one workflow -----------------------------------------------------------------------------------
+  function countLine(c) {
+    if (!c || !c.reached) { return "reached 0 times"; }
+    return "reached " + c.reached + " · ok " + c.ok + (c.failed ? " · failed " + c.failed : "") + (c.waiting ? " · waiting " + c.waiting : "");
+  }
+  function stepBox(n) {
+    var s = el("div", "wv-step sh-" + n.shape + " c-" + n.category + " r-" + n.ring);
+    var ring = el("div", "wv-ring"), fill = el("div", "wv-fill");
+    if (n.icon) { fill.appendChild(el("span", "wv-ic", n.icon)); }
+    fill.appendChild(el("div", "wv-t", n.title));
+    var w = n.words || "";
+    if (w && w.length <= 70 && w.indexOf("<") < 0) { fill.appendChild(el("div", "wv-d", w)); }
+    s.title = n.title + (w ? ": " + w : "");
+    fill.appendChild(el("span", "wv-rs", RING_WORDS[n.ring] + " \u00b7 " + (CAT_WORDS[n.category] || n.category)));
+    fill.appendChild(el("span", "wv-n", countLine(n.counts)));
+    ring.appendChild(fill); s.appendChild(ring);
+    s.tabIndex = 0;
+    var pop = el("div", "wv-pop");
+    pop.appendChild(el("h4", null, n.title));
+    if (n.words) { pop.appendChild(el("div", "wv-d", n.words)); }
+    var kv = el("div", "wv-kv");
+    [["Does", KIND_WORDS[n.kind] || n.kind], ["Part of the tool chest", CAT_WORDS[n.category] || n.category], ["Last run", RING_WORDS[n.ring]],
+     ["Reached", countLine(n.counts).replace("reached ", "")]].forEach(function (x) { kv.appendChild(el("b", null, x[0])); kv.appendChild(el("span", null, x[1])); });
+    pop.appendChild(kv);
+    if (n.error) { pop.appendChild(el("div", "wv-pe", "Error: " + n.error)); }
+    var eb = el("button", null, "Edit this step"); eb.type = "button";
+    eb.addEventListener("click", function () { openEditor(n.id); });
+    pop.appendChild(eb);
+    s.appendChild(pop);
+    s.setAttribute("aria-label", n.title + ", " + n.kind + ", " + RING_WORDS[n.ring]);
+    return s;
+  }
+  function addNode(flow, n, last) {
+    if (n.kind === "loop" && n.loop) {
+      var lp = el("div", "wv-loop r-" + n.ring);
+      lp.appendChild(el("div", "wv-lh", n.title));
+      lp.lastChild.appendChild(el("span", null, "Repeats up to " + n.loop.of + " passes. Ran " + n.loop.ran + " in the last run."));
+      lp.appendChild(el("div", "wv-back"));
+      var inner = el("div", "wv-flow");
+      (n.body || []).forEach(function (b, i) {
+        inner.appendChild(stepBox(b));
+        if (b.error) { inner.appendChild(el("div", "wv-err", "Error: " + b.error)); }
+        if (i < n.body.length - 1) { inner.appendChild(el("div", "wv-arrow", "↓ if failed")); }
+      });
+      lp.appendChild(inner);
+      var ps = el("div", "wv-passes");
+      n.loop.passes.forEach(function (p) { ps.appendChild(el("span", "wv-pc " + p.ring, p.n + (p.item ? " " + p.item : "") + (p.ring === "fail" ? " ✗" : p.ring === "pass" ? " ✓" : ""))); });
+      lp.appendChild(ps);
+      flow.appendChild(lp);
+    } else if (n.kind === "if" && n.branch) {
+      // 2026-11-22: the diamond, then its two arms side by side; the arm whose steps ran last time is outlined
+      flow.appendChild(stepBox(n));
+      var br = el("div", "wv-branch");
+      [["then", "Then: if " + (n.branch.condition || "the condition") + " is true"], ["else", "Else: when it is false"]].forEach(function (a) {
+        var arm = el("div", "wv-arm" + (n.branch.taken === a[0] ? " taken" : ""));
+        arm.appendChild(el("h5", null, a[1]));
+        var steps = n.branch[a[0]] || [];
+        if (!steps.length) { arm.appendChild(el("div", "wv-d", "nothing")); }
+        steps.forEach(function (b, i) { addNode(arm, b, i === steps.length - 1); });
+        br.appendChild(arm);
+      });
+      flow.appendChild(br);
+    } else {
+      flow.appendChild(stepBox(n));
+      if (n.error) { flow.appendChild(el("div", "wv-err", "Error: " + n.error)); }
+    }
+    if (!last) { flow.appendChild(el("div", "wv-arrow", "↓")); }
+  }
+  function mini(shape, cat, ring, icon) {
+    var m = el("span", "wv-step wv-mini sh-" + shape + " c-" + cat + " r-" + ring);
+    var rg = el("span", "wv-ring"), f = el("span", "wv-fill");
+    if (icon) { f.appendChild(el("span", "wv-ic", icon)); }
+    rg.appendChild(f); m.appendChild(rg);
+    m.setAttribute("aria-hidden", "true");
+    return m;
+  }
+  function legendGroup(title, rows) {
+    var g = el("div"), grid = el("div", "wv-lgrid");
+    g.appendChild(el("h4", null, title));
+    rows.forEach(function (r) {
+      var li = el("div", "wv-li"), tx = el("span", null, r[1]);
+      if (r[2]) { tx.appendChild(el("small", null, r[2])); }
+      li.appendChild(r[0]); li.appendChild(tx); grid.appendChild(li);
+    });
+    g.appendChild(grid);
+    return g;
+  }
+  function keyPanel() {
+    var p = el("section", "wv-panel wv-lg");
+    p.appendChild(el("h3", null, "Legend"));
+    p.appendChild(legendGroup("Shape: what the step does", [
+      [mini("doc", "script", "none", "\u2315"), "Document", "read, scope, plan"],
+      [mini("rect", "script", "none", "\u270e"), "Lined page", "write, draft"],
+      [mini("para", "script", "none", "\u2692"), "Offset rhombus", "fix, apply, change"],
+      [mini("dia", "script", "none", "?"), "Diamond", "decide, ask you"],
+      [mini("hex", "script", "none", "\u2714"), "Hexagon", "check, review, test"],
+      [mini("fold", "script", "none", "\u25a4"), "Folder", "record, the workflow's folder"],
+      [mini("clock", "script", "none", "\u25f7"), "Clock", "wait"]]));
+    p.appendChild(legendGroup("Colour: part of the tool chest", [
+      [el("span", "wv-step c-claude"), "Claude"], [el("span", "wv-step c-farm"), "Local engine"],
+      [el("span", "wv-step c-script"), "Script"], [el("span", "wv-step c-you"), "You"],
+      [el("span", "wv-step c-lotr"), "Connected service"]].map(function (r) {
+        var sw = el("span", "wv-step c-" + r[0].className.split("c-")[1]); sw.style.width = "auto";
+        sw.appendChild(el("span", "wv-sw2")); return [sw, r[1]]; })));
+    p.appendChild(legendGroup("Ring: what happened last run", [
+      [mini("hex", "script", "pass", ""), "Passed"], [mini("hex", "script", "fail", ""), "Failed"],
+      [mini("hex", "script", "wait", ""), "Waiting"], [mini("hex", "script", "skip", ""), "Skipped", "dashed"],
+      [mini("hex", "script", "none", ""), "Not run yet", "faint outline"]]));
+    return p;
+  }
+  var HELP = [
+    ["Reading the flow", "Steps run from top to bottom. The shape says what a step does, the colour says which part of the tool chest it uses, and the outer ring says what happened the last time it ran."],
+    ["Loops", "A loop repeats its steps until its test passes. The dashed arrow goes back to the top of the loop when a pass fails. When the passes run out, the next step takes over, or the run comes to you."],
+    ["Counts", "Under each step: how many recorded runs reached it, and how many passed, failed or waited. Run records are kept for 7 days, so older runs are not counted."],
+    ["Hover a step", "Move over a step to see its words, what it uses, its last result and any error. Use Edit this step to open the editor at that exact step."],
+    ["Hover a section", "The title block and the box that lists what it asks for also open a card: Edit this section opens the editor on that part."],
+    ["Filter and tags", "Type in the filter box to narrow the list by name, title, description or tag. Click a tag to show only the workflows that carry it."],
+    ["Failed and waiting", "Zero is green. A failed count turns red; a count of runs waiting for you turns amber. Open Recent runs to see which one."],
+    ["Changing a workflow", "This page only shows. Edit opens the editor in its own window. The Run in a terminal button opens a terminal that runs the workflow only after Touch ID; nothing else here changes a workflow or runs one."]
+  ];
+  function helpPanel() {
+    var p = el("section", "wv-panel wv-lg");
+    p.appendChild(el("h3", null, "Help"));
+    HELP.forEach(function (h) {
+      var g = el("div");
+      g.appendChild(el("h4", null, h[0]));
+      g.appendChild(el("p", null, h[1]));
+      p.appendChild(g);
+    });
+    return p;
+  }
+  var shownName = "";
+  // a section of the view that edits somewhere: hover or focus it and the card offers "Edit this section"
+  function secHover(box, title, words, sec) {
+    box.classList.add("wv-sec"); box.tabIndex = 0;
+    var pop = el("div", "wv-pop");
+    pop.appendChild(el("h4", null, title));
+    pop.appendChild(el("div", "wv-d", words));
+    var eb = el("button", null, "Edit this section"); eb.type = "button";
+    eb.addEventListener("click", function () { openEditor("", sec); });
+    pop.appendChild(eb);
+    box.appendChild(pop);
+    box.setAttribute("aria-label", title + ". Open the editor at this section.");
+  }
+  function openEditor(stepId, sec) {
+    var t = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+    var at = stepId && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(stepId) ? "&s=" + encodeURIComponent(stepId) : "";
+    if (sec === "about" || sec === "inputs") { at += "&sec=" + sec; }
+    openEditTab(shownName, stepId, sec, "/p/workflows?frame=1#t=" + encodeURIComponent(t) + "&b=" + encodeURIComponent(shownName) + at);
+  }
+  // owner 2026-11-22: the editor opens as a tab in the console's tab strip ("workflows:NAME"), never a window; an open one is
+  // activated. Not inside the console (a window of its own, or the page opened directly): this same window goes there.
+  function openEditTab(name, stepId, sec, url) {
+    if (G.up) { G.up({ gt: "edit", name: name, s: stepId || "", sec: sec || "" }); return; }
+    location.href = url;
+  }
+  function renderOne(name) {
+    shownName = name;
+    var w = data.workflows[name], root = $("wv-one-view");
+    clear(root);
+    if (!w) { root.appendChild(el("p", null, "No workflow named " + name + ".")); return; }
+    var head = el("div", "wv-head"), left = el("div");
+    left.appendChild(el("h2", null, w.title || w.name));
+    left.appendChild(el("div", "wv-nm", w.name + " · " + w.nodes.length + " steps" + (w.mine ? "" : " · starter")));
+    left.appendChild(chipRow(w.tags));
+    secHover(left, "About this workflow", "Its title, description, tags and notes. Edit this section opens the editor on the About box.", "about");
+    head.appendChild(left);
+    var bt = el("div", "wv-tags");
+    var back = el("button", null, "All workflows"); back.type = "button";
+    back.addEventListener("click", function () { location.hash = location.hash.replace(/&?b=[^&]*/, ""); show(); });
+    var ed = el("button", null, "Edit"); ed.type = "button";
+    ed.addEventListener("click", function () {
+      var t = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+      openEditTab(w.name, "", "", "/p/workflows?frame=1#t=" + encodeURIComponent(t) + "&b=" + encodeURIComponent(w.name));
+    });
+    bt.appendChild(back); bt.appendChild(ed);
+    var runHost = el("div", "wv-runhost");
+    if (w.mine && w.run_command) {
+      var rt = el("button", null, "Run in a terminal"); rt.type = "button";
+      rt.title = "Opens a terminal that runs this workflow, after Touch ID.";
+      rt.addEventListener("click", function () {
+        clear(runHost);
+        runHost.appendChild(G.runBox(w.run_command, { title: "Workflow: run " + w.name, copyOnly: /\bEDIT-ME\b/.test(w.run_command) }));   // copy only: template
+      });
+      bt.appendChild(rt);
+      var ask = el("button", null, "Ask Claude to run it"); ask.type = "button";
+      var askLine = "/gt-workflow:gt-workflow run " + w.name;
+      if (data.claude_requests && G.up) {
+        ask.title = "Puts the request on the Console's line. Nothing is sent until you press Enter.";
+        ask.addEventListener("click", function () {
+          clear(runHost);
+          G.up({ gt: "ask", q: askLine });
+          G.notice("On the Console's line. Press Enter there to send it.");
+        });
+      } else {
+        ask.title = "Requests to Claude are off: this shows the line to paste into Claude.";
+        ask.addEventListener("click", function () {
+          clear(runHost);
+          runHost.appendChild(el("p", "wv-d", "Requests to Claude are off. Paste this line into Claude:"));
+          runHost.appendChild(G.runBox(askLine, { title: "Workflow: ask Claude to run " + w.name, copyOnly: true }));   // copy only: for Claude
+        });
+      }
+      bt.appendChild(ask);
+    }
+    if (!new URLSearchParams(location.search).get("frame")) {      // not already a window of its own
+      var own = el("button", null, "Open in its own window"); own.type = "button";
+      own.addEventListener("click", function () {
+        var t = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+        window.open("/p/workflow-view?frame=1#t=" + encodeURIComponent(t) + "&b=" + encodeURIComponent(w.name), "gt-wv-" + w.name, "popup,noopener,width=1100,height=900");
+      });
+      bt.appendChild(own);
+    }
+    head.appendChild(bt);
+    root.appendChild(head);
+    root.appendChild(runHost);
+    if (w.description) { root.appendChild(el("p", null, w.description)); }
+    var st = el("div", "wv-stats");
+    // a count of problems is good news at zero: green; above zero it is red (failed) or amber (waiting)
+    var cards = [["kept runs", w.stats.runs, ""], ["finished", w.stats.done, ""], ["failed", w.stats.failed, "fail"], ["waiting for you", w.stats.waiting, "wait"]];
+    if (w.stats.fix_passes_avg != null) { cards.push(["fix passes per run (avg)", w.stats.fix_passes_avg, ""]); }
+    if ((w.ladder || []).length > 1) { cards.push(["runs that reached the top model", w.stats.top_runs || 0, ""]); }
+    cards.forEach(function (x) {
+      var d = el("div", "wv-st" + (x[2] ? (x[1] === 0 ? " t-good" : " t-" + x[2]) : ""));
+      d.appendChild(el("b", null, String(x[1]))); d.appendChild(el("span", null, x[0])); st.appendChild(d);
+    });
+    root.appendChild(st);
+    var main = el("div", "wv-main"), fp = el("section", "wv-panel"), flow = el("div", "wv-flow");
+    fp.appendChild(el("h3", null, w.kept_runs ? "Last run, with counts over " + w.kept_runs + " kept runs" : "No runs kept yet: the flow as built"));
+    w.nodes.forEach(function (n, i) { addNode(flow, n, i === w.nodes.length - 1); });
+    fp.appendChild(flow);
+    main.appendChild(fp);
+    var side = el("div", "wv-flow"); side.style.alignItems = "stretch"; side.style.gap = "var(--s3)";
+    if ((w.ladder || []).length) {
+      var lp = el("section", "wv-panel"); lp.appendChild(el("h3", null, "Which model did the work"));
+      var rg = el("div", "wv-rungs");
+      w.ladder.forEach(function (r) {
+        var d = el("div", "wv-rung" + (r.passes ? " on" : ""));
+        d.appendChild(el("span", null, r.model)); d.appendChild(el("span", "wv-d", r.passes ? r.passes + " step runs" : "not used"));
+        rg.appendChild(d);
+      });
+      lp.appendChild(rg); side.appendChild(lp);
+    }
+    var ip = el("section", "wv-panel"); ip.appendChild(el("h3", null, "What it asks for"));
+    if (!(w.inputs || []).length) { ip.appendChild(el("p", "wv-d", "Nothing: it runs without being asked anything.")); }
+    (w.inputs || []).forEach(function (i) {
+      ip.appendChild(el("div", "wv-d", i.name + " (" + i.type + (i.required ? ", required" : "") + ")" + (i.prompt ? ": " + i.prompt : "")));
+    });
+    (w.notes || []).forEach(function (n) { ip.appendChild(el("div", "wv-d", "Note: " + n)); });
+    secHover(ip, "What it asks for", "The questions it puts to you before a run, and its notes. Edit this section opens the editor on the inputs.", "inputs");
+    side.appendChild(ip);
+    var rp = el("section", "wv-panel"); rp.appendChild(el("h3", null, "Recent runs"));
+    if (!w.runs.length) { rp.appendChild(el("p", "wv-d", "None yet.")); }
+    else {
+      var tb = el("table"), tr = el("tr");
+      ["When", "Result", "Seconds", "Escalated", "Passes", "Top rung"].forEach(function (h) { tr.appendChild(el("th", null, h)); });
+      tb.appendChild(tr);
+      w.runs.forEach(function (r) {
+        var row = el("tr");
+        [r.started, r.status, r.seconds == null ? "" : String(r.seconds), String(r.escalated),
+          r.passes ? String(r.passes) : "", r.top ? "yes" : ""].forEach(function (v) { row.appendChild(el("td", null, v)); });
+        tb.appendChild(row);
+      });
+      rp.appendChild(tb);
+    }
+    side.appendChild(rp); side.appendChild(keyPanel()); side.appendChild(helpPanel());
+    main.appendChild(side);
+    root.appendChild(main);
+  }
+  function show() {
+    var name = pickName();
+    $("wv-list-view").hidden = !!name;
+    $("wv-one-view").hidden = !name;
+    if (!data) { return; }
+    if (name) { renderOne(name); } else { renderList(); }
+  }
+
+  function load() {
+    if (!G.hasToken || loading) { return; }
+    loading = true; live("busy", data ? "Checking again…" : "Reading your workflows…");
+    G.read("/api/page/workflow-view").then(function (r) {
+      loading = false;
+      if (r.status === 423) { live("bad", "This page is locked. Open the status page to unlock it."); return; }
+      if (r.status !== 200 || (r.data || {}).error) { live("bad", ((r.data || {}).error) || ("Could not read workflows: HTTP " + r.status)); return; }
+      data = r.data; live("ok", "Up to date as of " + (data.generated || "now"));
+      show();
+      if (timer) { clearTimeout(timer); }
+      timer = setTimeout(load, 20000);
+    }).catch(function () { loading = false; live("bad", "Could not reach the gt_ui server. Is it still running?"); });
+  }
+  $("wv-q").addEventListener("input", function () { query = this.value; if (data) { renderList(); } });
+  $("wv-clear").addEventListener("click", function () { query = ""; tagsOn = []; $("wv-q").value = ""; if (data) { renderList(); } });
+  $("wv-again").addEventListener("click", load);
+  window.addEventListener("hashchange", show);
+  window.addEventListener("gtui:reselect", load);
+  if (G.hasToken) { load(); } else { live("bad", "Open this page with the link gt_ui.py open printed."); }
+})();
+</script>

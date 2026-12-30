@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "name": "fix-doctor-rows",
+ "title": "Fix doctor rows",
+ "guide": {
+  "item": "health",
+  "page": "overview",
+  "button": "Fix problems",
+  "order": 10,
+  "personas": [
+   "operations"
+  ],
+  "settings": []
+ },
+ "steps": [
+  {
+   "id": "run",
+   "kind": "terminal",
+   "script": "gt_doctor.py",
+   "args": []
+  },
+  {
+   "id": "note",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "msg",
+     "type": "info",
+     "text": "Doctor run completed. Review the output above for any issues.",
+     "tone": "note"
+    }
+   ]
+  }
+ ]
+}

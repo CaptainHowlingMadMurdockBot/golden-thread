@@ -1,0 +1,21 @@
+/* the console's message box (claude.html includes this; a "!" line takes the theme's colour) */
+.cl-line { display: flex; align-items: flex-start; gap: 0.4em; padding: 0.25em 0.25em 0.25em 0.5em; border: 1px solid var(--c-line);
+  border-radius: 6px; background: var(--c-bg); }
+.cl-line:focus-within { border-color: var(--c-acc); }
+/* one line high like the terminal's box: the send button must not carry the global 2rem minimum (a mouse; touch keeps its 44px target) */
+@media (pointer: fine) {
+  .cl .cl-line { padding-top: 0.1em; padding-bottom: 0.1em; align-items: center; }
+  .cl .cl-line .ic { min-height: 0; min-width: 0; height: 1.35em; line-height: var(--c-lh); }
+  .cl .cl-line .cl-sign { padding-top: 0; }
+  .cl .cl-line textarea { min-height: calc(1em * var(--c-lh) + 0.3em); }   /* never below one line: a field measured while hidden would show no text */
+}
+.cl-sign { color: var(--c-acc); font-weight: 700; padding-top: 0.15em; user-select: none; -webkit-user-select: none; }
+.cl-line textarea { flex: 1 1 auto; min-width: 0; min-height: 1.6em; font: inherit; border: 0; background: transparent;
+  color: var(--c-fg); padding: 0.15em 0; resize: none; line-height: var(--c-lh); caret-color: var(--c-acc); caret-shape: var(--c-caret); }
+.cl-line textarea:focus-visible { outline: none; }
+.cl-line textarea::placeholder { color: var(--c-dim); }
+.cl-line.cl-bang, .cl-line.cl-bang:focus-within { border-color: var(--c-user); }
+.cl-line.cl-bang .cl-sign { color: var(--c-user); }
+.cl-line.cl-bang textarea { caret-color: var(--c-user); }
+.cl[data-theme="contrast"] .cl-line.cl-bang, .cl[data-theme="contrast"] .cl-line.cl-bang:focus-within { border-color: var(--c-bad); }
+.cl[data-theme="contrast"] .cl-line.cl-bang .cl-sign { color: var(--c-bad); }

@@ -1,0 +1,258 @@
+<style nonce="{{NONCE}}">
+.vp { display: flex; flex-direction: column; gap: var(--s4); max-width: 72rem; margin: 0 auto; }
+.vp-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.vp-search { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; }
+.vp-search label { font-weight: 700; }
+.vp-search input { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg2); color: inherit; font: inherit; }
+.vp-row[hidden] { display: none; }
+.vp-list { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.vp-row { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s1); background: var(--bg2); min-width: 0; }
+.vp-head { display: flex; flex-wrap: wrap; gap: var(--s2); color: var(--muted); font-size: var(--t-sm); }
+.vp-title { font-weight: 700; overflow-wrap: anywhere; }
+.vp-path { font-family: var(--mono, monospace); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.vp-gone { color: var(--warn); font-weight: 700; }
+.vp-say { color: var(--muted); font-size: var(--t-sm); }
+.vp-item { display: flex; gap: var(--s3); align-items: flex-start; min-width: 0; }
+.vp-body { display: flex; flex-direction: column; gap: var(--s1); min-width: 0; flex: 1 1 auto; }
+.vp-thumb-link { flex: 0 0 auto; display: block; line-height: 0; border-radius: var(--r-md); overflow: hidden; border: 1px solid var(--line); }
+.vp-thumb-link:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.vp-thumb { display: block; width: 200px; max-width: 100%; height: auto; }
+.vp-panel[hidden] { display: none; }
+.vp-add { gap: var(--s2); }
+.vp-form { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: flex-end; }
+.vp-field { display: flex; flex-direction: column; gap: var(--s1); flex: 1 1 12rem; min-width: 0; }
+.vp-field label { font-weight: 700; font-size: var(--t-sm); }
+.vp-field input, .vp-field select { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--s2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg2); color: inherit; font: inherit; }
+.vp-btn { padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg2); color: inherit; font: inherit; cursor: pointer; }
+.vp-btn:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.vp-remove { margin-left: auto; padding: var(--s1) var(--s2); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg2); color: inherit; font: inherit; font-size: var(--t-sm); cursor: pointer; }
+.vp-remove:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+@media (max-width: 40rem) { .vp-item { flex-direction: column; } .vp-thumb { width: 100%; max-width: 320px; } }
+@media (max-width: 40rem) { .vp-form { flex-direction: column; align-items: stretch; } .vp-field { flex: 1 1 auto; width: 100%; } .vp-add-go { width: 100%; } }
+@media (max-width: 30rem) { .vp-panel { padding: var(--s3); } }
+</style>
+<main id="page">
+  <div class="vp">
+    <div id="vp-lock" hidden></div>
+    <section class="vp-panel vp-add" id="vp-add-panel" aria-labelledby="vp-add-h">
+      <h2 id="vp-add-h">Add a visualization</h2>
+      <form id="vp-add-form" class="vp-form">
+        <div class="vp-field">
+          <label for="vp-add-path">File path</label>
+          <input id="vp-add-path" name="path" type="text" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="vp-field">
+          <label for="vp-add-title">Title</label>
+          <input id="vp-add-title" name="title" type="text" autocomplete="off">
+        </div>
+        <div class="vp-field">
+          <label for="vp-add-kind">Kind</label>
+          <select id="vp-add-kind" name="kind">
+            <option value="walkthrough">Walkthrough</option>
+            <option value="code city">Code city</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <button id="vp-add-go" class="vp-btn" type="submit">Add</button>
+      </form>
+    </section>
+    <section class="vp-panel" aria-labelledby="vp-h">
+      <h2 id="vp-h">Visualizations</h2>
+      <p class="muted">Every recorded render, newest first.</p>
+      <div class="vp-search">
+        <label for="vp-search">Search renders</label>
+        <input id="vp-search" type="search" autocomplete="off" aria-controls="vp-list">
+      </div>
+      <p class="vp-say" id="vp-say" role="status" aria-live="polite"></p>
+      <div id="vp-list" class="vp-list"></div>
+      <p class="vp-say" id="vp-no-match" role="status" aria-live="polite" hidden>No recorded render matches this search.</p>
+      <p class="vp-say" id="vp-more" hidden></p>
+    </section>
+  </div>
+</main>
+<script nonce="{{NONCE}}">
+(function () {
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  function $(id) { return document.getElementById(id); }
+  // Each read takes a number; only the reply to the newest read is shown, so a slow earlier reply can never put
+  // rows back after a later one locked or wiped the page.
+  var seq = 0;
+  var searchableRows = [];
+  function wipe() {
+    searchableRows = [];
+    clear($("vp-list"));
+    $("vp-no-match").hidden = true;
+    $("vp-more").textContent = "";
+    $("vp-more").hidden = true;
+  }
+  function filter() {
+    var query = $("vp-search").value.trim().toLowerCase();
+    var matches = 0;
+    searchableRows.forEach(function (item) {
+      var show = !query || item.text.indexOf(query) !== -1;
+      item.node.hidden = !show;
+      if (show) { matches++; }
+    });
+    $("vp-no-match").hidden = !query || matches > 0 || !searchableRows.length;
+  }
+  function postEdit(body) {
+    // the same helper other pages use to post with the session token
+    return Promise.resolve().then(function () { return G.post("/api/visualizations/edit", body); });
+  }
+  function addVisualization() {
+    var body = {
+      action: 'add',
+      path: $("vp-add-path").value.trim(),
+      title: $("vp-add-title").value.trim(),
+      kind: $("vp-add-kind").value
+    };
+    if (!body.path) {
+      $("vp-say").textContent = "Give the file path of the visualization to add.";
+      return;
+    }
+    $("vp-say").textContent = "Adding…";
+    postEdit(body).then(function (res) {
+      if (res && res.status === 200 && res.data && !res.data.error) {
+        $("vp-add-path").value = "";
+        $("vp-add-title").value = "";
+        load();
+        return;
+      }
+      $("vp-say").textContent = "Could not be added: " + ((res && res.data && res.data.error) || ("HTTP " + (res && res.status)));
+    }).catch(function (e) {
+      $("vp-say").textContent = "Could not be added: " + String((e && e.message) || e);
+    });
+  }
+  function removeVisualization(path) {
+    var body = { action: 'remove', path: path };
+    if (!body.path) {
+      $("vp-say").textContent = "This row has no file path, so it cannot be removed.";
+      return;
+    }
+    $("vp-say").textContent = "Removing…";
+    postEdit(body).then(function (res) {
+      if (res && res.status === 200 && res.data && !res.data.error) {
+        load();
+        return;
+      }
+      $("vp-say").textContent = "Could not be removed: " + ((res && res.data && res.data.error) || ("HTTP " + (res && res.status)));
+    }).catch(function (e) {
+      $("vp-say").textContent = "Could not be removed: " + String((e && e.message) || e);
+    });
+  }
+  function locked() {
+    // nothing the page read stays on screen, or in the document, while it is locked
+    wipe();
+    $("vp-say").textContent = "";
+    $("vp-add-panel").hidden = true;
+    var host = $("vp-lock");
+    host.hidden = false;
+    G.lockCard(host, {
+      title: "The Visualize page is locked",
+      why: "ui_lock_landing is on, so this page, which shows local file paths, is hidden until you show it with one click.",
+      onUnlocked: function () { clear(host); host.hidden = true; $("vp-add-panel").hidden = false; load(); }
+    });
+  }
+  function day(created) {
+    // any finite number of seconds is a date (0 is the epoch); only a missing or broken value shows "-"
+    if (typeof created !== "number" || !isFinite(created)) { return "-"; }
+    var d = new Date(created * 1000);
+    return isNaN(d.getTime()) ? "-" : d.toLocaleString();
+  }
+  function text(v) { return v === null || v === undefined ? "" : String(v); }
+  function render(d) {
+    clear($("vp-lock"));
+    $("vp-lock").hidden = true;
+    wipe();
+    var rows = Array.isArray(d.rows) ? d.rows : [];
+    var list = $("vp-list");
+    if (!rows.length) {
+      list.appendChild(el("p", "muted", "No render is recorded yet."));
+    }
+    rows.forEach(function (r) {
+      var row = el("div", "vp-row");
+      var item = el("div", "vp-item");
+      var body = el("div", "vp-body");
+      var head = el("div", "vp-head");
+      head.appendChild(el("span", null, day(r.created)));
+      head.appendChild(el("span", null, text(r.kind)));
+      head.appendChild(el("span", null, r.project === null || r.project === undefined ? "-" : text(r.project)));
+      // every row can be removed; the button names the row it removes, and sends that row's path
+      var remove = el("button", "vp-remove", "Remove");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Remove " + text(r.title));
+      remove.addEventListener("click", function () { removeVisualization(text(r.path)); });
+      head.appendChild(remove);
+      body.appendChild(head);
+      body.appendChild(el("div", "vp-title", text(r.title)));
+      body.appendChild(el("div", "vp-path", text(r.path)));
+      // a page gt ships opens from this server's own /help/ (only vis-<name>.html is served there); a thumbnail is
+      // shown only when the data holds a PNG data URI
+      var openHref = typeof r.open === "string" && /^\/help\/vis-[a-z0-9-]{1,61}\.html$/.test(r.open) ? r.open : "";
+      if (typeof r.thumb === "string" && r.thumb.indexOf("data:image/png;base64,") === 0) {
+        var tl = el(openHref ? "a" : "span", "vp-thumb-link");
+        if (openHref) { tl.href = openHref; tl.target = "_blank"; tl.rel = "noopener noreferrer"; tl.setAttribute("aria-label", "Open " + text(r.title)); }
+        var img = el("img", "vp-thumb");
+        img.alt = "";
+        img.onerror = function () { if (tl.parentNode) { tl.parentNode.removeChild(tl); } };   // a thumbnail that will not decode draws nothing
+        img.src = r.thumb;
+        tl.appendChild(img);
+        item.appendChild(tl);
+      }
+      if (openHref) {
+        var open = el("a", "vp-link", "Open this visualization");
+        open.href = openHref;
+        open.target = "_blank";
+        open.rel = "noopener noreferrer";
+        body.appendChild(open);
+      }
+      if (typeof r.url === "string" && r.url !== "") {
+        var link = el("a", "vp-link", "Open the shared page");
+        link.href = r.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        body.appendChild(link);
+      }
+      if (r.exists === false) { body.appendChild(el("div", "vp-gone", "file is gone")); }
+      item.appendChild(body);
+      row.appendChild(item);
+      searchableRows.push({
+        node: row,
+        text: [day(r.created), text(r.kind), r.project === null || r.project === undefined ? "-" : text(r.project), text(r.title), text(r.path), r.exists === false ? "file is gone" : ""].join(" ").toLowerCase()
+      });
+      list.appendChild(row);
+    });
+    filter();
+    var total = Number(d.total);
+    if (isFinite(total) && total > rows.length) {
+      var more = total - rows.length;
+      $("vp-more").textContent = more + (more === 1 ? " more render is" : " more renders are") + " recorded and not shown.";
+      $("vp-more").hidden = false;
+    }
+  }
+  function load() {
+    if (!G.hasToken) { $("vp-say").textContent = "Open this page from the window gt_ui.py open (or the gt app) opens."; return; }
+    var mine = ++seq;
+    $("vp-say").textContent = "Reading…";
+    G.read("/api/page/visualizations").then(function (res) {
+      // a lock answer always wins, even from an older read while a newer one is still out: nothing read stays shown
+      if (res.status === 423) { locked(); return; }
+      if (mine !== seq) { return; }
+      if (res.status !== 200 || !res.data || typeof res.data !== "object") { throw new Error((res.data && res.data.error) || ("HTTP " + res.status)); }
+      if (res.data.error) { throw new Error(res.data.error); }
+      render(res.data);
+      $("vp-say").textContent = "";
+    }).catch(function (e) {
+      if (mine !== seq) { return; }
+      // an old reading is not left to pass as the present one
+      wipe();
+      $("vp-say").textContent = "Could not be read: the Visualize page's data (" + String((e && e.message) || e) + ").";
+    });
+  }
+  $("vp-search").addEventListener("input", filter);
+  $("vp-add-form").addEventListener("submit", function (e) { e.preventDefault(); addVisualization(); });
+  window.addEventListener("gtui:reselect", load);
+  window.addEventListener("gtui:gate", load);
+  load();
+})();
+</script>

@@ -1,0 +1,8 @@
+{
+  "name": "gt-bridge",
+  "version": "0.1.0",
+  "description": "Golden Thread agent bridge: an encrypted, authenticated mailbox in a private Git repository for Claude sessions on different machines, with an optional runner that answers listed senders in a headless Claude Code session confined by Claude Code's own sandbox and permission rules. macOS only. Not installed by default; every feature is off until the owner turns it on.",
+  "author": {
+    "name": "Stacy Haven"
+  }
+}

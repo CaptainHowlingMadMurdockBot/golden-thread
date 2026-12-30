@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "name": "optimize-vault",
+  "title": "Tidy up the vault",
+  "description": "Reports which notes could be demoted, archived or superseded, lets you pick, and then changes only the ones you picked.",
+  "personas": [],
+  "say": "Show me what in my vault could be tidied up.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "report",
+      "kind": "run",
+      "title": "Report what could be tidied",
+      "script": "gt_optimize.py",
+      "args": [
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "pick",
+      "kind": "you",
+      "title": "Pick what to demote, archive or supersede",
+      "message": "Read the report and pick the rows you want demoted, archived or superseded. Nothing has been changed yet.",
+      "question": "Which rows should be demoted, archived or superseded?"
+    },
+    {
+      "id": "apply",
+      "kind": "claude",
+      "title": "Apply only the picked rows",
+      "prompt": "Use /gt:gt-optimize to apply only the picked rows and leave everything else alone: {{steps.pick.output}}"
+    }
+  ]
+}

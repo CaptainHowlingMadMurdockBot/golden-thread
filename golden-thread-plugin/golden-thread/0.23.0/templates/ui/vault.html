@@ -1,0 +1,236 @@
+<style nonce="{{NONCE}}">
+/* The vault note viewer (ui_vault_view on): one note per tab, READ-ONLY. The note comes from GET /api/vault/note
+   (contained in the vault, capped, credential-shaped lines already replaced by the server). It is rendered by
+   the safe renderer below: everything is text (textContent), no raw HTML, links only http(s) or inside the vault,
+   no image is ever loaded (the CSP has img-src 'none' as well). */
+.vn { max-width: 52rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--s3); }
+.vn-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.vn-head h1 { font-size: var(--t-xl); margin: 0; flex: 1 1 auto; min-width: 0; }
+.vn-path { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); color: var(--muted); }
+.vn-body h1, .vn-body h2, .vn-body h3, .vn-body h4, .vn-body h5, .vn-body h6 { margin: var(--s4) 0 var(--s2); line-height: 1.25; }
+.vn-body h1 { font-size: var(--t-2xl); } .vn-body h2 { font-size: var(--t-xl); } .vn-body h3 { font-size: var(--t-lg); }
+.vn-body p { margin: var(--s2) 0; }
+.vn-body ul, .vn-body ol { margin: var(--s2) 0; padding-left: var(--s5); }
+.vn-body li.task { list-style: none; margin-left: calc(-1 * var(--s4)); }
+.vn-body pre { white-space: pre-wrap; overflow-x: auto; padding: var(--s2) var(--s3); background: var(--bg2);
+  border: 1px solid var(--line); border-radius: var(--r-sm); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); }
+.vn-body code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; background: var(--bg2);
+  padding: 0 0.2em; border-radius: 0.2em; }
+.vn-body blockquote { margin: var(--s2) 0; padding-left: var(--s3); border-left: 3px solid var(--line); color: var(--muted); }
+.vn-body table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; }
+.vn-body th, .vn-body td { border: 1px solid var(--line); padding: var(--s1) var(--s2); text-align: left; }
+.vn-body a { color: var(--accent); }
+.vn-body a.missing { color: var(--muted); text-decoration: line-through; }
+.vn-body .img { color: var(--muted); font-style: italic; }
+.vn-body hr { border: 0; border-top: 1px solid var(--line); margin: var(--s4) 0; }
+.vn-fm summary { cursor: pointer; color: var(--muted); }
+.vn-back { border-top: 1px solid var(--line); padding-top: var(--s3); }
+.vn-back ul { margin: var(--s1) 0; padding-left: var(--s4); }
+</style>
+<main id="page">
+  <div id="vault-lock"></div>
+  <article id="vn" class="vn" hidden>
+    <div class="vn-head">
+      <h1 id="vn-title"></h1>
+      <button type="button" id="vn-ask" hidden>Ask Claude to change this</button>
+    </div>
+    <p class="vn-path" id="vn-path"></p>
+    <div id="vn-body" class="vn-body"></div>
+    <section class="vn-back" aria-labelledby="vn-back-h">
+      <h2 id="vn-back-h">Backlinks</h2>
+      <div id="vn-backlinks"></div>
+    </section>
+  </article>
+  <p id="vn-say" class="gt-say" role="status" aria-live="polite"></p>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+// gt-pure:begin -- no DOM in here: tests/test_gt_ui_vault.py runs this block in node when it can.
+var GTMD = (function () {
+  // The safe renderer: markdown -> a tree of plain nodes {tag, text, kids, href, note, checked}. Only the tags in
+  // TAGS are ever made, text is always text, and a link is kept only when it is http(s) or a note of this vault.
+  var TAGS = { p: 1, h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1, ul: 1, ol: 1, li: 1, pre: 1, code: 1, blockquote: 1,
+               table: 1, thead: 1, tbody: 1, tr: 1, th: 1, td: 1, a: 1, strong: 1, em: 1, hr: 1, span: 1, input: 1,
+               details: 1, summary: 1, del: 1 };
+  function node(tag, kids, extra) {
+    var n = { tag: TAGS[tag] ? tag : "span", kids: kids || [] };
+    if (extra) { Object.keys(extra).forEach(function (k) { n[k] = extra[k]; }); }
+    return n;
+  }
+  function text(t) { return { tag: "#text", text: String(t) }; }
+  function safeHref(u) {
+    u = String(u || "").trim();
+    return /^https?:\/\/[^\s<>"']+$/i.test(u) ? u : null;
+  }
+  // inline: `code`, **bold**, *em*, ~~del~~, [[wikilink|alias]], [text](url), ![alt](src) (never loaded)
+  function inline(s, links) {
+    var out = [], i = 0, buf = "";
+    function flush() { if (buf) { out.push(text(buf)); buf = ""; } }
+    while (i < s.length) {
+      var rest = s.slice(i), m;
+      if ((m = /^`([^`]+)`/.exec(rest))) { flush(); out.push(node("code", [text(m[1])])); i += m[0].length; continue; }
+      if ((m = /^\[\[([^\[\]\n]{1,300})\]\]/.exec(rest))) {
+        flush();
+        var raw = m[1], label = raw.indexOf("|") >= 0 ? raw.split("|").slice(1).join("|") : raw.split("#")[0];
+        var to = links && Object.prototype.hasOwnProperty.call(links, raw) ? links[raw] : null;
+        out.push(to ? node("a", [text(label)], { note: to }) : node("a", [text(label)], { missing: true }));
+        i += m[0].length;
+        continue;
+      }
+      if ((m = /^!\[([^\]]*)\]\(([^)\s]*)[^)]*\)/.exec(rest))) { flush(); out.push(node("span", [text("[image: " + (m[1] || "no description") + "]")], { cls: "img" })); i += m[0].length; continue; }
+      if ((m = /^\[([^\]]+)\]\(([^)\s]+)[^)]*\)/.exec(rest))) {
+        flush();
+        var href = safeHref(m[2]), local = /^[^:]+\.md$/i.test(m[2]) && m[2].indexOf("..") < 0 ? decodeURIComponentSafe(m[2]) : null;
+        out.push(href ? node("a", inline(m[1], links), { href: href }) : local ? node("a", inline(m[1], links), { rel: local })
+                                                                            : node("span", [text(m[1] + " (" + m[2] + ")")]));
+        i += m[0].length;
+        continue;
+      }
+      if ((m = /^\*\*([^*]+)\*\*/.exec(rest)) || (m = /^__([^_]+)__/.exec(rest))) { flush(); out.push(node("strong", inline(m[1], links))); i += m[0].length; continue; }
+      if ((m = /^~~([^~]+)~~/.exec(rest))) { flush(); out.push(node("del", inline(m[1], links))); i += m[0].length; continue; }
+      if ((m = /^\*([^*\s][^*]*)\*/.exec(rest))) { flush(); out.push(node("em", inline(m[1], links))); i += m[0].length; continue; }
+      buf += s.charAt(i);
+      i += 1;
+    }
+    flush();
+    return out;
+  }
+  function decodeURIComponentSafe(s) { try { return decodeURIComponent(s); } catch (e) { return s; } }
+  function cells(line) { return line.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map(function (c) { return c.trim(); }); }
+  function render(md, links) {
+    var lines = String(md || "").replace(/\r\n?/g, "\n").split("\n"), out = [], i = 0;
+    if (lines[0] === "---") {                              // frontmatter: collapsed at the top
+      var end = lines.indexOf("---", 1);
+      if (end > 0) {
+        out.push(node("details", [node("summary", [text("Properties")]), node("pre", [text(lines.slice(1, end).join("\n"))])], { cls: "vn-fm" }));
+        i = end + 1;
+      }
+    }
+    while (i < lines.length) {
+      var l = lines[i], m;
+      if (!l.trim()) { i += 1; continue; }
+      if ((m = /^(```|~~~)(.*)$/.exec(l))) {
+        var fence = m[1], code = [];
+        i += 1;
+        while (i < lines.length && lines[i].indexOf(fence) !== 0) { code.push(lines[i]); i += 1; }
+        i += 1;
+        out.push(node("pre", [node("code", [text(code.join("\n"))])]));
+        continue;
+      }
+      if ((m = /^(#{1,6})\s+(.*)$/.exec(l))) { out.push(node("h" + m[1].length, inline(m[2], links))); i += 1; continue; }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push(node("hr")); i += 1; continue; }
+      if (/^\s*>/.test(l)) {
+        var q = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) { q.push(lines[i].replace(/^\s*>\s?/, "")); i += 1; }
+        out.push(node("blockquote", render(q.join("\n"), links)));
+        continue;
+      }
+      if (/^\s*\|.*\|\s*$/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1])) {
+        var head = cells(l), body = [];
+        i += 2;
+        while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) { body.push(cells(lines[i])); i += 1; }
+        out.push(node("table", [node("thead", [node("tr", head.map(function (c) { return node("th", inline(c, links)); }))]),
+                                node("tbody", body.map(function (r) { return node("tr", r.map(function (c) { return node("td", inline(c, links)); })); }))]));
+        continue;
+      }
+      if ((m = /^\s*([-*+]|\d+[.)])\s+/.exec(l))) {
+        var ordered = /\d/.test(m[1]), items = [];
+        while (i < lines.length && (m = /^\s*([-*+]|\d+[.)])\s+(.*)$/.exec(lines[i])) && /\d/.test(m[1]) === ordered) {
+          var t = m[2], task = /^\[( |x|X)\]\s+(.*)$/.exec(t);
+          items.push(task ? node("li", [node("input", [], { checkbox: true, checked: task[1] !== " " })].concat(inline(task[2], links)), { cls: "task" })
+                          : node("li", inline(t, links)));
+          i += 1;
+        }
+        out.push(node(ordered ? "ol" : "ul", items));
+        continue;
+      }
+      var para = [];
+      while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|```|~~~|\s*>|\s*([-*+]|\d+[.)])\s+)/.test(lines[i])) { para.push(lines[i]); i += 1; }
+      if (!para.length) { para.push(l); i += 1; }
+      out.push(node("p", inline(para.join(" "), links)));
+    }
+    return out;
+  }
+  return { render: render, safeHref: safeHref, TAGS: TAGS };
+})();
+// gt-pure:end
+(function () {
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  var $ = function (id) { return document.getElementById(id); };
+  var path = new URLSearchParams(location.hash.slice(1)).get("n") || "";
+  var current = null;
+  // The tree of plain nodes -> DOM: createElement for the allowed tags, textContent for text, href only as the
+  // renderer kept it. Nothing is parsed as markup.
+  function build(n) {
+    if (n.tag === "#text") { return document.createTextNode(n.text); }
+    var e = document.createElement(GTMD.TAGS[n.tag] ? n.tag : "span");
+    if (n.cls) { e.className = n.cls; }
+    if (n.tag === "input") { e.type = "checkbox"; e.disabled = true; e.checked = !!n.checked; e.setAttribute("aria-label", n.checked ? "done" : "not done"); return e; }
+    if (n.tag === "a") {
+      if (n.href && GTMD.safeHref(n.href)) { e.href = n.href; e.target = "_blank"; e.rel = "noopener noreferrer"; }
+      else if (n.note || n.rel) {
+        e.href = "#";
+        e.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          var to = n.note || resolveRel(n.rel);
+          if (to && G.up) { G.up({ gt: "note", path: to }); }
+        });
+      } else if (n.missing) { e.className = "missing"; e.title = "No note of that name in the vault"; }
+    }
+    (n.kids || []).forEach(function (k) { e.appendChild(build(k)); });
+    return e;
+  }
+  function resolveRel(rel) {
+    var base = path.indexOf("/") >= 0 ? path.split("/").slice(0, -1) : [];
+    var parts = base.concat(String(rel).split("/"));
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i] === "..") { return null; }
+      if (parts[i] && parts[i] !== ".") { out.push(parts[i]); }
+    }
+    return out.join("/");
+  }
+  function show(d) {
+    current = d;
+    $("vn").hidden = false;
+    $("vn-title").textContent = d.name;
+    $("vn-path").textContent = d.path;
+    var body = $("vn-body");
+    clear(body);
+    GTMD.render(d.text, d.links || {}).forEach(function (n) { body.appendChild(build(n)); });
+    var back = $("vn-backlinks");
+    clear(back);
+    if (!(d.backlinks || []).length) { back.appendChild(el("p", "muted", "No note links here.")); }
+    else {
+      var ul = el("ul");
+      d.backlinks.forEach(function (b) {
+        var li = el("li"), a = el("a", null, b.name);
+        a.href = "#";
+        a.title = b.path;
+        a.addEventListener("click", function (ev) { ev.preventDefault(); if (G.up) { G.up({ gt: "note", path: b.path, name: b.name }); } });
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+      back.appendChild(ul);
+    }
+  }
+  // no edit route exists: this only fills the Console's line, and the person sends it (or not)
+  $("vn-ask").addEventListener("click", function () {
+    if (current && G.up) { G.up({ gt: "ask", q: "Change the vault note " + current.path + ": " }); }
+  });
+  function load() {
+    if (!G.hasToken || !path) { $("vn-say").textContent = path ? "" : "Open a note from the Explorer."; return; }
+    G.read("/api/page/vault").then(function (r) {
+      if (r.status === 423) { G.lockCard($("vault-lock"), { title: "The vault is locked", onUnlocked: load }); return; }
+      $("vn-ask").hidden = !(r.status === 200 && r.data.ask_claude);
+      return G.read("/api/vault/note?path=" + encodeURIComponent(path)).then(function (n) {
+        if (n.status !== 200) { $("vn-say").textContent = "This note cannot be shown: " + ((n.data || {}).error || ("HTTP " + n.status)); return; }
+        $("vn-say").textContent = "";
+        show(n.data);
+      });
+    }).catch(function () { $("vn-say").textContent = "The page could not reach its server."; });
+  }
+  window.addEventListener("gtui:reselect", load);
+  load();
+})();
+</script>

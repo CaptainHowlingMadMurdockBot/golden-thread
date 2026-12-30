@@ -1,0 +1,26 @@
+{
+  "provider": {
+    "name": "openrouter",
+    "base": "https://openrouter.ai/api/v1",
+    "shape": "openai",
+    "keyVar": "GT_AI_OPENROUTER_KEY",
+    "atRun": [
+      "model"
+    ],
+    "exclude": {
+      "body": {},
+      "features": []
+    }
+  },
+  "llm": [
+    {
+      "supports": {
+        "tools": true,
+        "maxTools": 128,
+        "parallelToolCalls": true,
+        "images": true,
+        "tokenParam": "max_completion_tokens"
+      }
+    }
+  ]
+}

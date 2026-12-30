@@ -1,0 +1,15 @@
+task_class	bar	check	audit_rate	public	untrusted
+log-triage	0.90	log-lines	-	no	yes
+quote-extract	0.90	quote	-	no	yes
+extract	0.80	schema	-	no	yes
+classify	0.80	schema	-	no	yes
+draft	0.80	schema	-	no	no
+inline-reasoning	0.80	schema	0.1	no	no
+generalize	0.80	schema	-	no	no
+agent-code	0.80	tests-pass	0.2	no	no
+security-leads	0.80	schema	-	yes	no
+review	0.80	schema	0.2	yes	no
+image-gen	0.80	media-file	-	yes	no
+audio-gen	0.80	media-file	-	yes	no
+video-gen	0.80	media-file	-	yes	no
+default	0.80	schema	-	no	no

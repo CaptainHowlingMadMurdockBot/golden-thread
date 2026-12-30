@@ -104,10 +104,10 @@
 </style></head><body><h1 id="golden-thread-getting-started">Golden Thread — Getting Started</h1>
 <blockquote>
 <p><strong>Reader:</strong> the first thirty minutes — the happy path only
-<strong>Stamped for gt 0.22.1:</strong> the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.</p>
+<strong>Stamped for gt 0.23.0:</strong> the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.</p>
 </blockquote>
 <p>A guided walkthrough for your first session. Six steps, ~15 minutes (estimate; not yet timed on a clean machine).</p>
-<p><strong>Requirements:</strong> Python 3.8+, Claude Code installed. Written against <strong>gt v0.22.1</strong>. The installer now asks its questions in order, security first (<code>bash install.sh --questions</code> lists them); answer them at the prompt or by flag. The last question can open the Getting started guide (<code>/gt:gt-help</code>).</p>
+<p><strong>Requirements:</strong> Python 3.8+, Claude Code installed. Written against <strong>gt v0.23.0</strong>. The installer now asks its questions in order, security first (<code>bash install.sh --questions</code> lists them); answer them at the prompt or by flag. The last question can open the Getting started guide (<code>/gt:gt-help</code>).</p>
 <hr />
 <h2 id="step-1-install">Step 1 — Install</h2>
 <p>Unzip the plugin and run the installer:</p>
@@ -135,6 +135,8 @@ plus each optional <strong>module</strong> that is on:
 - <strong><code>gt-report-card</code></strong> — the session report card at <code>/compact</code>
 - <strong><code>gt-flow</code></strong> — a picture of how your knowledge moved (<code>/gt-flow:gt-flow</code>)
 - <strong><code>gt-visualize</code></strong> — a 3D walkthrough of how a codebase works, or a code city of it (<code>/gt-visualize:gt-visualize</code>)
+- <strong><code>gt-workflow</code></strong> — save a chain of steps and run it by name (<code>/gt-workflow:gt-workflow</code>); it is
+  <strong>off</strong> by default: turn it on with <code>/gt:gt-setup</code>, then try <code>gt_workflow.py list</code>, <code>copy healthy</code>, <code>run healthy</code>, <code>runs</code>
 - <strong><code>gt-farm</code></strong> — work packets for an external AI; <strong>off</strong> unless you add it with
   <code>bash install.sh --with farm</code> (or had <code>/gt:gt-farm</code> before upgrading)</p>
 <p><code>bash install.sh --list-modules</code> shows each one and why it is on or off;

@@ -1,0 +1,8 @@
+{
+  "id": "fix-three-file-log",
+  "prompt": "summarize() in report.py gives wrong results and tests in test_report.py fail. The log summariser is split over three modules (parse.py, stats.py, report.py) and each contains at least one bug: read the docstrings, find all of them and fix them in the module they belong to. Do not edit the tests.",
+  "test_command": "python3 -m unittest discover",
+  "files": ["parse.py", "stats.py", "report.py", "test_report.py"],
+  "edit_scope": ["parse.py", "stats.py", "report.py"],
+  "hidden_tests": {"test_hidden_edges.py": "hidden/test_hidden_edges.py"}
+}

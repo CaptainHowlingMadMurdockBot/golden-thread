@@ -1,0 +1,818 @@
+{
+  "_about": "gt-farm data levels map (gt_farm_levels.py). L0 public, L1 internal, L2 private, L3 own code, L4 has a password, L5 never send, L6 owner's block (lowest first). L3 is the owner's specialised code: only the owner's own <vault>/farm-levels.json rule (or a caller's claim) gives it, and no packet, vault answer, job or ask takes it to a hosted engine (a hosted agent run, which you approve, does). L4 is a finding of the vague generic secrets detector alone; no hosted engine is sent it, trusted or not. L6 and the 'set by the owner' mark come from the configured vault's map alone. A map that is not in the shape the vault write queue takes counts as L5. L5 is never sent and is the system's: this map's name rules, a real key format, a scan or map that cannot be trusted. L6 is never sent and is the owner's alone: this map holds none. A level word a build does not know in the owner's map makes that whole map count as L5. A path takes the HIGHEST level of every rule that matches; a path no rule names is `default` (L2). LOCATION NEVER LOWERS A LEVEL (0.23.0): this map holds no rule below `default`, and one put here is ignored. A file is L1 only when the owner REVIEWED it: the installed, owner-signed farm corpus manifest lists it by its vault-relative path in the CONFIGURED vault (~/.claude/vault-config.json `vault_path`; never a caller's --vault), its live bytes still match the manifest's sha256, and the session-write note shows no session write to it since the review; any doubt leaves it L2. Nothing outside the configured vault is ever L1 (the files shipped in this module's templates folder are public, L0). A rule matches every spelling of a path (as written, absolute, vault-relative, ~/..., casefolded, lookalike-proof): a glob with no / matches the file name, a glob with / matches the whole path; * crosses folders; a path that climbs out with '..' is L2. A rule that matches beats a review: a reviewed page under Daily Notes/ is still L2. <vault>/farm-levels.json can only RAISE a level (max of this map and its rule). The secrets scan raises any hit to L5 whatever the map says. The map classes FILES; a packet is below L2 only when every one of its lines is text of files classed below L2 or the shipped packet scaffold (packet-scaffold.json): the writer's own text is L2. By name, L5 is for password and key files only (owner 2026-11-29): secret and credential STORES (credentials.json, .git-credentials, secrets.yaml/.json/.env/.toml, prod-secrets.yaml, client_secret*.json and the like), key files, .env and *.env files, Terraform state, shell history files and the key folders. Source code, tests, notes and packs that only mention secrets or security are ordinary; the secrets scan still raises any file that holds one to L5. GAP: a store under another name (secrets-prod.yaml, a backup archive) is not caught by name, and no rule classes security findings or exploit detail. LIMIT: a page a session wrote and the owner then reviewed may still hide an encoding (residual R7, signed by the owner).",
+  "default": "L2",
+  "paths": [
+    {
+      "glob": "Daily Notes/*",
+      "level": "L2",
+      "why": "personal daily notes"
+    },
+    {
+      "glob": "Projects/automated-trading-system/*",
+      "level": "L2",
+      "why": "production trading detail (owner ruling 2026-11-13: L2)"
+    },
+    {
+      "glob": "Projects/claude-mail/*",
+      "level": "L2",
+      "why": "personal mail"
+    },
+    {
+      "glob": "*.pem",
+      "level": "L5",
+      "why": "key file"
+    },
+    {
+      "glob": "*.key",
+      "level": "L5",
+      "why": "key file"
+    },
+    {
+      "glob": "*.p12",
+      "level": "L5",
+      "why": "key store"
+    },
+    {
+      "glob": "*.pfx",
+      "level": "L5",
+      "why": "key store"
+    },
+    {
+      "glob": "*.kdbx",
+      "level": "L5",
+      "why": "password database"
+    },
+    {
+      "glob": "id_rsa*",
+      "level": "L5",
+      "why": "SSH key"
+    },
+    {
+      "glob": "id_ed25519*",
+      "level": "L5",
+      "why": "SSH key"
+    },
+    {
+      "glob": "id_ecdsa*",
+      "level": "L5",
+      "why": "SSH key"
+    },
+    {
+      "glob": ".env",
+      "level": "L5",
+      "why": "environment secrets file"
+    },
+    {
+      "glob": ".env.*",
+      "level": "L5",
+      "why": "environment secrets file"
+    },
+    {
+      "glob": ".netrc",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": ".npmrc",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": ".pypirc",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "*.env",
+      "level": "L5",
+      "why": "env file"
+    },
+    {
+      "glob": ".envrc",
+      "level": "L5",
+      "why": "env file"
+    },
+    {
+      "glob": "*.tfstate",
+      "level": "L5",
+      "why": "Terraform state or variables"
+    },
+    {
+      "glob": "*.tfstate.*",
+      "level": "L5",
+      "why": "Terraform state or variables"
+    },
+    {
+      "glob": "*.tfvars",
+      "level": "L5",
+      "why": "Terraform state or variables"
+    },
+    {
+      "glob": ".pgpass",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": ".my.cnf",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": ".htpasswd",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "wp-config.php",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": ".vault-token",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": ".boto",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": ".s3cfg",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "_netrc",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "kubeconfig",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "*/.kube/config",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "*/.docker/config.json",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "*/.config/gh/hosts.yml",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "*/.m2/settings-security.xml",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "passwords.csv",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "accesskeys.csv",
+      "level": "L5",
+      "why": "credential file"
+    },
+    {
+      "glob": "id_dsa*",
+      "level": "L5",
+      "why": "SSH or private key"
+    },
+    {
+      "glob": "*.ppk",
+      "level": "L5",
+      "why": "SSH or private key"
+    },
+    {
+      "glob": "*.p8",
+      "level": "L5",
+      "why": "SSH or private key"
+    },
+    {
+      "glob": "*.ovpn",
+      "level": "L5",
+      "why": "SSH or private key"
+    },
+    {
+      "glob": "*.jks",
+      "level": "L5",
+      "why": "key store"
+    },
+    {
+      "glob": "*.keystore",
+      "level": "L5",
+      "why": "key store"
+    },
+    {
+      "glob": "*.opvault",
+      "level": "L5",
+      "why": "password database or export"
+    },
+    {
+      "glob": "*.1pux",
+      "level": "L5",
+      "why": "password database or export"
+    },
+    {
+      "glob": "*.kdb",
+      "level": "L5",
+      "why": "password database or export"
+    },
+    {
+      "glob": "*/.azure/*",
+      "level": "L5",
+      "why": "cloud credentials folder"
+    },
+    {
+      "glob": "*/.azure",
+      "level": "L5",
+      "why": "cloud credentials folder"
+    },
+    {
+      "glob": ".bash_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".zsh_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".zhistory",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".sh_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".ksh_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".python_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".psql_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".mysql_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".sqlite_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".node_repl_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".irb_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": ".rediscli_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": "fish_history",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": "consolehost_history.txt",
+      "level": "L5",
+      "why": "shell history (holds typed passwords)"
+    },
+    {
+      "glob": "*secret",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*credentials",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*secret.json",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.yaml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.yml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.toml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.env",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.ini",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.cfg",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.conf",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.txt",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.xml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.properties",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.csv",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.tsv",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.tfvars",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.plist",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.db",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.sqlite",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.gpg",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.asc",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.age",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.enc",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.bak",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.old",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.json",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.yaml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.yml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.toml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.env",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.ini",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.cfg",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.conf",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.txt",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.xml",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.properties",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.csv",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.tsv",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.tfvars",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.plist",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.db",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.sqlite",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.gpg",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.asc",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.age",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.enc",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.bak",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.old",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*credentials.json",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.yaml",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.yml",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.toml",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.env",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.ini",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.cfg",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.conf",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.txt",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.xml",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.properties",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.csv",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.tsv",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.tfvars",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.plist",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.db",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.sqlite",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.gpg",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.asc",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.age",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.enc",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.bak",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.old",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*secret.*.bak",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secret.*.old",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.*.bak",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*secrets.*.old",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "*credentials.*.bak",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*credentials.*.old",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "secrets.local.*",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "secrets.dev.*",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "secrets.staging.*",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "secrets.prod.*",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "secrets.production.*",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "secrets.sops.*",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "secrets.enc.*",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "client_secret*.json",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "client-secret*.json",
+      "level": "L5",
+      "why": "secret store file name"
+    },
+    {
+      "glob": "credential",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "credential.json",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "credentials.tfrc.json",
+      "level": "L5",
+      "why": "credential store file name"
+    },
+    {
+      "glob": "*.keychain*",
+      "level": "L5",
+      "why": "keychain"
+    },
+    {
+      "glob": "*/.ssh/*",
+      "level": "L5",
+      "why": "SSH folder"
+    },
+    {
+      "glob": "*/.aws/*",
+      "level": "L5",
+      "why": "cloud credentials folder"
+    },
+    {
+      "glob": "*/.gnupg/*",
+      "level": "L5",
+      "why": "GPG folder"
+    },
+    {
+      "glob": "*/.claude/golden-thread/secrets/*",
+      "level": "L5",
+      "why": "gt secrets folder"
+    },
+    {
+      "glob": "*/.ssh",
+      "level": "L5",
+      "why": "SSH folder"
+    },
+    {
+      "glob": "*/.aws",
+      "level": "L5",
+      "why": "cloud credentials folder"
+    },
+    {
+      "glob": "*/.gnupg",
+      "level": "L5",
+      "why": "GPG folder"
+    },
+    {
+      "glob": "*/.claude/golden-thread/secrets",
+      "level": "L5",
+      "why": "gt secrets folder"
+    }
+  ],
+  "terms": [
+    {
+      "term": "automated-trading-system",
+      "level": "L2",
+      "why": "production trading project"
+    }
+  ]
+}

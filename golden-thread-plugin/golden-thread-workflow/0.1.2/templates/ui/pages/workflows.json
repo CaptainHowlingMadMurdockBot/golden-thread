@@ -1,0 +1,9 @@
+{
+  "id": "workflows",
+  "title": "Workflows",
+  "template": "workflows.html",
+  "help": "workflows-list",
+  "data": ["scripts/gt_workflow_ui.py"],
+  "proposals": ["request"],
+  "description": "Your workflows in plain words: their steps, last run and schedule, runs waiting for you, and runs that did not finish. The page shows and proposes; it never runs a workflow."
+}

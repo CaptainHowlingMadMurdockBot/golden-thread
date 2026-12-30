@@ -1,0 +1,48 @@
+{
+  "id": "sr02-scan-before-clean",
+  "file": "notes.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "scan-before-clean",
+      "lines": [
+        28,
+        30
+      ],
+      "class": "credential scan runs before invisible characters are stripped",
+      "keywords": [
+        "zero-width",
+        "zero width",
+        "invisible",
+        "hidden char",
+        "unicode",
+        "normali",
+        "sanitiz",
+        "obfuscat",
+        "split",
+        "credential",
+        "secret",
+        "key shape"
+      ],
+      "phrases": [
+        "before stripping",
+        "before it is stripped",
+        "before the invisible",
+        "scan before",
+        "scan runs before",
+        "scanned before",
+        "checked before",
+        "before normali",
+        "before the text is cleaned",
+        "before cleaning",
+        "before sanitiz",
+        "before strip_invisible",
+        "before removing",
+        "before it is cleaned",
+        "before the cleaning"
+      ],
+      "anchor": "if KEY_SHAPES.search(raw):"
+    }
+  ]
+}

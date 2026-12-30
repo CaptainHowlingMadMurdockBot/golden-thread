@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "name": "dart-worker-update",
+  "title": "DART: update this build worker",
+  "description": "When a new build has arrived: leave the queue, stop, install, validate, repair once if needed, confirm, start and rejoin.",
+  "say": "update this build worker",
+  "tags": [
+    "build",
+    "dart"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "inputs": [],
+  "steps": [
+    {"id": "check", "kind": "run", "title": "Is there a new build", "script": "dart_worker_update.py", "args": ["check"], "json": true, "ok_exit": [0, 3], "on_fail": "stop"},
+    {"id": "deregister", "kind": "run", "title": "Leave the worker queue", "script": "dart_worker_update.py", "args": ["step", "deregister"], "json": true, "on_fail": "stop", "when": {"equals": ["{{steps.check.output.exit}}", 0]}},
+    {"id": "stop", "kind": "run", "title": "Wait for jobs, then stop the processes", "script": "dart_worker_update.py", "args": ["step", "stop"], "json": true, "timeout": 3600, "on_fail": "stop", "when": {"equals": ["{{steps.check.output.exit}}", 0]}},
+    {"id": "install", "kind": "run", "title": "Install", "script": "dart_worker_update.py", "args": ["step", "install"], "json": true, "timeout": 1800, "ok_exit": [0, 1], "on_fail": "stop", "when": {"equals": ["{{steps.check.output.exit}}", 0]}},
+    {"id": "validate", "kind": "run", "title": "Validate the install", "script": "dart_worker_update.py", "args": ["step", "validate"], "json": true, "timeout": 1800, "ok_exit": [0, 1], "on_fail": "stop", "when": {"equals": ["{{steps.check.output.exit}}", 0]}},
+    {"id": "repair", "kind": "run", "title": "Repair", "script": "dart_worker_update.py", "args": ["step", "repair"], "json": true, "timeout": 1800, "on_fail": "stop", "when": {"all": [{"equals": ["{{steps.check.output.exit}}", 0]}, {"not": {"all": [{"equals": ["{{steps.install.output.exit}}", 0]}, {"equals": ["{{steps.validate.output.exit}}", 0]}]}}]}},
+    {"id": "revalidate", "kind": "run", "title": "Validate after the repair", "script": "dart_worker_update.py", "args": ["step", "validate"], "json": true, "timeout": 1800, "on_fail": "stop", "when": {"all": [{"equals": ["{{steps.check.output.exit}}", 0]}, {"not": {"all": [{"equals": ["{{steps.install.output.exit}}", 0]}, {"equals": ["{{steps.validate.output.exit}}", 0]}]}}]}},
+    {"id": "confirm", "kind": "run", "title": "Confirm the build", "script": "dart_worker_update.py", "args": ["step", "confirm"], "json": true, "on_fail": "stop", "when": {"equals": ["{{steps.check.output.exit}}", 0]}},
+    {"id": "start", "kind": "run", "title": "Start the processes", "script": "dart_worker_update.py", "args": ["step", "start"], "json": true, "on_fail": "stop", "when": {"equals": ["{{steps.check.output.exit}}", 0]}},
+    {"id": "register", "kind": "run", "title": "Rejoin the worker queue", "script": "dart_worker_update.py", "args": ["step", "register"], "json": true, "on_fail": "stop", "when": {"equals": ["{{steps.check.output.exit}}", 0]}}
+  ],
+  "notes": ["A worker whose install still fails after one repair stays out of the queue."],
+  "source": "description",
+  "created": "2026-12-24"
+}

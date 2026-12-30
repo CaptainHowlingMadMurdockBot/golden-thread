@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "name": "dart-build-item",
+  "title": "Build one thing with DART",
+  "description": "Say what you want and which project folder. Claude writes the brief. The build is checked, queued and waited for. The run ends with the commit, or fails with the reason.",
+  "tags": ["dart", "build", "queue"],
+  "personas": ["builder"],
+  "help_workflow": "dart-build-item",
+  "say": "Build one thing with DART in my project folder.",
+  "inputs": [
+    {"name": "what", "type": "string", "required": true, "prompt": "What do you want built, in plain words?"},
+    {"name": "tree", "type": "string", "required": true, "prompt": "Which project folder? Its full path; it must be on a build/ branch."}
+  ],
+  "steps": [
+    {
+      "id": "ready",
+      "kind": "run",
+      "title": "Check the project folder is ready",
+      "script": "dart_workflow.py",
+      "args": ["ready", "--tree", "{{inputs.tree}}"],
+      "json": true,
+      "on_fail": "stop"
+    },
+    {
+      "id": "draft",
+      "kind": "claude",
+      "title": "Write the brief",
+      "prompt": "Write a build brief for {{inputs.what}} in the project {{inputs.tree}}. First look in the project for work that already does this. If it is there, say so and stop. Answer with a title, one file and the brief. Write no file yourself. The title is one lowercase word of letters and digits. edit is one file, relative to the project (inside golden-thread-plugin when it has that folder), never a test. The brief asks for one behaviour in one file. It names the test module test_row_ plus the title. It has a section \"Tests that must pass\", a line that starts with \"Rare inputs:\", and a complete last line. Every file it names in backticks exists, or the brief says \"new file\". It holds no secret.",
+      "schema": {"type": "object", "required": ["title", "edit", "brief"], "properties": {"title": {"type": "string", "maxLength": 40}, "edit": {"type": "string", "maxLength": 200}, "brief": {"type": "string", "maxLength": 20000}}}
+    },
+    {
+      "id": "tries",
+      "kind": "loop",
+      "title": "Check the brief",
+      "repeat": 3,
+      "until": {"step": "check", "exit": 0},
+      "exhausted": "The brief failed its check three times. Say what you want in smaller words, or ask for one smaller thing.",
+      "body": [
+        {
+          "id": "check",
+          "kind": "run",
+          "title": "Check the brief",
+          "script": "dart_workflow.py",
+          "args": ["brief", "--tree", "{{inputs.tree}}", "--run", "{{run.dir}}"],
+          "json": true
+        },
+        {
+          "id": "redraft",
+          "kind": "claude",
+          "title": "Write the brief again",
+          "when": {"all": [{"not": {"equals": ["{{steps.check.output.exit}}", 0]}}, {"not": {"equals": ["{{loop.n}}", 3]}}]},
+          "prompt": "The brief failed its check: {{steps.check.output.text}}. Answer again with the whole title, edit and brief, changing only what the check names. The request is still {{inputs.what}}.",
+          "schema": {"type": "object", "required": ["title", "edit", "brief"], "properties": {"title": {"type": "string", "maxLength": 40}, "edit": {"type": "string", "maxLength": 200}, "brief": {"type": "string", "maxLength": 20000}}}
+        }
+      ]
+    },
+    {
+      "id": "queue",
+      "kind": "run",
+      "title": "Queue the build",
+      "script": "dart_workflow.py",
+      "args": ["queue", "--tree", "{{inputs.tree}}", "--run", "{{run.dir}}", "--stages", "prior,brief,queue,tests,build,hidden-tests,review,scan,commit,record"],
+      "json": true,
+      "on_fail": "stop"
+    },
+    {
+      "id": "result",
+      "kind": "run",
+      "title": "Wait for the build",
+      "script": "dart_workflow.py",
+      "args": ["wait", "--run", "{{run.dir}}", "--progress"],
+      "json": true,
+      "timeout": 3600,
+      "wait_exit": [4],
+      "on_fail": "stop"
+    }
+  ],
+  "outputs": {"commit": "{{steps.result.output.json.commit}}"}
+}

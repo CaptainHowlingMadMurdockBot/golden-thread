@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "name": "build-process",
+  "title": "Build process",
+  "description": "From an idea to reviewed commits, one row at a time, each stage proved on disk.",
+  "inputs": [
+    {
+      "name": "idea",
+      "type": "string",
+      "required": true,
+      "prompt": "What is the idea?"
+    },
+    {
+      "name": "tree",
+      "type": "string",
+      "required": true,
+      "prompt": "What is the project tree?"
+    },
+    {
+      "name": "build",
+      "type": "string",
+      "required": true,
+      "prompt": "What is the Build name?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "refine",
+      "kind": "claude",
+      "title": "refine: claude",
+      "prompt": "Refine the idea into Build {{inputs.build}} by the gt-dart skill's refine section and write skeleton.md with its one Kind: line. Idea: {{inputs.idea}}. Tree: {{inputs.tree}}."
+    },
+    {
+      "id": "gate_refine",
+      "kind": "run",
+      "title": "gate_refine: run",
+      "script": "dart_gate.py",
+      "args": [
+        "refine",
+        "--build",
+        "{{inputs.build}}"
+      ]
+    },
+    {
+      "id": "where",
+      "kind": "run",
+      "title": "where: run",
+      "script": "dart_gate.py",
+      "args": [
+        "next",
+        "--build",
+        "{{inputs.build}}",
+        "--json"
+      ],
+      "json": true
+    },
+    {
+      "id": "ok_skeleton",
+      "kind": "you",
+      "title": "ok_skeleton: you",
+      "message": "The refined skeleton is ready. Review it, then go on or stop.",
+      "choices": [
+        "go on",
+        "stop"
+      ],
+      "stop_choices": [
+        "stop"
+      ]
+    },
+    {
+      "id": "design",
+      "kind": "claude",
+      "title": "design: claude",
+      "prompt": "Write design.md for Build {{inputs.build}} with one line 'Author: <the model writing it>'.",
+      "when": {
+        "equals": [
+          "{{steps.where.output.json.design}}",
+          "needed"
+        ]
+      }
+    },
+    {
+      "id": "design_review",
+      "kind": "claude",
+      "title": "design_review: claude",
+      "prompt": "Run `dart_gate.py next --build {{inputs.build}}` to get the design-review command, then execute the review command it prints. Revise design.md and repeat (run `next` and the printed review command) until the reviewer says 'approve'.",
+      "when": {
+        "equals": [
+          "{{steps.where.output.json.design}}",
+          "needed"
+        ]
+      }
+    },
+    {
+      "id": "gate_design",
+      "kind": "run",
+      "title": "gate_design: run",
+      "script": "dart_gate.py",
+      "args": [
+        "design-review",
+        "--build",
+        "{{inputs.build}}"
+      ],
+      "when": {
+        "equals": [
+          "{{steps.where.output.json.design}}",
+          "needed"
+        ]
+      }
+    },
+    {
+      "id": "plan",
+      "kind": "claude",
+      "title": "plan: claude",
+      "prompt": "Write plan.json with tree {{inputs.tree}} and its build/ branch, one row per job with its brief file and a failing test; show the job table."
+    },
+    {
+      "id": "gate_plan",
+      "kind": "run",
+      "title": "gate_plan: run",
+      "script": "dart_gate.py",
+      "args": [
+        "plan",
+        "--build",
+        "{{inputs.build}}"
+      ]
+    },
+    {
+      "id": "ok_plan",
+      "kind": "you",
+      "title": "ok_plan: you",
+      "message": "The plan is ready. Review it, then go on or stop.",
+      "choices": [
+        "go on",
+        "stop"
+      ],
+      "stop_choices": [
+        "stop"
+      ]
+    },
+    {
+      "id": "work_list",
+      "kind": "claude",
+      "title": "List the open work",
+      "prompt": "Write {{inputs.tree}}/work.md with one line per row of the plan that is not done yet: '- [ ] <row name>' when it can start now, '- [-] <row name>' when it waits for another row. Write nothing else."
+    },
+    {
+      "id": "floor_on",
+      "kind": "run",
+      "title": "At least 4 builders from here",
+      "script": "gt_parallel_floor.py",
+      "args": [
+        "start",
+        "{{inputs.tree}}/work.md"
+      ]
+    },
+    {
+      "id": "rows",
+      "kind": "claude",
+      "title": "rows: claude",
+      "prompt": "Until `dart_gate.py next --build {{inputs.build}}` prints 'next: done', run it and then the command on its last line. Keep at least 4 builders running while open rows remain: start rows that do not depend on each other together, in one message, give each builder agent the description 'build: <row name>', change '- [-]' to '- [ ]' when a row can start, and tick a row in {{inputs.tree}}/work.md when it is done."
+    },
+    {
+      "id": "gate_rows",
+      "kind": "run",
+      "title": "gate_rows: run",
+      "script": "dart_gate.py",
+      "args": [
+        "rows",
+        "--build",
+        "{{inputs.build}}"
+      ]
+    },
+    {
+      "id": "floor_off",
+      "kind": "run",
+      "title": "Builder floor off",
+      "script": "gt_parallel_floor.py",
+      "args": [
+        "off"
+      ]
+    },
+    {
+      "id": "ok_install",
+      "kind": "you",
+      "title": "ok_install: you",
+      "message": "The applied rows are ready for installation. Review them, then go on or stop.",
+      "choices": [
+        "go on",
+        "stop"
+      ],
+      "stop_choices": [
+        "stop"
+      ]
+    },
+    {
+      "id": "install",
+      "kind": "claude",
+      "title": "install: claude",
+      "prompt": "Install the applied rows by script."
+    },
+    {
+      "id": "try_it",
+      "kind": "you",
+      "title": "try_it: you",
+      "message": "Try the result. A change to what landed is a new Build.",
+      "choices": [
+        "go on",
+        "stop"
+      ],
+      "stop_choices": [
+        "stop"
+      ]
+    }
+  ]
+}

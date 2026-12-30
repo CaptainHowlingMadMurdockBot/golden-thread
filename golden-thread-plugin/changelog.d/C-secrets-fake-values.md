@@ -1,0 +1,1 @@
+- Secrets scan: an owner-approved list of fake test values (`gt_secrets.py fake-values list|add`). A listed value is ignored only where it is a whole quoted literal under `tests/`; private keys are never ignored.

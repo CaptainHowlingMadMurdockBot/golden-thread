@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "name": "forget-fact",
+  "title": "Take back a fact",
+  "description": "Finds every note that states a fact, lets you pick which ones to retract, and retracts only those with a reason and a date.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Forget that the old server is still in use.",
+  "inputs": [
+    {
+      "name": "fact",
+      "type": "string",
+      "required": true,
+      "prompt": "Which fact should be taken back?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "find",
+      "kind": "run",
+      "title": "Find every note that states it",
+      "script": "gt_forget.py",
+      "args": [
+        "search",
+        "{{inputs.fact}}",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "pick",
+      "kind": "you",
+      "title": "Pick which notes to retract",
+      "message": "Read the list of notes that state this fact and decide which ones should be retracted.",
+      "question": "Which notes should be retracted, and why?"
+    },
+    {
+      "id": "retract",
+      "kind": "claude",
+      "title": "Retract the picked notes",
+      "prompt": "Retract only the picked notes with reason and date: {{steps.pick.output}}"
+    }
+  ]
+}

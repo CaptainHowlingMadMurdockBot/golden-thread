@@ -1,0 +1,50 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 376,
+   "sha256": "b4db5d8da51b036ce394dd4305e9ca438e66dea1d16c2ebcfdff61dc2dcbb725"
+  },
+  "help/help-data-ai-translator.js": {
+   "bytes": 4746,
+   "sha256": "13df6103134d88775f75fb6bd8d7b708ac7e2f9504549fec7c9fac04bb5985a6"
+  },
+  "module.json": {
+   "bytes": 662,
+   "sha256": "f11142032b208ef06f01e09e5a84294316574bcf9b852a217c0cb4c1592c15a2"
+  },
+  "scripts/proxy.js": {
+   "bytes": 175207,
+   "sha256": "3deeee8b855fc02a3f5914a7ac4d4be9ffbb6e50e3066e46869cd66876609a78"
+  },
+  "skills/gt-ai-translator/SKILL.md": {
+   "bytes": 20241,
+   "sha256": "915da252c22deb3663dfcd3985bd0f8a62f7e40a45bf84fd3f6dadb04a296745"
+  },
+  "templates/chatgpt.json": {
+   "bytes": 698,
+   "sha256": "f03e73bc277d54a552fb492573c1d32cbfa75118aa350eb145d0c4c7f7bc66a5"
+  },
+  "templates/gemini.json": {
+   "bytes": 399,
+   "sha256": "6d08d2de8fbb6b360e403f7d8613db31f412c4fa360b30f5a1dbc0c9f1722d98"
+  },
+  "templates/localengine.json": {
+   "bytes": 415,
+   "sha256": "3ecb7c821a48cd3a3dbc37b71e3bfafb8a3eb0af2f75023aa4e5469e4789df4f"
+  },
+  "templates/ollama.json.example": {
+   "bytes": 430,
+   "sha256": "43cf19113d611e8e417cf9d3c946b3f10df7bfb82dd2d43a96b2bb9f8e2ad83b"
+  },
+  "templates/openai.json": {
+   "bytes": 893,
+   "sha256": "7ef26136f1a59f1966f19538079e26106c69ee7d17bb0f58b94fa77fca1c2fc0"
+  },
+  "templates/openrouter.json": {
+   "bytes": 462,
+   "sha256": "81382cfa70017f37e6754278a22b2dc7f26d7fc42f9a1c29cea747aa8cb5c582"
+  }
+ },
+ "generated": "2026-12-29T12:50:41",
+ "version": "0.1.0"
+}

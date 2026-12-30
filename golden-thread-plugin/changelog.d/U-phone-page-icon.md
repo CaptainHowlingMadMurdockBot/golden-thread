@@ -1,0 +1,1 @@
+- **Changed:** the installable phone page and its push alerts use the Golden Thread phone icon instead of the plain "G".

@@ -1,0 +1,27 @@
+{
+ "schema": 1,
+ "name": "approve-workflow-writes",
+ "title": "Approve writes",
+ "guide": {
+  "page": "workflows",
+  "button": "Approve writes"
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "Approving write steps stays at a terminal you open yourself, so you see exactly what you approve."
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "See what it takes: gt_workflow.py approve --help"
+    }
+   ]
+  }
+ ]
+}

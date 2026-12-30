@@ -1,0 +1,93 @@
+{
+ "schema": "gt.agent_profiles/0",
+ "status": "Measured first-call context on one machine, Claude Code 2.1.331, model Sonnet 5.5, 3 repeats per row (identical every time). Cost line and gap table are priors from gt_auto_clear.py (Sonnet 5.5, n=1-3 per cell), not billing.",
+ "measured": "2026-11-24",
+ "units": "start_tokens = input + cache write + cache read of the first model call, one tiny prompt (\"Reply with the single word ok.\"), cwd an empty folder unless the row says vault",
+ "safety_min_cut_tokens": 57000,
+ "safety_min_note": "nothing below about 57k (5.7% of a 1M window) is measured for the cut policy, so no cut point goes below this",
+ "growth_per_prompt_tokens": 3955,
+ "gap_by_calls_per_prompt": {"1": 97900, "2": 67200, "3": 55400, "5": 41500, "8": 31600, "12": 25700},
+ "gap_note": "break-even distance above the post-cut start, from gt_auto_clear.decide with Sonnet 5.5 priors and the median growth above; mean of starts 20k, 40k, 60k, 90k. Depends on calls per prompt (median 5.0 in 101 logged sessions on one machine). Unverified against billing.",
+ "common_flags": ["--setting-sources", "", "--strict-mcp-config"],
+ "profiles": {
+  "reasoner": {
+   "label": "Reasoner: draft, judge, summarise; no tools",
+   "flags": ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--tools", "", "--system-prompt", "Reply briefly."],
+   "tools": [],
+   "hooks": false,
+   "start_tokens": 596,
+   "measured_row": "H"
+  },
+  "reader": {
+   "label": "Reader: review, search, read the vault; read only",
+   "flags": ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--tools", "Read,Grep,Glob", "--system-prompt", "Reply briefly."],
+   "tools": ["Read", "Grep", "Glob"],
+   "hooks": false,
+   "start_tokens": 3240,
+   "measured_row": "F"
+  },
+  "reader_web": {
+   "label": "Reader with web: read plus WebFetch (help terminal)",
+   "flags": ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--tools", "Read,Grep,Glob,WebFetch", "--system-prompt", "Reply briefly."],
+   "tools": ["Read", "Grep", "Glob", "WebFetch"],
+   "hooks": false,
+   "start_tokens": 3650,
+   "measured_row": "G"
+  },
+  "writer_lean": {
+   "label": "Writer or shell runner with a short system prompt",
+   "flags": ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--tools", "Bash,Read,Edit,Write,Glob,Grep", "--system-prompt", "Reply briefly."],
+   "tools": ["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
+   "hooks": false,
+   "hooks_note": "a profile that can act needs the gt guard hooks (--plugin-dir); their added size is NOT measured here, so start_tokens is a lower bound for an acting agent",
+   "start_tokens": 5433,
+   "measured_row": "E"
+  },
+  "writer": {
+   "label": "Writer or shell runner with Claude Code's default system prompt",
+   "flags": ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--tools", "Bash,Read,Edit,Write,Glob,Grep"],
+   "tools": ["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
+   "hooks": false,
+   "hooks_note": "same as writer_lean: guard hook size not measured",
+   "start_tokens": 7724,
+   "measured_row": "D"
+  },
+  "full": {
+   "label": "Full: nine tools, default system prompt, settings stripped",
+   "flags": ["--setting-sources", "", "--strict-mcp-config", "--tools", "Bash,Read,Edit,Write,Glob,Grep,WebFetch,AskUserQuestion,Agent"],
+   "tools": ["Bash", "Read", "Edit", "Write", "Glob", "Grep", "WebFetch", "AskUserQuestion", "Agent"],
+   "hooks": false,
+   "start_tokens": 10639,
+   "measured_row": "I"
+  },
+  "vault_lean": {
+   "label": "Vault session, lean: cwd the vault, settings stripped, 6 tools, no skills",
+   "flags": ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands", "--tools", "Bash,Read,Edit,Write,Glob,Grep"],
+   "tools": ["Bash", "Read", "Edit", "Write", "Glob", "Grep"],
+   "hooks": false,
+   "cwd": "vault",
+   "start_tokens": 16827,
+   "measured_row": "V2"
+  }
+ },
+ "reference_rows": {
+  "vault_normal": {"start_tokens": 58084, "how": "median first call of 208 real sessions in the vault, transcripts", "flags": []},
+  "default_outside_vault": {"start_tokens": 37587, "how": "row A: claude -p default, empty folder, GT_VAULT null", "flags": []},
+  "vault_default_null_hooks": {"start_tokens": 45964, "how": "row V0: cwd the vault, default flags, GT_VAULT null", "flags": []},
+  "vault_settings_stripped": {"start_tokens": 27725, "how": "row V1", "flags": ["--setting-sources", "", "--strict-mcp-config"]},
+  "settings_stripped": {"start_tokens": 18622, "how": "row B", "flags": ["--setting-sources", "", "--strict-mcp-config"]},
+  "stripped_no_skills": {"start_tokens": 21593, "how": "row C: adding --disable-slash-commands to a stripped session ADDED about 3k; not a saving here", "flags": ["--setting-sources", "", "--strict-mcp-config", "--disable-slash-commands"]}
+ },
+ "single_flag_deltas_from_default": {
+  "note": "each against row A (37,587), one flag at a time; not additive",
+  "--setting-sources \"\"": -18965,
+  "--tools (6 tools)": -7123,
+  "--disable-slash-commands": -4807,
+  "--strict-mcp-config": -4566,
+  "--system-prompt short": -2340
+ },
+ "needs_to_profile": {
+  "note": "map the tool set an agent will use to the smallest profile covering it; used by `pick`",
+  "order": ["reasoner", "reader", "reader_web", "writer_lean", "writer", "full"]
+ }
+}

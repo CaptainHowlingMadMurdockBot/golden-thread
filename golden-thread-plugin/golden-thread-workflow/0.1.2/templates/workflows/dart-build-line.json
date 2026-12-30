@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "name": "dart-build-line",
+  "title": "Build one thing and take it down the DART build line",
+  "description": "Say what you want, a one-word name for it, the project folder, the branch and the integration folder. Claude writes the brief and DART builds it. The line then screens the commit alone, merges it only when no test newly fails, records the result and reports what costs the most. Every step that changes something waits for your yes first.",
+  "tags": ["dart", "build", "line", "merge"],
+  "personas": ["builder"],
+  "help_workflow": "dart-build-line",
+  "say": "Build one thing with DART and take it down the build line.",
+  "notes": [
+    "It never runs on its own: it cannot be scheduled, because it waits for Claude, for a job and for you.",
+    "Every step that changes something (queue, candidate, screen, merge, record) comes after its own card that waits for your yes at your terminal.",
+    "The line's steps go through dart_line.py, the one front door a workflow may run. Its helpers take any command, so a workflow never runs them itself."
+  ],
+  "inputs": [
+    {"name": "what", "type": "string", "required": true, "prompt": "What do you want built, in plain words?"},
+    {"name": "item", "type": "string", "required": true, "prompt": "A name for this item: one lowercase word of letters and digits. It becomes the brief's title."},
+    {"name": "tree", "type": "string", "required": true, "prompt": "Which project folder? Its full path; it must be on a build/ branch."},
+    {"name": "branch", "type": "string", "required": true, "prompt": "Which branch does the build go into? Its name."},
+    {"name": "integration", "type": "string", "required": true, "prompt": "Which integration folder takes the merge? Its full path; that branch must be checked out there."}
+  ],
+  "steps": [
+    {
+      "id": "ready",
+      "kind": "run",
+      "title": "Check the project folder is ready",
+      "script": "dart_workflow.py",
+      "args": ["ready", "--tree", "{{inputs.tree}}"],
+      "json": true,
+      "on_fail": "stop"
+    },
+    {
+      "id": "draft",
+      "kind": "claude",
+      "title": "Write the brief",
+      "prompt": "Write a build brief for {{inputs.what}} in the project {{inputs.tree}}. First look in the project for work that already does this. If it is there, say so and stop. Answer with a title, one file and the brief. Write no file yourself. The title is exactly {{inputs.item}}: one lowercase word of letters and digits. edit is one file, relative to the project (inside golden-thread-plugin when it has that folder), never a test. The brief asks for one behaviour in one file. It names the test module test_row_ plus the title. It has a section \"Tests that must pass\", a line that starts with \"Rare inputs:\", and a complete last line. Every file it names in backticks exists, or the brief says \"new file\". It holds no secret.",
+      "schema": {"type": "object", "required": ["title", "edit", "brief"], "properties": {"title": {"type": "string", "maxLength": 40}, "edit": {"type": "string", "maxLength": 200}, "brief": {"type": "string", "maxLength": 20000}}}
+    },
+    {
+      "id": "tries",
+      "kind": "loop",
+      "title": "Check the brief",
+      "repeat": 3,
+      "until": {"step": "check", "exit": 0},
+      "exhausted": "The brief failed its check three times. Say what you want in smaller words, or ask for one smaller thing.",
+      "body": [
+        {
+          "id": "check",
+          "kind": "run",
+          "title": "Check the brief",
+          "script": "dart_workflow.py",
+          "args": ["brief", "--tree", "{{inputs.tree}}", "--run", "{{run.dir}}"],
+          "json": true
+        },
+        {
+          "id": "redraft",
+          "kind": "claude",
+          "title": "Write the brief again",
+          "when": {"all": [{"not": {"equals": ["{{steps.check.output.exit}}", 0]}}, {"not": {"equals": ["{{loop.n}}", 3]}}]},
+          "prompt": "The brief failed its check: {{steps.check.output.text}}. Answer again with the whole title, edit and brief, changing only what the check names. The title is still {{inputs.item}}. The request is still {{inputs.what}}.",
+          "schema": {"type": "object", "required": ["title", "edit", "brief"], "properties": {"title": {"type": "string", "maxLength": 40}, "edit": {"type": "string", "maxLength": 200}, "brief": {"type": "string", "maxLength": 20000}}}
+        }
+      ]
+    },
+    {
+      "id": "go_queue",
+      "kind": "you",
+      "title": "Say yes to the build",
+      "message": "The brief for {{inputs.item}} passed its check. The next step queues the build in {{inputs.tree}}. The build writes code there and commits it. Confirm to go on."
+    },
+    {
+      "id": "queue",
+      "kind": "run",
+      "title": "Queue the build",
+      "script": "dart_workflow.py",
+      "args": ["queue", "--tree", "{{inputs.tree}}", "--run", "{{run.dir}}", "--stages", "prior,brief,queue,tests,build,hidden-tests,review,scan,commit,record"],
+      "json": true,
+      "on_fail": "stop"
+    },
+    {
+      "id": "result",
+      "kind": "run",
+      "title": "Wait for the build",
+      "script": "dart_workflow.py",
+      "args": ["wait", "--run", "{{run.dir}}", "--progress"],
+      "json": true,
+      "timeout": 3600,
+      "wait_exit": [4],
+      "on_fail": "stop"
+    },
+    {
+      "id": "go_candidate",
+      "kind": "you",
+      "title": "Say yes to the candidate",
+      "message": "The build of {{inputs.item}} ended with the commit {{steps.result.output.json.commit}}. The next step writes the line's candidate record for it, going into the branch {{inputs.branch}}. Confirm to go on."
+    },
+    {
+      "id": "candidate",
+      "kind": "run",
+      "title": "Take the commit as the line's candidate",
+      "script": "dart_line.py",
+      "args": ["candidate", "--item", "{{inputs.item}}", "--tree", "{{inputs.tree}}", "--into", "{{inputs.branch}}", "--commit", "{{steps.result.output.json.commit}}", "--test", "test_row_{{inputs.item}}"],
+      "json": true,
+      "on_fail": "stop"
+    },
+    {
+      "id": "go_screen",
+      "kind": "you",
+      "title": "Say yes to the screen",
+      "message": "The next step screens {{inputs.item}} alone: it runs the candidate's tests in a scratch copy and stores one row and one event. It moves no branch. Confirm to go on."
+    },
+    {
+      "id": "screen",
+      "kind": "run",
+      "title": "Screen the candidate alone",
+      "script": "dart_line.py",
+      "args": ["screen", "--item", "{{inputs.item}}"],
+      "json": true,
+      "timeout": 3600,
+      "on_fail": "stop"
+    },
+    {
+      "id": "go_merge",
+      "kind": "you",
+      "title": "Say yes to the merge",
+      "message": "The screen of {{inputs.item}} was clean. The next step merges the batch into {{inputs.integration}}: the branch there moves only when no test newly fails. Confirm to go on."
+    },
+    {
+      "id": "merge",
+      "kind": "run",
+      "title": "Merge the batch",
+      "script": "dart_line.py",
+      "args": ["merge", "--item", "{{inputs.item}}", "--into", "{{inputs.integration}}"],
+      "json": true,
+      "timeout": 3600,
+      "wait_exit": [6],
+      "on_fail": "stop"
+    },
+    {
+      "id": "go_record",
+      "kind": "you",
+      "title": "Say yes to the record",
+      "message": "The merge of {{inputs.item}} is done. The next step writes the item's result to the line's event log. Confirm to go on."
+    },
+    {
+      "id": "record",
+      "kind": "run",
+      "title": "Record the result in the line's event log",
+      "script": "dart_line.py",
+      "args": ["record", "--item", "{{inputs.item}}"],
+      "json": true,
+      "on_fail": "stop"
+    },
+    {
+      "id": "optimize",
+      "kind": "run",
+      "title": "Optimize: report what costs the line the most",
+      "script": "dart_line.py",
+      "args": ["report"],
+      "json": true,
+      "on_fail": "stop"
+    }
+  ],
+  "outputs": {"commit": "{{steps.result.output.json.commit}}"}
+}

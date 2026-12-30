@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>{{TITLE}} - gt</title>
+<style nonce="{{NONCE}}">
+/*@@INCLUDE shell-base.css@@*/
+/*@@INCLUDE shell-workbench.css@@*/
+/*@@INCLUDE gt-colours.css@@*/
+</style>
+</head>
+<body data-page="{{PAGE_ID}}" data-embed="{{EMBED}}" data-prefs="{{PREFS}}">
+<script nonce="{{NONCE}}">
+// Remembered choices (layout, font size, view) live on the Mac, not in this window: the native window keeps no browser
+// storage on disk. Seed what the Mac holds (only keys this window lacks), then copy every gt_ui_* write back (owner,
+// 2026-11-19: "nothing saves").
+(function () {
+  var RE = /^gt_ui_[a-z_]{1,40}(:[0-9]{1,3})?$/, pend = {}, timer = null;
+  try {
+    var seed = JSON.parse(document.body.getAttribute("data-prefs") || "{}");
+    Object.keys(seed).forEach(function (k) {
+      if (RE.test(k) && typeof seed[k] === "string" && localStorage.getItem(k) === null) { localStorage.setItem(k, seed[k]); }
+    });
+  } catch (e) { /* storage is off, or no snapshot: this window only */ }
+  function flush() {
+    timer = null;
+    if (!(window.GTUI && window.GTUI.send)) { timer = setTimeout(flush, 500); return; }
+    var keys = Object.keys(pend);
+    keys.forEach(function (k) {
+      var v = pend[k];
+      delete pend[k];
+      window.GTUI.send("/api/prefs", { key: k, value: v }).catch(function () {});
+    });
+  }
+  function note(k, v) {
+    if (!RE.test(String(k))) { return; }
+    pend[String(k)] = v;
+    if (timer === null) { timer = setTimeout(flush, 400); }
+  }
+  try {
+    var set = Storage.prototype.setItem, del = Storage.prototype.removeItem;
+    Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === window.localStorage) { note(k, String(v)); } };
+    Storage.prototype.removeItem = function (k) { del.call(this, k); if (this === window.localStorage) { note(k, null); } };
+  } catch (e) { /* nothing to hook */ }
+})();
+//@@INCLUDE gt-look.js@@
+//@@INCLUDE gt-colours.js@@
+</script>
+<div id="gt-notice" class="notice" role="status" aria-live="polite" hidden></div>
+<div id="gt-toasts" class="gt-toasts" role="region" aria-label="Notifications" hidden></div>
+<div class="wb" id="wb">
+  <header class="wb-top">
+    <button type="button" class="wb-menu" id="wb-menu" aria-expanded="false" aria-controls="wb-activity" aria-label="Pages menu"></button>
+    <span class="logo" aria-hidden="true">gt</span>
+    <span class="wb-name">gt</span>
+    <span class="wb-where" id="wb-where">{{TITLE}}</span>
+    <a class="wb-help" id="wb-help" href="/help/help.html#console" target="_blank" rel="noopener noreferrer" title="Help for this page: what it shows and what its words mean">Help</a>
+    <span class="wb-procs" id="wb-procs" title="Claude: the claude processes of your user on this Mac. Background: the processes they started (shells, tools, agents). Counts only, every 5 s while this tab shows.">Claude · Background</span>
+    <details class="wb-look" id="wb-look">
+      <summary title="Text size for every page; font and line height for the Console and GT Live" aria-label="Text size for every page, and font">Aa All pages</summary>
+      <div class="wb-look-panel">
+        <strong>Text for every page</strong>
+        <label for="wb-look-size">Text size, all pages: <output id="wb-look-size-v"></output></label>
+        <input id="wb-look-size" type="range" min="10" max="24" step="1">
+        <label for="wb-look-font">Font, Console and GT Live</label>
+        <select id="wb-look-font"><option value="system">System monospace</option><option value="sf">SF Mono</option><option value="menlo">Menlo</option><option value="monaco">Monaco</option><option value="consolas">Consolas</option><option value="jetbrains">JetBrains Mono</option><option value="fira">Fira Code</option><option value="cascadia">Cascadia Code</option></select>
+        <label for="wb-look-lh">Line height, Console and GT Live</label>
+        <select id="wb-look-lh"><option value="1.2">Tight</option><option value="1.35">Normal</option><option value="1.5">Relaxed</option><option value="1.7">Loose</option></select>
+        <button type="button" id="wb-look-reset" class="gt-protected">Reset</button>
+      </div>
+    </details>
+    <button type="button" class="wb-palbtn" id="wb-pal-open" aria-haspopup="dialog" aria-controls="wb-palette"><span class="wb-palbtn-words">Search pages, settings, commands</span><kbd>Ctrl+Shift+P</kbd></button>
+  </header>
+  <div class="wb-mid" id="wb-mid">
+    <div class="wb-actcol" id="wb-actcol">
+      <div class="wb-acttools">
+        <button type="button" id="wb-side-toggle" aria-pressed="false" aria-controls="wb-actcol" title="Collapse the icon bar (Ctrl/Cmd+B)" aria-label="Collapse the icon bar"></button>
+        <button type="button" id="wb-tree-toggle" aria-pressed="false" aria-controls="wb-tree" title="Explorer (Ctrl/Cmd+Shift+E)" aria-label="Explorer"></button>
+      </div>
+      <nav class="wb-activity" id="wb-activity" aria-label="Pages"></nav>
+    </div>
+    <aside class="wb-tree" id="wb-tree" aria-labelledby="wb-tree-h" hidden>
+      <div class="wb-tree-head">
+        <h2 id="wb-tree-h">Explorer</h2>
+        <label class="sr-only" for="wb-tree-section">Section</label>
+        <select id="wb-tree-section"></select>
+        <span class="wb-spacer"></span>
+        <button type="button" id="wb-tree-close" aria-label="Close the Explorer"></button>
+      </div>
+      <div class="wb-tree-body" id="wb-tree-body"></div>
+    </aside>
+    <div class="wb-tree-sash" id="wb-tree-sash" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="wb-tree" aria-label="Explorer width: Left and Right resize it" hidden></div>
+    <div class="wb-work" id="wb-work">
+      <div class="wb-tabs" id="wb-tabs-row">
+        <div class="wb-tabs" id="wb-tabs" role="tablist" aria-label="Open pages"></div>
+        <button type="button" class="wb-tabnew" id="wb-tab-new" title="Open new console (Ctrl+Shift+`)" aria-label="New console">+</button>
+        <button type="button" class="wb-tabnew" id="wb-tab-gear" title="Console settings: appearance, view, session" aria-label="Console settings"></button>
+      </div>
+      <div class="wb-main" id="wb-main">
+        <div class="wb-loading" id="wb-boot" role="status" aria-live="polite"><span class="gt-spin"></span><span>Loading the gt pages…</span></div>
+        <div class="wb-empty" id="wb-empty" hidden>
+          <p>No page is open.</p>
+          <p>Pick one from the bar on the left, or press <kbd>Ctrl+Shift+P</kbd> to search.</p>
+        </div>
+      </div>
+      <div class="wb-sash" id="wb-sash" role="separator" tabindex="0" aria-orientation="horizontal" aria-controls="wb-panel" aria-label="Console panel size: Up and Down resize it" hidden></div>
+      <section class="wb-panel" id="wb-panel" aria-labelledby="wb-panel-h" hidden>
+        <div class="wb-panel-head">
+          <h2 id="wb-panel-h">Console</h2>
+          <span class="muted">Ctrl+` shows or hides it</span>
+          <span class="wb-spacer"></span>
+          <button type="button" id="wb-panel-tab">Open as tab</button>
+          <button type="button" id="wb-panel-side">Move to the side</button>
+          <button type="button" id="wb-panel-close" aria-label="Hide the console panel"></button>
+        </div>
+        <div class="wb-panel-body" id="wb-panel-body"></div>
+      </section>
+    </div>
+    <aside class="wb-side" id="wb-side" aria-label="Console at the side" hidden>
+      <div class="wb-panel-head">
+        <h2>Console</h2>
+        <span class="wb-spacer"></span>
+        <button type="button" id="wb-side-tab">Open as tab</button>
+        <button type="button" id="wb-side-close" aria-label="Hide the console at the side"></button>
+      </div>
+      <div class="wb-side-body" id="wb-side-body"></div>
+    </aside>
+    <div class="wb-console" id="wb-console" hidden></div>
+  </div>
+  <footer class="wb-status" id="wb-status" aria-label="Status bar">
+    <span class="wb-sb" id="wb-sb-gate">Lock: reading…</span>
+    <span class="wb-sb" id="wb-sb-refresh">Status: reading…</span>
+    <span class="wb-sb" id="wb-sb-requests">Claude requests: reading…</span>
+    <button type="button" class="wb-sb-cards" id="wb-sb-cards" hidden></button>
+    <button type="button" id="wb-sb-stopall" title="Stop every console session and deny everything waiting" hidden>Stop all</button>
+    <span class="wb-sb wb-sb-cap" id="wb-sb-cap" role="status" hidden></span>
+    <button type="button" class="wb-sb-push" id="wb-sb-panel" aria-pressed="false" aria-controls="wb-panel">Console</button>
+    <span class="wb-sb wb-sb-ver" id="wb-sb-version">gt {{VERSION}}</span>
+  </footer>
+  <div class="wb-pal-back" id="wb-palette" role="dialog" aria-modal="true" aria-labelledby="wb-pal-h" hidden>
+    <div class="wb-pal">
+      <h2 class="sr-only" id="wb-pal-h">Search pages, settings and console commands</h2>
+      <input id="wb-pal-input" type="text" role="combobox" aria-expanded="true" aria-controls="wb-pal-list" aria-autocomplete="list" aria-describedby="wb-pal-hint" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="Type to search pages, settings and commands">
+      <ul class="wb-pal-list" id="wb-pal-list" role="listbox" aria-label="Results"></ul>
+      <p class="wb-pal-hint" id="wb-pal-hint">Up and Down choose, Enter opens, Esc closes.</p>
+    </div>
+  </div>
+  <div class="wb-pal-back" id="wb-close-dlg" role="alertdialog" aria-modal="true" aria-labelledby="wb-close-h" aria-describedby="wb-close-lines" hidden>
+    <div class="wb-pal wb-close">
+      <h2 id="wb-close-h">Close this console?</h2>
+      <ul id="wb-close-lines"></ul>
+      <div class="wb-close-btns">
+        <button type="button" id="wb-close-keep">Close and keep the session running</button>
+        <button type="button" id="wb-close-stop">Close and stop the session</button>
+        <button type="button" id="wb-close-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+  <p class="sr-only" id="wb-live" role="status" aria-live="polite"></p>
+</div>
+<script nonce="{{NONCE}}">
+//@@INCLUDE shell-dialog.js@@
+//@@INCLUDE shell-card.js@@
+</script>
+<script nonce="{{NONCE}}">
+//@@INCLUDE shell-core.js@@
+
+//@@INCLUDE shell-layout.js@@
+
+//@@INCLUDE shell-frames.js@@
+
+//@@INCLUDE shell-console.js@@
+
+//@@INCLUDE shell-explorer.js@@
+
+//@@INCLUDE shell-palette.js@@
+</script>
+<!-- gt-form:begin -- D10 G.form: one field renderer for forms. Text goes in with textContent only. -->
+<script nonce="{{NONCE}}">
+//@@INCLUDE shell-form-pure.js@@
+//@@INCLUDE shell-form-view.js@@
+</script>
+<!-- gt-form:end -->
+<div id="gt-guides"></div>
+{{PAGE}}
+<!-- gt-guides:begin -- guided paths: walked step by step over /api/guide/*; a save happens only in G.preview, behind gt's presence check. -->
+<script nonce="{{NONCE}}">
+"use strict";
+var GTGUIDE = (function () {
+    var G = window.GTUI;
+    if (!(G.page && G.embed === "tab" && G.hasToken)) return {};
+
+    var latest = 0, bodyDiv = null, run = null;
+
+    function open() {
+        G.api("/api/guides?page=" + encodeURIComponent(G.page))
+            .then(function (res) {
+                if (!res.guides || !res.guides.length) return;
+                var sec = G.el("section", "card gt-guides");
+                var row = G.el("div", "row");
+                bodyDiv = G.el("div", "gt-guide-body");
+                sec.appendChild(row);
+                sec.appendChild(bodyDiv);
+                var mount = document.getElementById("gt-guides");
+                if (mount) mount.appendChild(sec);
+                bodyDiv.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { ev.preventDefault(); close(); } });
+                res.guides.sort(function (a, b) { return (a.order || 0) - (b.order || 0); })
+                    .forEach(function (g) {
+                        var btn = G.el("button", "", g.button || g.title);
+                        btn.type = "button";
+                        btn.addEventListener("click", function () { openGuide(g.name); });
+                        row.appendChild(btn);
+                        (res.drafts || []).forEach(function (d) {
+                            if (d.guide === g.name) button(row, "Continue: " + g.title, "", function () { openGuide(g.name, d.id); });
+                        });
+                    });
+            })
+            .catch(function () { /* ignore */ });
+    }
+
+    // `latest` counts what is on screen: a reply to anything older is dropped.
+    function note(text) { bodyDiv.appendChild(G.el("p", "muted", text)); }
+
+    function button(box, label, cls, onClick) {
+        var b = G.el("button", cls || "", label);
+        b.type = "button";
+        b.addEventListener("click", onClick);
+        box.appendChild(b);
+        return b;
+    }
+
+    function cancel() {
+        if (run && run.id && !run.done) G.send("/api/guide/cancel", { run: run.id }).catch(function () { });
+        run = null;
+    }
+
+    function close() {
+        latest += 1;
+        cancel();
+        G.clear(bodyDiv);
+    }
+
+    function openGuide(name, draft) {
+        var req = ++latest;
+        cancel();
+        G.clear(bodyDiv);
+        G.api("/api/guide?name=" + encodeURIComponent(name)).then(function (guide) {
+            if (req !== latest) return null;
+            return G.send("/api/guide/start", draft ? { name: name, draft: draft } : { name: name }).then(function (r) {
+                var d = r.data || {};
+                if (req !== latest) {              // another guide was opened meanwhile: this walk is not wanted
+                    if (d.run) G.send("/api/guide/cancel", { run: d.run }).catch(function () { });
+                    return;
+                }
+                if (r.status !== 200 || !d.ok) { refused(r, name); return; }
+                run = { id: d.run, name: name, steps: guide.steps || [], typed: {}, first: null, busy: false, done: false };
+                show(d);
+            });
+        }).catch(function (e) {
+            if (req !== latest) return;
+            G.clear(bodyDiv);
+            note("That guide could not be opened: " + e.message);
+        });
+    }
+
+    function refused(r, name) {
+        var d = r.data || {};
+        if (r.status === 423) { note("Unlock gt first, then start the guide again."); return; }
+        if (r.status === 404 && run) {
+            run = null;
+            note("This guide is no longer open.");
+            button(bodyDiv, "Start again", "", function () { openGuide(name); });
+            return;
+        }
+        note(d.error || "That did not work (HTTP " + r.status + ").");
+    }
+
+    // one request at a time moves the walk; then(r.data) only for a good answer that is still wanted
+    function post(verb, extra, then) {
+        if (!run || run.busy) return;
+        var req = latest, mine = run, body = { run: mine.id };
+        if (extra) body.answers = extra;
+        mine.busy = true;
+        G.send("/api/guide/" + verb, body).then(function (r) {
+            mine.busy = false;
+            if (req !== latest) return;
+            if (r.status !== 200) { refused(r, mine.name); return; }
+            then(r.data || {});
+        }).catch(function () {
+            mine.busy = false;
+            if (req === latest) note("The page could not reach its server. Try again.");
+        });
+    }
+
+    function show(d) {
+        latest += 1;
+        G.clear(bodyDiv);
+        var head = G.el("h3", "", d.title || d.name);
+        head.tabIndex = -1;
+        bodyDiv.appendChild(head);
+        if (d.checked) note(d.checked.words);
+        if (d.kind === "form") formStep(d.step);
+        else if (d.kind === "change") changeStep(d);
+        else if (d.kind === "terminal") {
+            note(d.why || "Run this command yourself.");
+            if (d.command) bodyDiv.appendChild(G.runBox(d.command, { copyOnly: d.command.charAt(0) === "/" // copy only: for Claude
+            }));
+            (d.closing || []).forEach(note);
+            run.done = true;                   // the guide ends here
+        } else if (d.kind === "check") button(bodyDiv, "Check", "primary", function () { post("next", null, show); });
+        else if (d.kind === "done") { run.done = true; note("Done."); }
+        else note("This step (" + d.kind + ") is not drawn on this screen yet. Nothing is run.");
+        button(bodyDiv, "Close", "", close);
+        G.assertNoSecretFields(bodyDiv);
+        head.focus();
+    }
+
+    function answersOf(made) {
+        var out = {};
+        Object.keys(made).forEach(function (id) {
+            var c = made[id].control, t = made[id].type, v;
+            if (!c) return;
+            if (c.type === "checkbox") { out[id] = c.checked; return; }
+            if (c.multiple) {
+                v = [];
+                for (var i = 0; i < c.options.length; i++) { if (c.options[i].selected) v.push(c.options[i].value); }
+            } else v = String(c.value);
+            if (v.length) out[id] = t === "integer" || t === "number" ? Number(v) : v;
+        });
+        return out;
+    }
+
+    function back(made, id) {
+        if (made) run.typed[id] = answersOf(made);
+        post("back", null, show);
+    }
+
+    function formStep(st) {
+        var made = drawForm(bodyDiv, st, run.typed[st.id] || {});
+        if (!run.first) run.first = st.id;
+        run.steps.forEach(function (s) {
+            if (s.kind === "judge" && s.suggests && s.suggests.step === st.id) suggestButton(bodyDiv, s, st.id, made);
+        });
+        var said = G.el("div", "gt-problems");
+        said.setAttribute("role", "alert");
+        bodyDiv.appendChild(said);
+        if (st.id !== run.first) button(bodyDiv, "Back", "", function () { back(made, st.id); });
+        button(bodyDiv, "Next", "primary", function () {
+            var answers = answersOf(made);
+            run.typed[st.id] = answers;
+            post("next", answers, function (d) {
+                if (d.ok) { show(d); return; }
+                G.clear(said);                     // the same form stays on screen with what was typed
+                (d.problems || []).forEach(function (p) {
+                    var field = made[p.field || p.where];
+                    var text = p.why || p.message || "Check this";
+                    if (field) field.by.textContent = text;
+                    said.appendChild(G.el("p", "warn", (p.field || p.where || "") + ": " + text));
+                });
+            });
+        });
+    }
+
+    function changeStep(d) {
+        var box = G.el("div", "gt-guide-save"), prepared = d.prepared || {};
+        bodyDiv.appendChild(box);
+        function again() { button(bodyDiv, "Prepare again", "", function () { post("next", null, show); }); }
+        if (d.prepare_status !== 200) {
+            note("Not saved: " + (prepared.error || "gt could not prepare this change (" + d.change + ")."));
+            (prepared.problems || []).forEach(function (p) { note(String(p.why || p.message || p)); });
+            button(bodyDiv, "Back", "", function () { back(); });
+            again();
+            return;
+        }
+        var req = latest;                          // this screen's number (show() set it)
+        G.preview(box, prepared, {
+            back: function () { back(); },
+            done: function (a) {
+                if (req !== latest) return;
+                // the server moves on only from its own record of the apply; this answer just says when to ask
+                if (a && a.ok === true && a.applied === true) post("next", null, show);
+                else again();
+            }
+        });
+    }
+
+    function drawForm(body, st, typed) {
+        var flds = st.form && st.form.fields || [], vals = st.fields || {}, made = {};
+        flds.forEach(function (fd) {
+            if (fd.type === "info") {
+                body.appendChild(G.el("p", "", fd.text || fd.label));
+                return;
+            }
+            var lbl = G.el("label", "gt-field", "");
+            lbl.appendChild(document.createTextNode(fd.label || ""));
+            var mine = Object.prototype.hasOwnProperty.call(typed, fd.id);
+            var ctrl = makeControl(fd, mine ? typed[fd.id] : vals[fd.id] && vals[fd.id].value);
+            if (ctrl) lbl.appendChild(ctrl);
+            var by = mine ? "" : (vals[fd.id] && vals[fd.id].by) || "";
+            var span = G.el("span", "muted gt-by", by === "gt" ? "filled by gt"
+                : by === "model" ? "suggested by a model, check it"
+                : "yours to fill");
+            lbl.appendChild(span);
+            body.appendChild(lbl);
+            var entry = made[fd.id] = { control: ctrl, type: fd.type, by: span, touched: mine };
+            if (ctrl && ctrl.addEventListener) {
+                ctrl.addEventListener("input", function () { entry.touched = true; });
+                ctrl.addEventListener("change", function () { entry.touched = true; });
+            }
+        });
+
+        // a slug follows the field it is made from until the person types their own
+        flds.forEach(function (fd) {
+            var d = fd.default, me = made[fd.id], from = d && d.suggest === "slug" && made[d.of];
+            if (!(me && me.control && from && from.control)) return;
+            from.control.addEventListener("input", function () {
+                if (me.touched) return;
+                me.control.value = String(from.control.value).toLowerCase().replace(/[^a-z0-9]+/g, "-")
+                    .replace(/^-+/, "").slice(0, 40).replace(/-+$/, "");
+                me.by.textContent = "filled by gt";
+            });
+        });
+
+        (st.notes || []).forEach(function (n) {
+            body.appendChild(G.el("p", "muted", n));
+        });
+
+        var c = st.counts;
+        if (c && (c.gt || c.model || c.you)) {
+            body.appendChild(G.el("p", "muted", "gt filled " + (c.gt || 0) + ", a model suggested " +
+                (c.model || 0) + ", left for you " + (c.you || 0)));
+        }
+        return made;
+    }
+
+    // A judge step: one button. What the person submitted in the first form goes to gt's LOCAL model; the answer only
+    // pre-fills fields on screen the person has not filled, each marked as a suggestion.
+    function suggestButton(body, judge, stepId, made) {
+        var btn = G.el("button", "", "Suggest the rest (local model)");
+        var said = G.el("p", "muted", "");
+        btn.type = "button";
+        btn.addEventListener("click", function () {
+            var req = latest, answers = {}, given = run.typed[run.first] || {};
+            Object.keys(given).forEach(function (id) { answers[id] = String(given[id]); });
+            btn.disabled = true;
+            said.textContent = "Asking the local model…";
+            G.send("/api/guide-suggest", { name: run && run.name, answers: answers }).then(function (r) {
+                if (req !== latest) return;
+                btn.disabled = false;
+                var d = r.data || {};
+                if (r.status !== 200 || !d.ok) { said.textContent = d.why || d.error || "No suggestion."; return; }
+                var filled = 0;
+                Object.keys(d.step === stepId && d.fields || {}).forEach(function (id) {
+                    var f = made[id];
+                    if (!f || !f.control || f.touched) return;          // never over what the person chose
+                    if (f.control.type === "checkbox") f.control.checked = String(d.fields[id]) === "true";
+                    else {
+                        f.control.value = String(d.fields[id]);
+                        if (f.control.value !== String(d.fields[id])) return;
+                    }
+                    f.by.textContent = "suggested by a model, check it";
+                    filled += 1;
+                });
+                said.textContent = filled ? "Suggested " + filled + " (" + d.label + "). Check each one."
+                    : (d.why || "The model had no usable suggestion.");
+            }).catch(function () { btn.disabled = false; said.textContent = "No suggestion: the request failed."; });
+        });
+        body.appendChild(btn);
+        body.appendChild(said);
+    }
+
+    function makeControl(fd, val) {
+        var el, type = fd.type, choices = fd.choices || [];
+        if (choices.length && type !== "multi") {
+            el = G.el("select", "", "");
+            var opt = G.el("option", "", "choose...");
+            opt.value = "";
+            el.appendChild(opt);
+            choices.forEach(function (c) {
+                var o = G.el("option", "", String(c));
+                o.value = String(c);
+                el.appendChild(o);
+            });
+            if (val != null) el.value = val;
+        } else if (type === "multi" && choices.length) {
+            el = G.el("select", "", "");
+            el.multiple = true;
+            choices.forEach(function (c) {
+                var o = G.el("option", "", String(c));
+                o.value = String(c);
+                el.appendChild(o);
+            });
+            if (Array.isArray(val)) {
+                for (var i = 0; i < el.options.length; i++) {
+                    el.options[i].selected = val.indexOf(el.options[i].value) !== -1;
+                }
+            }
+        } else if (type === "boolean") {
+            el = G.el("input", "", "");
+            el.type = "checkbox";
+            el.checked = val === true;
+        } else if (type === "longtext") {
+            el = G.el("textarea", "", "");
+            if (val != null) el.value = val;
+        } else if (type === "number" || type === "integer") {
+            el = G.el("input", "", "");
+            el.type = "number";
+            if (val != null) el.value = val;
+        } else if (type === "secret" || type === "password") {
+            return document.createTextNode("gt never takes a secret on this page");
+        } else {
+            el = G.el("input", "", "");
+            el.type = "text";
+            if (val != null) el.value = val;
+        }
+        return el;
+    }
+
+    open();
+    return { open: openGuide };
+})();
+</script>
+<!-- gt-guides:end -->
+</body>
+</html>

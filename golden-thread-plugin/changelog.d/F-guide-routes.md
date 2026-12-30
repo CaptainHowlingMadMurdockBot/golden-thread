@@ -1,0 +1,1 @@
+- The console now serves the shipped guides: /api/guides (the list for a page) and /api/guide (one opened, with its choices read and defaults filled), read-only and behind the session token. No screen draws them yet.

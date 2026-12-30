@@ -1,0 +1,22 @@
+# Packaging for a Hermes agent host only; gt's installer does not read or run this file.
+# Declarative only: no build script, no build hook, no runtime dependency. See ../docs/README.md.
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "golden-thread-hermes"
+version = "0.1.0"
+description = "Golden Thread memory provider and tool guard for a Hermes agent host (untested against a real host)"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+dependencies = []
+
+[tool.setuptools]
+packages = ["golden_thread_hermes"]
+
+[project.entry-points."hermes_agent.memory_providers"]
+golden-thread = "golden_thread_hermes.provider:GoldenThreadMemoryProvider"
+
+[project.entry-points."hermes_agent.plugins"]
+golden-thread-guardrails = "golden_thread_hermes.guardrails"

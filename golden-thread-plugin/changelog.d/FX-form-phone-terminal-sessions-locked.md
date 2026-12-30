@@ -1,0 +1,1 @@
+- **Fix: the form and guide routes now refuse `phone_terminal_sessions`.** The setting is terminal-only but was missing from `gt_form.RUN_LOCKED_SETTINGS`, so a guide's terminal step could name it.

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "name": "close-session",
+  "title": "Close this session",
+  "description": "Closes the session on a project, writes back what was learned, releases the session's claim and applies the queued writes.",
+  "personas": [
+    "dba"
+  ],
+  "say": "I'm done for today, close this session.",
+  "inputs": [
+    {
+      "name": "project",
+      "type": "string",
+      "required": true,
+      "prompt": "Which project is this session working on?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "close",
+      "kind": "run",
+      "title": "Close the session on the project",
+      "script": "gt_close.py",
+      "args": [
+        "project",
+        "{{inputs.project}}"
+      ]
+    },
+    {
+      "id": "writeback",
+      "kind": "claude",
+      "title": "Write back what was learned and release the claim",
+      "prompt": "Use /gt:gt-close to write back what this session learned and release its claim."
+    },
+    {
+      "id": "drain",
+      "kind": "run",
+      "title": "Apply the queued writes",
+      "script": "gt_broker.py",
+      "args": [
+        "drain",
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

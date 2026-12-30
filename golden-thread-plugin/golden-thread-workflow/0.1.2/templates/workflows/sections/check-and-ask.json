@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "section": "check-and-ask",
+  "title": "Run a check, then ask the owner what to do",
+  "description": "Runs gt_check.py on a path (a failing check, or one with nothing to check, is recorded and shown, not fatal) and then asks the owner, showing the exit code.",
+  "inputs": [
+    {
+      "name": "path",
+      "required": true,
+      "prompt": "Which path should the check run on?"
+    },
+    {
+      "name": "question",
+      "required": true,
+      "prompt": "What should the owner be asked after the check?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "check",
+      "kind": "run",
+      "title": "Run the checkers on the path",
+      "script": "gt_check.py",
+      "args": [
+        "run",
+        "{{inputs.path}}"
+      ],
+      "ok_exit": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "id": "decide",
+      "kind": "you",
+      "title": "Ask the owner",
+      "message": "The check on {{inputs.path}} finished with exit {{steps.check.output.exit}}.",
+      "question": "{{inputs.question}}"
+    }
+  ]
+}

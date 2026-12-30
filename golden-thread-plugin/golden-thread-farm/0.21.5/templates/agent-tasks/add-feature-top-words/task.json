@@ -1,0 +1,8 @@
+{
+  "id": "add-feature-top-words",
+  "prompt": "The function top_words() in wordfreq.py is not written yet: it only raises NotImplementedError, and the tests in test_wordfreq.py fail. Implement it in wordfreq.py exactly as its docstring describes, using only the Python standard library. Do not edit the tests.",
+  "test_command": "python3 -m unittest discover",
+  "files": ["wordfreq.py", "test_wordfreq.py"],
+  "edit_scope": ["wordfreq.py"],
+  "hidden_tests": {"test_hidden_edges.py": "hidden/test_hidden_edges.py"}
+}

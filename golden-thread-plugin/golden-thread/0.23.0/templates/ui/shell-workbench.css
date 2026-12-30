@@ -1,0 +1,365 @@
+/* ---- the workbench (W1-W6): only on a page opened without ?frame; a tab or the panel is a page alone ---- */
+.logo {
+  display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; flex: none;
+  border-radius: var(--r-sm); background: var(--accent); color: var(--accent-fg); font-weight: 800; font-size: var(--t-sm);
+}
+img.logo { background: none; padding: 0; object-fit: contain; border-radius: 7px; }
+.wb { display: none; }
+body[data-embed=""] { height: 100vh; height: 100dvh; overflow: hidden; }
+body[data-embed=""] .wb {
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100vh; height: 100dvh; background: var(--bg);
+}
+.wb svg { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; }
+.wb-top {
+  display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s2); min-width: 0;
+  background: var(--card); border-bottom: 1px solid var(--line);
+}
+.wb-top .wb-name { font-weight: 700; white-space: nowrap; }
+.wb-top .wb-where { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wb-top .wb-help { white-space: nowrap; }
+.wb-menu { display: none; }
+.wb-procs { margin-left: auto; color: var(--muted); font-size: var(--t-sm); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wb-procs + .wb-palbtn { margin-left: var(--s2); }
+.wb-palbtn { margin-left: auto; font-weight: 500; color: var(--muted); min-width: 0; }
+.wb-palbtn .wb-palbtn-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); padding: 0 var(--s1);
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg2); color: var(--fg); white-space: nowrap;
+}
+.wb-mid { display: flex; min-height: 0; min-width: 0; }
+.wb-activity {
+  flex: none; display: flex; flex-direction: column; gap: var(--s1); padding: var(--s2) var(--s1); width: 7rem;
+  overflow-y: auto; overflow-x: hidden; background: var(--bg2); border-right: 1px solid var(--line);
+}
+a.btn.wb-act {
+  flex-direction: column; gap: 2px; padding: var(--s2) var(--s1); border-color: transparent; background: transparent; flex-shrink: 0;
+  font-weight: 500; font-size: var(--t-sm); color: var(--muted); text-align: center; border-left: 3px solid transparent;
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+a.btn.wb-act:hover { color: var(--fg); background: var(--card); border-color: var(--line); }
+a.btn.wb-act.current { color: var(--fg); background: var(--card); border-width: 1px; border-color: var(--line);
+  border-left: 3px solid var(--accent); }
+.wb-act-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; }
+.wb-work { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wb-tabs {
+  flex: none; display: flex; align-items: stretch; overflow-x: auto; overflow-y: hidden; min-width: 0;
+  background: var(--bg2); border-bottom: 1px solid var(--line); scrollbar-width: thin;
+}
+.wb-ctx { position: fixed; z-index: 60; min-width: 140px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md, 8px); box-shadow: var(--shadow, 0 6px 20px rgba(0,0,0,.35)); padding: 4px; display: flex; flex-direction: column; }
+.wb-ctx button { text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; min-height: 0; }
+.wb-ctx button:hover, .wb-ctx button:focus-visible { background: var(--hover, color-mix(in srgb, var(--fg) 12%, transparent)); }
+.wb-tabwrap { flex: none; display: flex; align-items: stretch; border-right: 1px solid var(--line); }
+.wb-tabwrap.dropto { box-shadow: inset 3px 0 0 var(--accent); }
+.wb-tabwrap.on { background: var(--card); box-shadow: inset 0 -3px 0 var(--accent); }
+.wb-tab, .wb-tabx { border: 0; border-radius: 0; background: transparent; font-weight: 500; }
+.wb-tab { gap: var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s3); color: var(--muted); white-space: nowrap; }
+.wb-tabwrap.on .wb-tab { color: var(--fg); font-weight: 700; }
+.wb-tab:hover, .wb-tabx:hover { background: var(--card); border: 0; }
+.wb-tab:focus-visible, .wb-tabx:focus-visible { outline-offset: -3px; }
+.wb-tabx { color: var(--muted); padding: var(--s2); }
+.wb-tabx svg { width: 1rem; height: 1rem; }
+.wb-tab .gt-spin { width: 0.9rem; height: 0.9rem; border-width: 2px; }
+.wb-main { position: relative; flex: 1 1 auto; min-height: 0; background: var(--bg); }
+.wb-main.flash { box-shadow: inset 0 0 0 3px var(--info-bg); }
+.wb-tabpanel { position: absolute; inset: 0; display: flex; }
+.wb-frame { flex: 1 1 auto; width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+.wb-loading, .wb-failed {
+  position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--s3); padding: var(--s4); text-align: center; background: var(--bg); color: var(--muted);
+}
+.wb-loading .gt-spin { width: 2rem; height: 2rem; }
+.wb-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: var(--s2); padding: var(--s4); text-align: center; color: var(--muted); }
+.wb-sash {
+  flex: none; height: 0.5rem; cursor: row-resize; background: var(--line); border: 0; touch-action: none;
+}
+.wb-sash:hover, .wb-sash:focus-visible { background: var(--accent); }
+.wb-sash:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.wb-panel { flex: none; display: flex; flex-direction: column; min-height: 0; height: 40%; background: var(--card); }
+.wb-panel-head {
+  flex: none; display: flex; align-items: center; gap: var(--s2); padding: 0 var(--s1) 0 var(--s3);
+  border-bottom: 1px solid var(--line); min-width: 0;
+}
+.wb-panel-head h2 { font-size: var(--t-md); white-space: nowrap; }
+.wb-panel-head .muted { font-size: var(--t-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wb-panel-head .wb-spacer { flex: 1 1 auto; }
+.wb-panel-head button { border-color: transparent; background: transparent; font-weight: 500; }
+.wb-panel-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+.wb-off { margin: auto; max-width: 36rem; padding: var(--s4); display: flex; flex-direction: column; gap: var(--s2); }
+.wb-drag .wb-frame { pointer-events: none; }
+.wb-drag { cursor: row-resize; user-select: none; }
+.wb-status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s3); padding: 0 var(--s2); min-width: 0;
+  background: var(--accent); color: var(--accent-fg); font-size: var(--t-sm);
+}
+.wb-status .wb-sb { white-space: nowrap; display: inline-flex; align-items: center; gap: var(--s1); }
+.wb-status .wb-sb.warn { font-weight: 700; }
+.wb-status .wb-sb-push { margin-left: auto; }
+.wb-status button {
+  min-height: 2.75rem; padding: 0 var(--s2); background: transparent; color: var(--accent-fg); border-color: transparent;
+  font-weight: 600; font-size: var(--t-sm);
+}
+.wb-status button:hover { background: rgba(255, 255, 255, 0.16); border-color: transparent; }
+.wb-status button:focus-visible { outline-color: var(--accent-fg); outline-offset: -3px; }
+.wb-status svg { width: 1rem; height: 1rem; }
+.wb-close { padding: 1rem; }
+.wb-close h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.wb-close ul { margin: 0 0 0.8rem; padding-left: 1.1rem; }
+.wb-close-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wb-pal-back {
+  position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: flex-start;
+  padding: var(--s6) var(--s3) var(--s3); background: rgba(10, 12, 16, 0.45);
+}
+.wb-pal {
+  width: 100%; max-width: 40rem; display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-hi);
+  max-height: 100%; min-height: 0;
+}
+.wb-pal input {
+  font: inherit; min-height: 44px; padding: var(--s2) var(--s3); border: 2px solid var(--accent); border-radius: var(--r-sm);
+  background: var(--bg); color: var(--fg); width: 100%;
+}
+.wb-pal input:focus-visible { outline: none; }
+.wb-pal-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; flex: 1 1 auto; }
+.wb-pal-opt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s2); padding: var(--s2) var(--s3);
+  min-height: 44px; border-radius: var(--r-sm); cursor: pointer; }
+.wb-pal-opt:hover { background: var(--bg2); }
+.wb-pal-opt[aria-selected="true"] { background: var(--info-bg); outline: 2px solid var(--accent); }
+.wb-pal-opt .k { font-size: var(--t-sm); color: var(--muted); min-width: 4.5rem; }
+.wb-pal-opt .t { font-weight: 700; }
+.wb-pal-opt .t.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.wb-pal-opt .d { flex-basis: 100%; font-size: var(--t-sm); color: var(--muted); }
+.wb-pal-hint { font-size: var(--t-sm); color: var(--muted); margin: 0; }
+/* The approval dialog (GTUI.card): the browser's own modal dialog, opened by the top page. The browser draws it in
+   its top layer, above everything else of the page, and makes the rest of the page inert. The request scrolls
+   inside the box; the buttons are always in view. */
+dialog.gt-card {
+  width: 46rem; max-width: calc(100vw - 2rem); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem);
+  height: 34rem;      /* one height for every card, so the buttons are always where the last card's were */
+  padding: var(--s4); border: 2px solid var(--warn); border-radius: var(--r-md); background: var(--card); color: var(--fg);
+  box-shadow: var(--shadow-hi); overflow: auto; --stop: #b3261e; --stop-fg: #ffffff;
+}
+@media (prefers-color-scheme: dark) { dialog.gt-card { --stop: #ffb4ab; --stop-fg: #0f1115; } }
+dialog.gt-card[open] { display: flex; flex-direction: column; gap: var(--s2); }
+dialog.gt-card::backdrop { background: rgba(10, 12, 16, 0.6); }
+.gt-card h2 { color: var(--warn); }
+.gt-card p { margin: 0; }
+.gt-card-box {
+  flex: 1 1 auto; min-height: 5rem; overflow: auto; padding: var(--s2) var(--s3); border: 1px solid var(--line);
+  border-radius: var(--r-sm); background: var(--bg);
+}
+.gt-card-box dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.1rem var(--s3); margin: var(--s2) 0; }
+.gt-card-box dt { color: var(--muted); }
+.gt-card-box dd { margin: 0; min-width: 0; }
+.gt-card-box pre { margin: var(--s1) 0 0; padding: var(--s1) var(--s2); border: 1px solid var(--muted);
+  border-radius: var(--r-sm); background: var(--card); white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); }
+.gt-card-box fieldset { margin: var(--s2) 0; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.gt-card-box label { display: flex; gap: var(--s2); align-items: baseline; min-height: 2rem; }
+/* what will run is drawn strictly left to right, in the order it is stored: no character can reorder it */
+.gt-card .ltr { direction: ltr; unicode-bidi: bidi-override; text-align: left; }
+.gt-card-time span { font-weight: 700; color: var(--warn); }
+.gt-card p.gt-card-more { font-weight: 700; color: var(--warn); }
+.gt-card p.gt-card-more.off { visibility: hidden; }
+.gt-card p.gt-card-notwhole { font-weight: 700; color: var(--warn); }
+.gt-card-box p.ltr { margin-top: var(--s2); overflow-wrap: anywhere; }
+.gt-card-btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.gt-card-btns button { border: 2px solid transparent; }
+/* the card default is marked by its own ring: a programmatic focus draws none after a mouse click, and the focus is in the
+   draft box while the person types */
+.gt-card-btns button.gt-default { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--accent); }
+.gt-card-btns #cl-ap-deny { background: var(--muted); color: var(--card); }
+.gt-card-btns #cl-ap-allow { background: var(--accent); color: var(--accent-fg); }
+.gt-card-btns #cl-ap-kill { background: var(--stop); color: var(--stop-fg); }
+.gt-card-btns button:hover { filter: brightness(1.12); }
+/* the button that has the focus is the one Enter presses: its ring always shows, however the focus came */
+.gt-card-btns button:focus { outline: 3px solid var(--fg); outline-offset: 2px; }
+.gt-card-btns button[aria-disabled="true"] { opacity: 0.45; cursor: progress; }
+/* the say line keeps its one line, so the buttons never move when "Getting ready…" goes */
+.gt-card-say { min-height: 1.5em; }
+body[data-embed="tab"] main, body[data-embed="panel"] main { max-width: 80rem; }
+/* the icon bar's column: collapse to icons only (labels stay for screen readers and tooltips) */
+.wb-actcol { flex: none; display: flex; flex-direction: column; min-height: 0; background: var(--bg2);
+  border-right: 1px solid var(--line); width: 7rem; transition: width var(--ease); }
+.wb-actcol .wb-activity { border-right: 0; width: auto; flex: 1 1 auto; }
+.wb-look { position: relative; }
+.wb-look > summary { cursor: pointer; list-style: none; white-space: nowrap; padding: 0 var(--s2); border: 1px solid var(--line); border-radius: var(--r-sm); font-weight: 700; }
+.wb-look-panel { position: absolute; right: 0; top: 100%; z-index: 60; display: flex; flex-direction: column; gap: var(--s2); width: 16rem;
+  padding: var(--s3); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-hi); font-size: var(--t-sm); }
+.wb-acttools { flex: none; display: flex; flex-direction: column; gap: var(--s1); padding: var(--s2) var(--s1) 0; }
+.wb-acttools button { border-color: transparent; background: transparent; font-weight: 500; font-size: var(--t-sm);
+  color: var(--muted); flex-direction: column; gap: 2px; padding: var(--s1); }
+.wb-acttools button[aria-pressed="true"] { color: var(--fg); background: var(--card); border-color: var(--line); }
+body.wb-collapsed .wb-actcol { width: 3.5rem; }
+body.wb-collapsed .wb-act-label, body.wb-collapsed .wb-acttools .wb-tool-label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.wb-iconwrap { position: relative; display: inline-flex; }
+.wb-badge { position: absolute; top: -0.35rem; right: -0.6rem; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem;
+  border-radius: var(--r-pill); background: var(--warn); color: var(--card); font-size: 0.7rem; font-weight: 800;
+  line-height: 1.1rem; text-align: center; }
+.wb-tab .wb-badge { position: static; margin-left: var(--s1); }
+/* a console tab's status mark, beside its X: the shape says the state, the colour how full the context is */
+span.wb-act { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box;
+  width: 0.8rem; height: 0.8rem; margin-left: 4px; color: var(--ok, var(--good, #2e7d32));
+  font-size: 0.9rem; font-weight: 800; line-height: 1; }
+span.wb-act[hidden] { display: none; }
+span.wb-act svg { width: 1rem; height: 1rem; }
+span.wb-act[data-act="active"], span.wb-act[data-act="waiting"], span.wb-act[data-act="owner"] { opacity: 1; }
+span.wb-act[data-tone="calm"] { color: var(--ok, var(--good, #2e7d32)); }
+span.wb-act[data-tone="warn"] { color: var(--warn); }
+span.wb-act[data-tone="alert"] { color: var(--bad, var(--danger, #c62828)); }
+span.wb-act[data-shape="spin"] { border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: wb-act-spin 0.9s linear infinite; }
+span.wb-act[data-shape="dot"] { width: 0.65rem; height: 0.65rem; border: 2px solid currentColor; border-radius: 50%; }
+span.wb-act[data-shape="question"]::before { content: "?"; }
+span.wb-act[data-shape="approval"]::before { content: "!"; }
+span.wb-act[data-shape="question"], span.wb-act[data-shape="approval"] { animation: wb-act-pulse 1.6s ease-in-out infinite; }
+span.wb-act[data-shape="stale"] { border: 2px dashed currentColor; border-radius: 50%; }
+span.wb-act[data-shape="ended"] { width: 0.6rem; height: 0.6rem; border-radius: 2px; background: currentColor; opacity: 0.75; }
+@keyframes wb-act-spin { to { transform: rotate(360deg); } }
+@keyframes wb-act-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  span.wb-act[data-shape] { animation: none; }
+}
+.wb-tabnew { flex: none; border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: var(--s2) var(--s3); }
+.wb-tab input { font: inherit; width: 9rem; min-height: 0; padding: 0 var(--s1); border: 1px solid var(--accent);
+  border-radius: var(--r-sm); background: var(--card); color: var(--fg); }
+/* the Explorer: a tree column beside the tabs, resizable; a drawer at phone width */
+.wb-tree { flex: none; display: flex; flex-direction: column; min-height: 0; min-width: 0; width: 18rem; background: var(--card);
+  border-right: 1px solid var(--line); }
+.wb-tree-head { flex: none; display: flex; align-items: center; gap: var(--s2); padding: var(--s1) var(--s2); border-bottom: 1px solid var(--line); }
+.wb-tree-head h2 { font-size: var(--t-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
+.wb-tree-head select { font: inherit; font-size: var(--t-sm); min-height: 2.25rem; border: 1px solid var(--line);
+  border-radius: var(--r-sm); background: var(--card); color: var(--fg); min-width: 0; }
+.wb-tree-head .wb-spacer { flex: 1 1 auto; }
+.wb-tree-head button { min-height: 2.25rem; min-width: 2.25rem; padding: 0 var(--s2); border-color: transparent; background: transparent; }
+.wb-tree-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: var(--s2); display: flex; flex-direction: column; gap: var(--s2); }
+.wb-tree-tools { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.wb-tree-tools input { flex: 1 1 8rem; min-width: 0; font: inherit; min-height: 2.25rem; padding: 0 var(--s2);
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); color: var(--fg); }
+.wb-tree-tools button { min-height: 2.25rem; min-width: 2.25rem; padding: 0; border-color: transparent; background: transparent; color: var(--muted); }
+.wb-tree-tools button:hover { color: var(--fg); }
+.wb-tree-note { margin: 0; font-size: var(--t-sm); }
+/* 'you are here': the open note's folder path, above the tree; a folder in it shows that folder's row */
+.wb-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s1); padding: var(--s1) var(--s2); font-size: var(--t-sm);
+  border-radius: var(--r-sm); background: var(--bg2); border-left: 3px solid var(--accent); }
+.wb-crumbs button { min-height: 1.75rem; min-width: 0; padding: 0 var(--s1); border: 0; background: transparent; font-weight: 500; color: var(--tree-dir); }
+.wb-crumbs button:hover { background: var(--muted-bg); text-decoration: underline; }
+.wb-crumb-sep { color: var(--muted); }
+.wb-crumb-here { font-weight: 700; color: var(--fg); }
+.wb-crumb-none { color: var(--muted); font-style: italic; }
+/* only the tree scrolls: the filter and 'you are here' stay in view above it */
+.wb-vt { list-style: none; margin: 0; padding: 0; font-size: var(--t-sm); flex: 1 1 auto; min-height: 0; overflow: auto; }
+.wb-vt li { margin: 0; position: relative; outline: none; }
+/* indent guides (owner, batch 3, as in Obsidian): one thin line per ancestor level down each open folder, drawn by
+   ONE pseudo-element per row (a repeating gradient, --d lines; no extra DOM node). The folder under the pointer
+   (or the folder of the note under it) has its line drawn stronger (--hd, set only on its rows). */
+.wb-vt li.g::before { content: ""; position: absolute; z-index: 1; pointer-events: none; top: 0; bottom: 0; left: 0.8rem;
+  width: calc(var(--d) * 0.9rem);
+  background: repeating-linear-gradient(to right, var(--guide) 0 1px, transparent 1px 0.9rem); }
+.wb-vt li.g.ghl::before {
+  background: linear-gradient(var(--guide-hi), var(--guide-hi)) calc(var(--hd) * 0.9rem) 0 / 1px 100% no-repeat,
+              repeating-linear-gradient(to right, var(--guide) 0 1px, transparent 1px 0.9rem); }
+.wb-vt { --guide: var(--line); --guide-hi: var(--muted); }
+@media (prefers-contrast: more) { .wb-vt { --guide: var(--muted); --guide-hi: var(--fg); } }
+/* a row: chevron (folders), icon, name (gives way: ellipsis), count badge (never squeezed). The chevron's centre
+   sits on the indent guide of the level below it (0.35rem + 0.45rem = the guides' 0.8rem). */
+.wb-vt-row { display: flex; align-items: center; gap: 0.25rem; min-height: 2rem; padding-right: var(--s2); border-radius: var(--r-sm);
+  cursor: pointer; color: var(--tree-note); font-weight: 500; }
+.wb-vt li.dir > .wb-vt-row { color: var(--tree-dir); font-weight: 650; }
+.wb-vt-row:hover { background: var(--bg2); }
+.wb-vt li:focus-visible > .wb-vt-row { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wb-vt li.here > .wb-vt-row { background: var(--tree-here-bg); color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.wb-vt li.anc > .wb-vt-row { color: var(--accent); }
+.wb-vt li.anc .wb-vt-chev, .wb-vt li.anc svg.wb-vt-ic { color: var(--accent); stroke: var(--accent); }
+.wb-vt-chev { flex: none; width: 0.9rem; display: inline-flex; justify-content: center; color: var(--muted); }
+.wb-vt .wb-vt-chev svg { width: 0.75rem; height: 0.75rem; stroke-width: 3; transition: transform var(--ease); }
+.wb-vt li[aria-expanded="true"] .wb-vt-chev svg { transform: rotate(90deg); }
+.wb-vt svg.wb-vt-ic { width: 1.05rem; height: 1.05rem; stroke-width: 1.6; }
+.wb-vt .ic-dir, .wb-vt .ic-dir-open { stroke: var(--tree-dir-ic); }
+.wb-vt .ic-dir .f, .wb-vt .ic-dir-open .f { fill: var(--tree-dir-fill); }
+.wb-vt .ic-note { stroke: var(--tree-note-ic); }
+.wb-vt .ic-note .f { fill: var(--tree-note-fill); }
+.wb-vt-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wb-vt-name mark { background: var(--warn-bg); color: inherit; border-radius: 2px; }
+.wb-vt-n { flex: none; min-width: 1.4rem; padding: 0 0.3rem; border-radius: var(--r-pill); background: var(--muted-bg); color: var(--muted);
+  font-size: 0.75rem; font-weight: 600; line-height: 1.25rem; text-align: center; font-variant-numeric: tabular-nums; }
+.wb-vt li.anc .wb-vt-n { color: var(--accent); }
+.wb-tree-sash { flex: none; width: 0.4rem; cursor: col-resize; background: var(--line); border: 0; touch-action: none; }
+.wb-tree-sash:hover, .wb-tree-sash:focus-visible { background: var(--accent); }
+/* the Console: ONE frame, laid over the place it is docked (a tab, the bottom panel or the side), never moved
+   in the document (moving a frame reloads it), so the session, transcript and cards stay as they are */
+.wb-mid { position: relative; }
+.wb-console { position: absolute; z-index: 3; display: flex; background: var(--bg); }
+.wb-console[hidden] { display: flex !important; visibility: hidden; pointer-events: none; }
+.wb-console .wb-frame { flex: 1 1 auto; }
+.wb-side { flex: none; display: flex; flex-direction: column; min-height: 0; width: 26rem; max-width: 45vw; background: var(--card);
+  border-left: 1px solid var(--line); }
+.wb-side-body { flex: 1 1 auto; min-height: 0; }
+.wb-status .wb-sb-cards { font-weight: 800; }
+#wb-tabs-row { overflow: hidden; }
+#wb-tabs { flex: 1 1 auto; min-width: 0; border-bottom: 0; }
+@media (max-width: 599px) {
+  .wb-menu { display: inline-flex; border-color: transparent; background: transparent; }
+  .wb-top .wb-name, .wb-top .wb-where { display: none; }
+  .wb-status { gap: 0 var(--s3); padding-top: var(--s1); }
+  .wb-status button { white-space: nowrap; min-height: 2.75rem; }
+  .wb-palbtn kbd { display: none; }
+  .wb-activity {
+    position: fixed; z-index: 50; top: 2.75rem; bottom: 0; left: 0; width: min(18rem, 85vw); padding: var(--s2);
+    box-shadow: var(--shadow-hi); display: none;
+  }
+  .wb-nav-open .wb-activity { display: flex; }
+  a.btn.wb-act { flex-direction: row; justify-content: flex-start; gap: var(--s3); font-size: var(--t-md); text-align: left; }
+  .wb-panel-open .wb-main, .wb-panel-open .wb-sash { display: none; }
+  .wb-panel { height: auto !important; flex: 1 1 auto; }
+  .wb-panel-head .muted { display: none; }
+  .wb-status .wb-sb-ver { display: none; }
+  .wb-pal-back { padding: var(--s2); }
+  .wb-actcol { position: fixed; z-index: 50; top: 2.75rem; bottom: 0; left: 0; display: none; box-shadow: var(--shadow-hi); }
+  .wb-nav-open .wb-actcol { display: flex; }
+  .wb-actcol .wb-activity { position: static; display: flex; box-shadow: none; width: auto; }
+  .wb-tree { position: fixed; z-index: 55; top: 2.75rem; bottom: 0; left: 0; width: min(20rem, 88vw) !important;
+    box-shadow: var(--shadow-hi); }
+  .wb-tree-sash, .wb-side { display: none !important; }
+}
+/* notifications (owner ruling 2026-11-21): dialogs that bubble up in the upper right corner, over whatever has the
+   focus, and stay until dismissed. The level is said in words and an icon, never by colour alone. */
+.gt-toasts { position: fixed; z-index: 120; top: 3.25rem; right: var(--s3); width: min(24rem, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 4.5rem); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s2);
+  pointer-events: none; --toast-crit: #b3261e; }
+.gt-toasts[hidden] { display: none; }
+@media (prefers-color-scheme: dark) { .gt-toasts { --toast-crit: #ffb4ab; } }
+.gt-toast { pointer-events: auto; overflow-wrap: anywhere; background: var(--card); color: var(--fg); border: 1px solid var(--line);
+  border-left: 0.375rem solid var(--info); border-radius: var(--r-sm); box-shadow: var(--shadow-hi); padding: var(--s2) var(--s3); }
+.gt-toast.lv-informational { border-left-color: var(--info); }
+.gt-toast.lv-warning { border-left-color: var(--warn); }
+.gt-toast.lv-action_required { border-left-color: var(--accent); }
+.gt-toast.lv-critical { border-color: var(--toast-crit); }
+.gt-toast-head { display: flex; align-items: baseline; gap: var(--s2); font-size: var(--t-sm); }
+.gt-toast-lv { font-weight: 700; white-space: nowrap; }
+.lv-informational .gt-toast-lv, .lv-informational .gt-toast-ic { color: var(--info); }
+.lv-warning .gt-toast-lv, .lv-warning .gt-toast-ic { color: var(--warn); }
+.lv-action_required .gt-toast-lv, .lv-action_required .gt-toast-ic { color: var(--accent); }
+.lv-critical .gt-toast-lv, .lv-critical .gt-toast-ic { color: var(--toast-crit); }
+.gt-toast-type { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.gt-toast-msg { margin: var(--s1) 0 var(--s2); }
+.gt-toast-foot { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); color: var(--muted); }
+.gt-toast-ref { flex: 1 1 auto; min-width: 0; }
+.gt-toast-more { pointer-events: auto; margin: 0; padding: var(--s1) var(--s3); font-size: var(--t-sm); color: var(--muted);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-sm); }
+dialog.gt-alert { width: min(40rem, calc(100vw - 1.5rem)); max-height: 85vh; overflow: auto;
+  background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r-sm); }
+dialog.gt-alert pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+dialog.gt-alert > button { position: sticky; bottom: 0; display: block; margin-left: auto; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .gt-spin { border-top-color: var(--line); }
+}
+/* the ways back from an unreadable look (design phone-look-sync, R4): the Reset buttons keep fixed colours, line
+   height and wrapping that no chosen colour, word mark, line height or wrap setting reaches. The approval dialog keeps
+   the theme's colours (gt-colours.css names it nowhere but to leave it out) and its own line height and wrapping. */
+html body button.gt-protected.gt-protected { color: #111 !important; background: #fff !important; border: 2px solid #111 !important;
+  line-height: 1.4 !important; white-space: nowrap !important; opacity: 1 !important; }
+html body button.gt-protected.gt-protected:focus-visible { outline: 3px solid #1a5fb4 !important; outline-offset: 2px !important; }
+html body dialog.gt-card.gt-card { line-height: 1.5; white-space: normal; }

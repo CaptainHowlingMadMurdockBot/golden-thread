@@ -1,0 +1,26 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 307,
+   "sha256": "c78dd3d4d502ec7f08cb88666c711fcb678e5ca95c982fa22554230edb616726"
+  },
+  "demo/act.md": {
+   "bytes": 540,
+   "sha256": "0b342ff1d2b42105c75022a6aa264cbdf3f569af853fd2c2272f7cd0c6192e2e"
+  },
+  "hooks/hooks.json": {
+   "bytes": 1004,
+   "sha256": "d503a883dc268bdcfbabdb75d9798104a77cd7e6adc502329133559821da8574"
+  },
+  "module.json": {
+   "bytes": 2651,
+   "sha256": "6427ac4dd86890c3b69c4434ca187dea5f881974108d5975dedd85bbbb50efb4"
+  },
+  "scripts/gt_report_card.py": {
+   "bytes": 40522,
+   "sha256": "71dc391f55d893ec46596a039bddba79dfa226424f88630596a5dd3b95d42f32"
+  }
+ },
+ "generated": "2026-12-29T12:50:44",
+ "version": "0.21.3"
+}

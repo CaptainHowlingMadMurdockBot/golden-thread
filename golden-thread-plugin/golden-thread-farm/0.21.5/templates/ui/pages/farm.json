@@ -1,0 +1,9 @@
+{
+  "id": "farm",
+  "title": "Farming",
+  "template": "farm.html",
+  "help": "farming-engines",
+  "data": ["scripts/gt_farm_ui_data.py"],
+  "proposals": ["farm-setup"],
+  "description": "Your own AI engines: which are set up and answering, how they tested, what they saved, and a guided setup. The page shows status and prepares commands; it never runs anything."
+}

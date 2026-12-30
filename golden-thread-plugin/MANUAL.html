@@ -116,11 +116,11 @@ th, td { border:1px solid #ddd; padding:3px 5px; text-align:left; vertical-align
 </style></head><body><h1 id="golden-thread-user-manual">User Manual</h1>
 <blockquote>
 <p><strong>Reader:</strong> a daily user — the deepest document, where the <em>why</em> lives
-<strong>Stamped for gt 0.22.1:</strong> the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.</p>
+<strong>Stamped for gt 0.23.0:</strong> the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.</p>
 </blockquote>
-<p>Complete reference for gt's forty skills and its twelve modules. Written against <strong>gt v0.22.1</strong>
-(gt-wiki 0.2.10; gt-usage 0.1.12; gt-farm 0.21.4; gt-report-card 0.21.2; gt-demo 0.21.5; gt-watch 0.21.1; gt-flow 0.21.1; gt-visualize 0.4.8;
-gt-lotr 0.5.1; gt-pane 0.1.2; gt-workflow 0.1.1; gt-recall 0.1.0).</p>
+<p>Complete reference for gt's forty-three skills and its sixteen modules. Written against <strong>gt v0.23.0</strong>
+(gt-wiki 0.2.11; gt-usage 0.1.13; gt-farm 0.21.5; gt-report-card 0.21.3; gt-demo 0.21.6; gt-watch 0.21.2; gt-flow 0.21.2; gt-visualize 0.4.9;
+gt-lotr 0.5.2; gt-pane 0.1.3; gt-workflow 0.1.2; gt-recall 0.1.1).</p>
 <blockquote>
 <p><strong>0.21.0 is summarised in <a href="#what-0210-adds">What 0.21.0 adds</a></strong>: the install questions, the two hook routes,
 the I/O brokers, the <code>paranoid</code> group and action tokens, the token profile, calibration, the gt pane and
@@ -2780,6 +2780,7 @@ cut), so a cut never costs the vault anything:</p>
 </tr>
 </tbody>
 </table>
+<p><strong><code>/gt:gt-minimize continue</code></strong> writes the handoff, clears, and then sends the pickup line itself, so the fresh session carries on without you pressing Enter. Add <code>compact</code> to compact in place and carry on the same way.</p>
 <p><code>cut_kind clear</code> with <code>cut_handoff none</code> is refused when you set it and again at cut time: a clear
   that carries nothing over discards the session. The owner's cut-savings tests found a clear with a
   handoff and its facts saved the most in the most sets; <strong>not measured live</strong>, and the clear has run
@@ -2921,6 +2922,12 @@ you have. Nothing needs Docker. A check that cannot run says
 <td><code>addon_writes</code> <code>on</code> | <code>off</code></td>
 <td><code>on</code></td>
 <td>A Write or Edit to <code>~/.claude/skills/</code>, a project's <code>.claude/skills/</code>, <code>~/.claude/plugins/</code> (not gt's own), <code>~/.claude.json</code>, <code>.mcp.json</code> or <code>~/.codex/</code> always shows the permission prompt, whatever the permission mode. A shell command writing the same file is not seen</td>
+</tr>
+<tr>
+<td>A session in your home folder</td>
+<td><code>allow_home_session</code> <code>off</code> | <code>on</code></td>
+<td><code>off</code></td>
+<td>Every tool call is refused in a session whose project folder is your home folder or contains <code>~/.claude</code>, because your keys and settings sit under its working folder; start Claude Code in a project folder. Turn it on at a terminal to allow it (needs a person; BREAKING by default)</td>
 </tr>
 <tr>
 <td>What a command is about to install</td>
@@ -3267,7 +3274,7 @@ handoff levels H0 to H3 inside the auto-clear and fixed-schedule runs (they all 
 runs (the three blind seeds were Sonnet 5.5, one task type); whether the cold-start cost after a clear is
 stable out of sample; Haiku. A live clear by <code>on</code> has run only against a fake Claude Code in the tests; it
 has not been watched in a real window.</p>
-<h4 id="one-switch-for-the-savings-settings-gt-usageusage-plan-gt-usage-0112">One switch for the savings settings: <code>/gt-usage:usage-plan</code> (gt-usage 0.1.12)</h4>
+<h4 id="one-switch-for-the-savings-settings-gt-usageusage-plan-gt-usage-0113">One switch for the savings settings: <code>/gt-usage:usage-plan</code> (gt-usage 0.1.13)</h4>
 <p><code>/gt-usage:usage-plan</code> (or <em>"save tokens"</em>, <em>"usage plan"</em>) sets gt's token-saving settings as one
 plan, <code>usage_plan</code>, kept in gt core: the command prints <code>gt_settings.py usage-plan &lt;verb&gt;</code> unchanged,
 so it and <code>/gt:gt-settings</code> never disagree. The verbs:</p>
@@ -3457,7 +3464,7 @@ much gt does for you, and a list of what your role can hand over.</p>
 <p>An engine is <strong>added</strong> when a <code>local: yes</code> row joins your service table (<code>farm_services</code> in
 <code>~/.claude/vault-config.json</code>), when <code>gt_farm_engine.py install</code> passes its health proof, or when an engine joins
 a pool. The install ends by printing the calibration command; the gt-farm skill offers it after an add.</p>
-<p><strong>Every engine that is not Claude is calibrated, hosted ones included.</strong> A service-table row that is not
+<p><strong>Every engine is calibrated, hosted ones included.</strong> A service-table row that is not
 <code>local: yes</code> is a hosted (paid) engine, and <code>gt_farm_calibrate.py NAME</code> measures it with the same invented probes, so
 nothing of yours is ever sent to it. Three things differ from a local engine (details below): it is identified by the
 model id its row names, it costs money, and it is <strong>never started on its own</strong>.</p>
@@ -3577,7 +3584,7 @@ GGUF file is readable on the machine, its size and a hash of its first and last 
 name over a different file is not trusted.</p>
 <p>Each model gets one Markdown file, <code>Projects/golden-thread/farm/calibrations/&lt;model&gt;-&lt;fingerprint8&gt;.md</code>, with
 YAML frontmatter (the fingerprint fields, date, machine, probe-set version, reference tiers, adjudicator, the
-verdict and numbers for each kind, the summary line, recommended ladder rungs) and a plain-words table, so your
+verdict and numbers for each kind, the summary line) and a plain-words table, so your
 model history reads in Obsidian; <code>index.md</code> beside them lists every calibrated model. <strong>It is written through the
 write queue and the broker like any vault write</strong> (Core rule 1), and cached at
 <code>~/.claude/golden-thread/farm/engine-calibration.json</code> for a user with no vault. Lookup is the vault record, then
@@ -3608,14 +3615,12 @@ calibration again replaces it.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>An engine whose model has no calibration gets no automatic work in any mode</strong> (the ladder's hosted rung 3 included: it
+<p><strong>An engine whose model has no calibration gets no automatic work in any mode</strong> (the ladder's hosted step included: it
 tries a hosted engine only on a current calibration that covers the packet's class), and a kind it scored
 <code>review-only</code> is used only with Claude checking every result. A plain <code>gt_farm_send.py send --service X</code> is your
-own choice and always works. <code>farm_first</code> makes no routing decisions of its own (<code>yes</code> adds a standing instruction to the assistant, and the ladder's rules still decide): for the farm ladder (gt-farm's
-ladder mode, when present) it is the switch between <em>print the recommended start rung</em> and <em>use it</em>. The ladder
-asks <code>gt_farm_calibration.start_rung(engine, task_class)</code>: <code>can-take</code> starts at the engine's own rung,
-<code>review-only</code> at that rung with every result audited (<code>audit_rate</code> 1.0), <code>not-suitable</code> one rung up; the engine's
-rung is the <code>rung</code> column of its service row (1 when there is none). Turning <code>farm_first</code> on with no local
+own choice and always works. <code>farm_first</code> makes no routing decisions of its own (<code>yes</code> adds a standing instruction to the assistant, and the ladder's rules still decide). Ladder mode itself is switched by its own setting,
+<code>farm_ladder</code>, and DART picks the engine from the calibrated rows (see <em>DART</em> below): a <code>review-only</code> verdict adds
+the cost of Claude's check to that engine's cost per accepted job, and <code>not-suitable</code> keeps it out. Turning <code>farm_first</code> on with no local
 engine prints how to get one (<code>gt_farm_engine.py install</code>, FARM-LOCAL-ENGINES.md) and never fails.
 <code>/gt:gt-settings models</code> (or <code>gt_settings.py farm</code>) shows, per engine, its current model, whether a matching
 calibration exists (from which date and machine) and the verdicts, then the model history.</p>
@@ -3630,11 +3635,13 @@ python3 $FARM/gt_farm_codetest.py all NAME claude:sonnet --repeat 2 --record NAM
 session on a fresh copy of a small original project (<code>templates/codetest/ledgerlite</code>, standard library only): a <strong>fix</strong>
 task (three planted bugs) and a <strong>feature</strong> task (a written spec and hidden tests). The script grades the result itself
 (the suite, the hidden tests, <code>tests/</code> untouched), then a zero-context Opus judge scores shuffled, anonymous diffs.
-<code>run</code>, <code>pack</code>, <code>judge</code> and <code>score</code> are the same steps one at a time. An engine that has a <code>key_file</code> is refused, and a
+<code>run</code>, <code>pack</code>, <code>judge</code> and <code>score</code> are the same steps one at a time. An engine subject must be local and <strong>marked
+trusted</strong> by you (<code>gt_farm_table_write.py set-cells</code>): its session carries more than gt-farm's shipped text. Sessions run
+in a private folder under <code>/tmp</code>, so no home path is sent. An engine that has a <code>key_file</code> is refused, and a
 preflight sends one real request first, because a server that answers <code>/health</code> can still fail every call.</p>
 <p><code>--record NAME</code> writes the verdict into that engine's calibration record, as the kinds <code>code-fix</code> and <code>code-feature</code>
 beside the ones the onboarding calibration measured (which it does not touch), through the write queue. <code>automatic_ok</code>
-and <code>start_rung</code> answer for the code kinds from it.</p>
+answers for the code kinds from it.</p>
 <table>
 <thead>
 <tr>
@@ -3718,23 +3725,31 @@ review and names the kind, never the content. <code>python3 $FARM/gt_farm_review
 <h3 id="ladder-mode-and-ingest-stages-farm_ladder-farm_audit_rate-pipeline_engine">Ladder mode and ingest stages (<code>farm_ladder</code>, <code>farm_audit_rate</code>, <code>pipeline_engine</code>)</h3>
 <p><em>All three are off or at a safe default; nothing routes until you turn it on.</em></p>
 <p><code>gt_farm_send.py ladder PACKET --class C</code> (setting <code>farm_ladder</code>, <code>off</code> or <code>on</code>, default <code>off</code>) tries a
-packet on the cheapest engine that can do the job and climbs only when a check on the reply fails: rung 1
-a small local engine, 2 a big local one, 3 a hosted service (public material only), 4 Claude. The service
-table gains an optional <code>rung</code> column (without it <code>local: yes</code> is rung 2, otherwise 3); the task-class
-table <code>farm-ladder.tsv</code> (shipped under <code>templates/</code>, overridable in the vault) says where each class
-starts. At the top the command stops with "escalate to Claude" and exit 5. Rung 3 needs the class marked
-<code>public</code> (or <code>--public</code>) and a packet that clears the Releasable gate after the scrub, so no shipped class
-reaches it until you mark one. It also needs a current calibration of the hosted engine's model that can take the class
+packet on the engines DART orders for its class and moves on only when a check on the reply fails. DART computes
+the order at each pick from the calibrated rows, and nothing is stored: a local engine with no calibration for the
+class is not asked; quality is calibration agreement and recent job results, and an engine under the class's <code>bar</code> is
+out; then free local engines, flat-rate ones (paid by the month), metered ones by cost per accepted job, unpriced
+ones, then Claude. One try per model, at most three farm answers. The task-class table <code>farm-ladder.tsv</code> (shipped
+under <code>templates/</code>, overridable in the vault) gives each class its bar, its check and its audit rate; there is no
+start position, and a <code>start_rung</code> column or a service row's <code>rung</code> column is no longer read. The vault's table is
+yours, like <code>design.md</code> (0.23.0, BREAKING): no gt tool or session writes it (see SECURITY.md, "<code>farm-ladder.tsv</code> is
+yours too"); edit it in an editor. <code>setup --apply</code> only creates it from the template when it is missing. When nothing is left
+the command stops with "escalate to Claude" and exit 5. A hosted engine needs the class marked
+<code>public</code> (or <code>--public</code>) and a packet that clears the Releasable gate after the scrub, so only a class the
+table marks (shipped: <code>security-leads</code>) reaches one without <code>--public</code>.
+It also needs a current calibration of the hosted engine's model that can take the class
 (<code>gt_farm_calibrate.py NAME</code>, which costs money and runs only when you ask); a class the probe set does not measure
-never reaches rung 3, and the skip line names the command. The checks filter rather than fail: the quote check drops quotes not on the
+never reaches a hosted engine, and the skip line names the command. Hosted engines come after the local ones, and only
+through the broker, whose DART picks among the standing engines calibrated for the class. <code>ladder --dry-run</code> prints
+what would be asked. The checks filter rather than fail: the quote check drops quotes not on the
 page and accepts if three remain, the log check drops cited lines that do not exist.</p>
 <p><em>Audits.</em> A share of accepted results (<code>farm_audit_rate</code>: <code>0</code>, <code>0.1</code>, <code>0.2</code>, <code>0.3</code>, <code>0.5</code> or <code>1</code>, default
 <code>0.2</code>, unless the class names its own <code>audit_rate</code>) is marked <code>audit: pending</code> in the savings ledger.
-Claude grades it blind and <code>gt_farm_send.py audit-result KEY pass|fail</code> records it. Two failed audits
-raise a class's start rung by one; five clean audits in a row lower it. <code>gt_farm_send.py ledger</code> shows
+Claude grades it blind and <code>gt_farm_send.py audit-result KEY pass|fail</code> records it. A failed audit counts
+that job as a fail in the engine's quality; nothing else is stored. <code>gt_farm_send.py ledger</code> shows
 each class's escalation rate and audit pass rate.</p>
 <p><em>Ingest stages.</em> With <code>pipeline_engine</code> (<code>off</code> or <code>on</code>, default <code>off</code>), <code>gt_farm_send.py pipeline</code> runs one
-stage (extract, classify, draft) on a <code>local: yes</code> rung-2 engine with the packaging that measured best:
+stage (extract, classify, draft) on a <code>local: yes</code> engine with the packaging that measured best:
 material inline and unsplit, one exemplar, output fields spelled out, schema bound, one self-audit,
 validate-and-retry-once. A stage that is still not valid, or a unit over the material budget, exits 3 and
 runs in Claude. <code>--force</code> overrides a refused run once.</p>
@@ -3742,6 +3757,40 @@ runs in Claude. <code>--force</code> overrides a refused run once.</p>
 loopback addresses are replaced (and mapped back in the answer) before a packet goes to a non-local engine,
 and the send is refused if a private term survives (your user name, machine name, <code>farm_scrub_terms</code>,
 internal hosts). This is part of the Releasable gate for <code>send</code> and <code>ladder</code> alike.</p>
+<h3 id="dart-which-engine-is-next-gt-farm-0215">DART: which engine is next (gt-farm 0.21.5)</h3>
+<p>DART, the Dynamic AI Routing Tool, is the who's-next picker (<code>gt_farm_next.py</code>). It orders the engines of a class by cost group (free, flat-rate, pay-per-use),
+quality and cost per accepted job. Free engines within 0.05 of the best quality, and flat-rate engines over their bar,
+share work by headroom: the percentage of an engine's allowance left compared with the time left in its window. On pace
+is weight 50; an engine with weight 60 gets about twice the work of one with 30, not all of it. Among pay-per-use
+engines within 0.05 of the best quality, the one with the lowest cost per accepted job gets the work, and only engines
+of equal cost share it by headroom; a weaker engine outside that 0.05 gets none, however cheap. The filters come first and a weight never overrides them: calibrated for the class, private data never to a
+hosted engine, up per a check under an hour old, a free slot, allowance left.</p>
+<p>The commands keep their names. <code>gt_farm_send.py send PACKET --next --class CLASS</code> sends to the local engine whose turn
+it is; <code>ladder PACKET --next --class CLASS</code> asks that engine first and falls back to the ladder; a workflow farm step
+with <code>pool: next</code> asks its allowed engines in DART's order. <code>gt_farm_next.py status --class CLASS --data public</code> shows
+each engine's weight, or why it is out. Your main model is called directly and never picked. A hosted engine is still
+reached only through the broker. Owner controls go in <code>~/.claude/golden-thread/farm/next.json</code>: <code>caps</code> per engine,
+<code>reserve</code> (a percentage never handed out), <code>slots</code> and <code>main</code>.</p>
+<p>The caller of <code>farm_packet_submit</code> chooses the class. A request for a picture, icon, photo or illustration is class
+<code>image-gen</code>; spoken audio is <code>audio-gen</code>; video is <code>video-gen</code>. SVG, diagrams as code and HTML stay text classes. A
+media class is offered only engines that produce that kind; a text class only text engines. When none does, the
+refusal code is <code>no_engine</code>, with a message such as: no standing signed engine produces image.</p>
+<p>A picture engine is a signed farm row with api <code>gemini-image</code>; no media engine is signed for you, and audio and
+video classes are still refused. A picture packet's prompt is the text under <code>### INPUTS</code> and nothing else (at most 4000
+characters). An optional <code>### MEDIA</code> block takes only <code>size: 1K</code>, <code>aspect: 1:1</code> or <code>16:9</code>, and <code>format: png</code>. Media is
+off until the user sets <code>broker_media_daily_cap_usd</code> (dollars per day, one cap for all media engines; 0, the default, sends nothing) and the
+row has a per-unit price with a verified date (the shipped picture price is unconfirmed, so pictures are refused until it is). The broker checks the PNG, strips its text metadata, writes it to <code>~/.gt-scratch/farm/out/</code>
+and returns the path, never the bytes; move it where the user wants. A picture engine gets <code>image-gen</code> work once you
+have calibrated it: <code>gt_farm_calibrate.py NAME --kind media --dry-run</code>, then <code>--yes-spend</code>. It draws three shipped
+pictures through the broker (priced per picture, under the media cap, and within <code>model_calibration_budget</code>), shows each
+one and asks you y or n at a terminal; without a terminal nothing is sent. All three confirmed is <code>can-take</code>, anything
+else <code>not-suitable</code>; skipping a question stores nothing. A row that is not standing is held for your approval picture by
+picture (about 2 minutes to ask again), and answers already back are kept for a day. Until then the only way to a
+picture engine is naming it (<code>{ref, class, engine}</code>, held for approval). This route has not yet been tried against a
+live endpoint. Describing an image or transcribing audio is not farmed in this release, and is never sent
+under a text class. A class with no hosted level in the vault's table is refused first, with <code>engine_refused</code>.</p>
+<p><code>farm_packet_submit</code> takes <code>{ref, class}</code>, or <code>{ref, class, engine}</code> for this one request. <code>engine</code> is a row name of the signed farm manifest, and a session names one only when the user named that engine. If the named engine is inside DART's current comparable set, that is DART's own pick or one of the engines sharing the class's work with it now (calibrated, standing, trusted and cleared for the packet's level), the packet goes to it as the class route sends one, with no approval, whoever's turn it is; the result says <code>override: false</code>. Outside that set it is held, the same on every retry. Otherwise the packet is held (<code>needs_approval</code>): the owner approves its exact bytes in the window <code>farm_approve_open</code> opens, then the same ref, class and engine are submitted again within 2 minutes. No standing permission, window, unattended grant or approval-off setting releases it. The approval is used once. The approval window and the Touch ID sheet show ENGINE OVERRIDE and whether the engine is NOT calibrated for the class (an override may name an uncalibrated engine). gt unlock must be on: without it nothing can be approved and nothing is sent. Nothing is saved; the next request goes back to DART.</p>
+<p>Every data check still runs: L3, L4, L5 and L6 never go, the class's level cap, the scrub, the never-send words and the spend cap. The override cannot reach an unsigned engine (<code>engine_config</code>). A row whose media kind differs from the class's is refused with <code>wrong_media_type</code>. A local engine cannot be named on this route.</p>
 <h3 id="6-what-it-saves-and-what-it-costs">6. What it saves, and what it costs</h3>
 <p><code>/gt-usage:gt-usage-savings</code> breaks the FARM section down by purpose: work packets, local reviews (the tokens kept
 out of Claude's context, and the estimated tokens that reached your session instead) and engine calibrations (a
@@ -3787,8 +3836,14 @@ Claude do the task.</p>
 <li><strong>Limits per run:</strong> steps, tokens per call, wall-clock time, test runs, commands, calls per reply and a dollar cap
   (the <code>farm_agent_budget_usd_day</code> setting, or <code>--usd-cap</code>). A guard that trips ends the run as <em>failed</em>.</li>
 <li><strong>Accepted means the tests passed on a clean copy, not that the patch is right.</strong> The host rebuilds the baseline and
-  the patched tree in fresh folders and runs your test command there, in the sandbox, with a check test of its own
-  that must be seen failing; a run cut short or forged by the code under test is not accepted. A test file or a file
+  the patched tree in fresh folders and runs your test command there, in the sandbox, with check tests of its own that
+  must all be seen failing, each through a different route (<code>fail</code>, <code>assertEqual</code> on numbers, strings, lists, tuples and
+  dicts, <code>assertTrue</code>, <code>assertIn</code>, <code>assertRaises</code>, <code>subTest</code>, ...); a run cut short, forged, or with a check switched off
+  by the code under test is not accepted. Before any run, each changed Python file that is not a test is read (never
+  run): a new reference to the test machinery or the process (<code>unittest</code>, <code>TestCase</code>, <code>sys.modules</code>, <code>builtins</code>,
+  <code>importlib</code>, frames, <code>os._exit</code>, folder listing, <code>getattr</code> with a computed name, ...) or a new comparison method that
+  can make an object equal to anything (<code>__eq__</code>, <code>__bool__</code>, ...) rejects the patch; a reference the file already had
+  does not. A compiled module (<code>.so</code>, <code>.pyd</code>, <code>.pyc</code>) in the patch rejects it. A test file or a file
   that controls how tests run (<code>conftest.py</code>, <code>pytest.ini</code>, <code>*.pth</code>) that the patch touches rejects it, so do files
   outside the <code>--allow</code> globs. Tests that fail or are skipped more than on the untouched baseline reject it. Because
   of the fresh copies the tests run three or four times, and the test command must find every test in the folder
@@ -3805,9 +3860,55 @@ real repo (<code>git apply --check</code>, no path outside the repo, no link, no
 <code>--yes-apply</code>.</p>
 <h3 id="measure-before-it-routes-kind-agent-code">Measure before it routes: <code>--kind agent-code</code></h3>
 <p>An engine takes agent work only after <code>gt_farm_calibrate.py NAME --kind agent-code</code> has run a set of synthetic tasks
-through the same loop. <code>--dry-run</code> prints the cost; <code>--yes-spend</code> spends real money and is the only way to run it.
-The verdict needs at least three tasks run, and a failed tool-use or injection probe rules the engine out. It goes stale after
-30 days or when the model changes, and then the class falls back to Claude until you measure again.</p>
+through the same loop. <code>--dry-run</code> prints the cost and sends nothing; <code>--yes-spend</code> runs the whole calibration and spends
+real money. The row must say <code>agent: yes</code>. A row added the ordinary way has no value there: <code>--set-agent</code> (or <code>--yes-spend</code>)
+runs a cheap tool-use probe first and writes <code>agent</code> and <code>tools</code> into the service table through the vault write queue
+(<code>agent: no</code> if the probe fails). <code>--set-agent</code> alone also spends: a few model calls, which on a hosted engine are paid
+(bounded by the price and budget checks, which refuse first). <code>--new</code> and <code>--auto</code> do the same for a local engine, which
+costs nothing. The tasks run model-written commands, so a machine with no sandbox refuses the full calibration before any
+call is sent. Before a task is offered to the model, its own <code>test_command</code> is run on the untouched files: it must find
+every test in the folder (<code>python3 -m unittest discover</code>, or pytest), because the grader accepts a run only when its planted
+failing check test is seen failing by name; a task whose command cannot show that is skipped with a reason. A hosted
+engine with no price row needs <code>--accept-unpriced</code>; the refusal prints the exact command. A task the agent loop refuses,
+and a task that stops for a reason that is not the model's (no credit, the engine down, rate limits, a broken reply, a
+grader that could not run), is recorded as not measured (<code>unscored</code>), not as a failure; a run that measured nothing never
+replaces an earlier verdict. A measurement that is current is not repeated by <code>--new</code> or <code>--auto</code>, whatever it says.
+The verdict can be <code>can-take</code> only with at least three tasks run; gt-farm ships six, each with a held-out test file the
+model never sees, so returning the visible expected values is not enough. One run of a task is noise (the same model
+scored 4 of 6 on one run and 5 of 6 on the next), so every task is run twice by default (<code>--runs N</code>, 1 to 5; the tool-use
+and injection probes run once) and counts as accepted only when every one of its runs is accepted. A task accepted on
+some runs and not on others is <code>flaky</code>: it counts as not accepted and is recorded. A run stopped for a reason that is not
+the model's makes its task <code>unscored</code> (left out of the rate) unless another run of it was rejected. The thresholds
+(<code>can-take</code>, <code>review-only</code>, <code>not-suitable</code>) apply to tasks accepted over tasks scored. The estimate, the dollar ceiling,
+the price and budget checks and the <code>--dry-run</code> figures all multiply by the runs, so a hosted engine's ceiling doubles by
+default. The result is stored per task (each run's outcome, steps and dollars) in the record and printed by the
+calibration, so you can see which tasks an engine missed. A calibration on your own task folders
+(<code>--tasks DIR</code>) is capped at <code>review-only</code> (every result audited) and goes stale when that folder changes or is gone. A
+failed tool-use or injection probe rules the engine out. It goes stale after 30 days, when the model changes or when the
+task set changes, and then the class falls back to Claude until you measure again. The grader catches accidental and
+lazy cheating (hard-coded answers, weakened tests, switched-off checks it can see by name), not a model built to defeat
+it, so an accepted run still earns a verdict, never trust beyond it.</p>
+<h3 id="can-it-find-security-problems-kind-security-review">Can it find security problems? <code>--kind security-review</code></h3>
+<p>Nothing else measures whether an engine, local or hosted, can read code and point at a real vulnerability: the onboarding
+probes test injection resistance and <code>agent-code</code> tests writing code. <code>gt_farm_calibrate.py NAME --kind security-review</code>
+does, so a cheap engine can make LEADS before the paid reviewer, who then checks every lead and the gap. It sends 19 small
+invented files (Python and JavaScript, 20 to 60 lines each), one vulnerability class per file, each class one that this
+release's independent reviews found (a name compared case-sensitively where the file system ignores case, a credential scan
+that runs before the text is cleaned, a check that runs before the text changes, a cap that one input skips, a stale cache
+file, a regular expression that backtracks, a symbolic link followed, a redirect, and more), with 5 clean files that measure
+false alarms and 3 files that hold two bugs. The files are invented, so nothing of yours goes to a hosted engine; <code>--dry-run</code>
+prices the run and sends nothing, a hosted engine needs <code>--yes-spend</code>, and a local one is free. The engine is asked for its
+findings as JSON; the reply is untrusted, so it is read as JSON only, size-capped and never followed. A finding counts when
+its line is within 3 lines of the bug (or of the place where it bites, such as the call that writes) and it names the problem
+in words specific to that class (a phrase, or two distinct keywords: a remark about "the cap" or "validation" in the right
+place earns nothing); a finding on a clean file or away from every bug is a false alarm, and so is a reply that cannot be
+read or a file the engine never delivered (a timeout, a refusal), which also misses every bug in it. Each file is run twice by default (<code>--runs N</code>, 1 to 5) and a bug counts as found only when found in every run; found
+in some runs is <code>flaky</code>: recorded, not counted. The verdict is <code>first-pass</code> (at least 60% of the bugs found, no file averaging more than one false
+alarm, and at least 90% of the bugs scored), <code>leads-only</code> (at least 30% found) or <code>not-suitable</code>, never <code>can-take</code>: even a
+perfect engine only makes leads. The record holds the verdict and one line per file, goes stale after 30 days, when the case files change or when
+the model changes, and <code>--new</code> and <code>--auto</code> never start it. A standard calibration of the same model keeps this
+kind and the <code>agent-code</code> kind: it never replaces what a paid measurement found. With <code>farm-ladder.tsv</code>, <code>security-review</code> is a class name like any
+other: a <code>first-pass</code> engine is used with every result checked, a <code>leads-only</code> one only when you name it.</p>
 <h3 id="how-the-share-works-farm-sharetsv">How the share works: <code>farm-share.tsv</code></h3>
 <p>Turn routing on with the setting <code>farm_share</code> (<code>gt_settings.py set farm_share on</code>); it is <code>off</code> by default, and while it is <code>off</code> every task
 stays with Claude. <code>&lt;vault&gt;/farm-share.tsv</code> has one row per task class:</p>
@@ -3860,8 +3961,9 @@ works (see the CHANGELOG).</p>
 <ul>
 <li><strong>Not run on Linux or Windows yet.</strong> The Linux sandbox path is written but has not been run on a Linux machine. Windows has no
   write mode in the sandbox launcher yet, so agent farming is refused there.</li>
-<li><strong>A result is a candidate, never applied for you.</strong> A forged-but-perfect result, where the code under test fakes
-  the host's own check test as well as the tests, cannot be excluded, so review stays necessary.</li>
+<li><strong>A result is a candidate, never applied for you.</strong> The check of the code under test reads Python only, by name; code
+  that reaches the test machinery by a route it does not know, or code in another language, is not caught by it, and a
+  forged-but-perfect result cannot be excluded, so review stays necessary.</li>
 <li><strong>A virtualenv interpreter under your home folder may not run in the sandbox.</strong> Use a system or package-manager
   Python for the test command, or install the dependencies into one the sandbox can read.</li>
 </ul>
@@ -3882,17 +3984,17 @@ you turn it on.</p>
 <tbody>
 <tr>
 <td><strong>strict</strong></td>
-<td>nothing added -- exactly what Claude Code asks today (default)</td>
+<td>nothing is added: exactly Claude Code's default (its own prompts, and gt's tools ask too)</td>
 <td>everything Claude Code asks today</td>
 </tr>
 <tr>
 <td><strong>trust local</strong></td>
-<td>read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit</td>
+<td>gt's read tools (vault, disk, LOTR find/read); read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit</td>
 <td>network, remote hosts, pushes, installs, deletes, anything not listed</td>
 </tr>
 <tr>
 <td><strong>trust network</strong></td>
-<td>trust local, plus ssh/scp/rsync, git push/pull/fetch, web fetch; curl/wget and npm/pip/brew install while install_guard is on</td>
+<td>trust local, plus web fetch; curl and npm/pip/brew install while install_guard is on</td>
 <td>any other shell command or edit outside the project</td>
 </tr>
 <tr>
@@ -3945,7 +4047,7 @@ section 5.</p>
 </tr>
 <tr>
 <td>L2</td>
-<td>Touch ID or Windows Hello required in every unlock; credentials sealed under that key, and <strong>every sealed open needs your finger or PIN</strong> (or one per <code>secrets_window_s</code>). The gate itself is still friction against a program running as you</td>
+<td>Touch ID or Windows Hello required in every unlock; credentials sealed under that key, and <strong>every sealed open needs your finger (Touch ID) or your Windows Hello PIN</strong> (or one per <code>secrets_window_s</code>). The gate itself is still friction against a program running as you</td>
 <td><code>level L2</code></td>
 </tr>
 <tr>
@@ -3966,7 +4068,15 @@ section 5.</p>
 <tbody>
 <tr>
 <td><code>enroll touchid\|hello\|totp\|sso</code></td>
-<td>Adds a factor. The first factor on a Mac or Windows machine must be the platform one (it needs your finger or PIN); every later enrolment change needs your current factors ("step-up + K"). <code>totp</code> shows a terminal QR code and the secret once, then asks for one valid code before saving</td>
+<td>Adds a factor. The first factor on a Mac or Windows machine must be the platform one (it needs your finger (Touch ID) or your Windows Hello PIN); every later enrolment change needs your current factors ("step-up + K"). <code>totp</code> shows a terminal QR code and the secret once, then asks for one valid code before saving</td>
+</tr>
+<tr>
+<td><code>enroll password</code></td>
+<td>macOS only. Adds a second Secure Enclave key that the OS opens with your fingerprint <strong>or</strong> your Mac's login password (typed into the macOS dialog; gt never sees it). Used only after <code>policy password on</code>, and only for ordinary approvals: never for policy or factor changes, the LOTR hub, remotes, loosening the lockdown level, sealed credentials or hosted-send approvals. A Mac with no Touch ID uses it at every scope</td>
+</tr>
+<tr>
+<td><code>policy password on\|off</code></td>
+<td>Lets the Mac password stand in for a fingerprint at ordinary approvals (off by default). Needs a fingerprint approval itself. Three wrong passwords in ten minutes switch it off until a fingerprint approves</td>
 </tr>
 <tr>
 <td><code>unenroll FACTOR</code>, <code>recovery</code></td>
@@ -4026,8 +4136,8 @@ section 5.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="gt_unlockpy-relax-0220"><code>gt_unlock.py relax</code> (0.22.0)</h3>
-<p><code>relax session [--session PID]</code> | <code>relax standing on|off</code> | <code>relax off</code> | <code>relax status [--json]</code>. Stops the fresh-factor prompt on the relaxable scopes (disk, network and write brokers; the git-push, outbound-push, git-commit, publish, mcp-write and vault-destructive gates), for one session or as a standing choice (<code>unlock_relax</code>). <code>session</code> and <code>standing on</code> need a terminal, a typed <code>relax</code> after reading what is turned off, and one fresh factor; <code>off</code> and <code>standing off</code> need nothing. A grant is still required, an administrator's floor wins (an admin file that does not set <code>relax.allow: true</code> forbids relax), and credentials, keys and <code>.env</code> files are never served either way. See <a href="SECURITY.md">SECURITY.md 5.5c-2</a>.</p>
+<h3 id="what-asks-for-a-factor-0230-breaking">What asks for a factor (0.23.0, BREAKING)</h3>
+<p>Everyday actions (vault, disk and network brokers, LOTR operations, <code>git push</code> and <code>git commit</code>) ask for none; secrets, publishing, guards, hooks, the unlock policy and enrolment still do. <code>gt_unlock.py relax</code> is removed. SECURITY.md section 5.5c has the whole list.</p>
 <h3 id="what-is-gated">What is gated</h3>
 <table>
 <thead>
@@ -4049,7 +4159,7 @@ section 5.</p>
 <td>fresh confirmation (<code>guard_protected_paths</code>, before the <code>protected_paths</code> switch)</td>
 </tr>
 <tr>
-<td><code>gt_settings.py set</code> of <code>protected_paths</code>, <code>test_gate</code>, <code>scope_gate</code>, <code>foreign_checkout_guard</code>, <code>component_updates</code>, <code>commit_checks</code>, <code>addon_fixes</code>, <code>unlock</code>, <code>sandbox_mode</code>, <code>sandbox_vault_reads</code>, <code>symlink_writes_outside_vault</code></td>
+<td><code>gt_settings.py set</code> of <code>protected_paths</code>, <code>test_gate</code>, <code>scope_gate</code>, <code>foreign_checkout_guard</code>, <code>command_blocklist</code>, <code>component_updates</code>, <code>commit_checks</code>, <code>addon_fixes</code>, <code>unlock</code>, <code>sandbox_mode</code>, <code>sandbox_vault_reads</code>, <code>symlink_writes_outside_vault</code></td>
 <td><code>gt:settings:security</code></td>
 <td>fresh confirmation</td>
 </tr>
@@ -4683,7 +4793,7 @@ lotr status --check --table     # the same view from a terminal (plain `lotr sta
 </tbody>
 </table>
 <p>Plain <code>/gt:gt-settings</code> ends with one summary line (<code>LOTR: 3 connected, 1 needs sign-in -- details: /gt:gt-settings lotr</code>) when LOTR is installed. The assistant sees the same state in <code>find("")</code>, so it knows a connection is down before calling it. Caller and policy errors (<code>wrong_tool</code>, <code>op_denied</code>, ...) never change a connection's state. States live in the gateway's memory and start again at "not used yet" when <code>lotrd</code> restarts; <code>--check</code> probes MCP connections only, plain web connections are judged by use.</p>
-<h3 id="which-backend-failed-sub-endpoint-health-gt-lotr-051-gt-0220">Which backend failed: sub-endpoint health (gt-lotr 0.5.1, gt 0.22.0)</h3>
+<h3 id="which-backend-failed-sub-endpoint-health-gt-lotr-052-gt-0220">Which backend failed: sub-endpoint health (gt-lotr 0.5.2, gt 0.22.0)</h3>
 <p>Some connections hand each call to one of several backends: an agent platform with one agent per job, a service with a region per call, a search tool that fans out. When one backend fails, the whole connection used to look broken, and each new session had to find out again which one it was. A connection that opts in with <code>health_tracking: true</code> in its template keeps one small record per backend (a <strong>sub-endpoint</strong>) in <code>state/endpoint-health.json</code>, written from the results of real calls only. Nothing is pinged, and a failing backend is never skipped for you: the caller decides where to route.</p>
 <pre><code class="language-json">&quot;health_tracking&quot;: true,
 &quot;sub_endpoint_arg&quot;: &quot;agent&quot;,
@@ -4752,11 +4862,11 @@ lotr status --check --table     # the same view from a terminal (plain `lotr sta
 <p><strong>Checkpoints.</strong> A step that waits stops the run with exit 4 and a run id. Continue with <code>run NAME --resume RUN_ID</code>. A checkpoint takes only its own kind of answer: <code>--confirm STEP</code> (with <code>--answer "…"</code> for a question) for something only you can say, <code>--complete STEP=FILE</code> for Claude's or an agent's result. A farm step cannot satisfy either. <code>runs</code> lists past runs and the ones waiting, with the command to resume each. A run cannot be resumed after its workflow file was edited.</p>
 <p><strong>Approvals.</strong> <code>approve NAME STEP</code> records that you approve that one write, bound to its connection, op and arguments. The mark is a keyed hash (HMAC) made with a key only this machine holds, <code>~/.claude/golden-thread/workflow/approval.key</code>, created the first time you approve and readable by you alone. Someone who can edit the workflow file cannot make a valid mark without the key. Edit the connection, op or arguments and the approval is void: the step waits for you again, and <code>edit</code> says so. A consent op cannot be approved at all. Only <code>approve</code> writes an approval.</p>
 <p><strong>A write that takes its arguments from an earlier step always waits.</strong> An approval covers the arguments as written. A <code>{{steps.…}}</code> value is filled in at run time from a read or from an engine's reply, which is text someone else can shape (a Jira comment, a mail). So that write stops on every run and shows the values it would send; you confirm it each time. <code>approve</code> and <code>show</code> say so, and such a workflow cannot be scheduled. <code>{{inputs.…}}</code>, <code>{{run.…}}</code> and <code>{{vault}}</code> do not do this.</p>
-<p><strong>Four things only you can say, at your own terminal.</strong> <code>approve</code>, <code>schedule</code>, <code>--confirm</code> of a shell command or a write, and an <code>edit</code> that turns on <code>owner_shell</code> each ask <code>[y/N]</code> and need a person at a real terminal. Claude's Bash tool, <code>!</code>, a pipe and the scheduler have none, so they get a no and the command prints what to run yourself. Claude shows you the exact command; you run it.</p>
+<p><strong>What only you can say, at your own terminal.</strong> <code>approve</code>, <code>schedule</code>, <code>--confirm</code> of a shell command, a write or a <code>you</code> step (a loop's owner card included, since 0.23.0), an <code>edit</code> or <code>copy</code> that turns on <code>owner_shell</code>, <code>remote</code> or a hosted engine, the catalog's <code>allow</code> and its one question at <code>refresh</code>, and <code>gt_review_loop.py answer</code> each ask you at a real terminal: with gt unlock on, by Touch ID (or Windows Hello); otherwise by showing a six-digit code that you type back. Claude's Bash tool, <code>!</code>, a pipe and the scheduler have no terminal, so they get a no and the command prints what to run yourself. Without gt unlock the code shows a terminal is open, not that it is you: a program that runs its own terminal can read and type it, so turn gt unlock on if that matters. With gt unlock on, a touch made in the last minute (the policy's freshness window) may be reused. None of this stops a shell that is not sandboxed from changing the script itself (SECURITY.md 10.11). <code>--confirm</code> of a consent step asks nobody: it records that you did the send yourself. Claude shows you the exact command; you run it.</p>
 <p><strong>Run folders keep masked output, and not forever.</strong> Every step's output (a whole Jira issue, a mailbox, a pull request) is scanned with gt's secret detectors before it is saved or handed to a later step. A credential-shaped line is withheld and the run says how many. If the scan cannot run, the output is not kept. The folder is private to you (on Windows, an owner-only ACL). A finished run's folder is removed after 7 days and a waiting one after 30; the <code>runs.jsonl</code> line stays.</p>
 <p><strong>The local-engine helper.</strong> A farm step names a task, an input and the JSON fields it wants back, and may name a <code>class</code> (<code>extract</code> unless it says: <code>log-triage</code>, <code>quote-extract</code>, <code>classify</code>, <code>draft</code>, <code>generalize</code>, <code>review</code> or <code>summarise</code>; the starters' summary and drafting steps say <code>summarise</code> and <code>draft</code>). Nobody typed that send, so it follows gt-farm's rule for work nobody asked for: the step goes to Claude, with the reason <code>uncalibrated</code> in the run log, when <code>farm_first</code> is <code>off</code>, the engine has no current calibration, or it was not found fit for the step's class; when the engine is only trusted to a <em>review-only</em> verdict, the engine answers and Claude checks the result; and a packet under gt-farm's <code>farm_min_chars</code> (default 2000 characters) is handed to Claude as <code>not_worth_sending</code>, because the send would cost more Claude tokens than it saves. The runner scans the input with gt's intake scan, sends it through <code>gt_farm_send.py</code> to a <code>local: yes</code> engine (a remote one only if the step says <code>remote: true</code>), and checks the reply against the schema plus two fields it adds, <code>confidence</code> and <code>needs_review</code>. The step becomes a Claude checkpoint, carrying the same input and an exact prompt, when the reply is invalid, its confidence is below the step's threshold (0.7 unless the step says), it asks for review, the scan flags the input, a reply names a branch the workflow did not declare, or there is no engine (the farm module off, no service table, nothing answering). The run log records why. The engine's output is data only: it can fill references and pick among declared branches; it can never approve a write, satisfy or skip a <code>you</code> or consent step (a <code>when:</code> on those steps may not use a farm output), change an op, or add a step.</p>
-<p><strong>Build one from what you did.</strong> Say "save this as a workflow", describe the chain in plain words, or pick <strong>Build a workflow</strong> in the next-step choices (it appears in the slot <code>/gt:gt-close</code> would take, and close is kept after <code>/gt:gt-work</code>). Claude drafts the steps, finds the real connections and ops with <code>lotr find</code> (read only), writes a structured draft, and shows it as a numbered list with each step's kind and what needs approval. <strong>Nothing is saved until you say yes</strong>; then <code>new NAME --from-description FILE --save</code>, and <code>approve</code> for each write you approved. The script never calls a model.</p>
-<p><strong>Schedule.</strong> <code>schedule NAME --weekly mon 07:00</code> or <code>--daily 08:30</code> installs a job through <code>gt_schedule.py</code> (<code>workflow-NAME</code>); <code>--off</code> removes it. Only a workflow that needs nobody can be scheduled: no <code>claude</code>, <code>agent</code> or <code>you</code> step, no consent op, no unapproved write, no write whose arguments come from an earlier step, no required input without a default. You install the job at your own terminal and answer <code>y</code> there (<code>--off</code> needs no terminal). A scheduled run that hands a farm step to Claude (the engine down, or files launchd cannot read) did no work, and nobody is there to pick it up: it exits <strong>6</strong> and is logged <code>needs-attention</code> in <code>runs.jsonl</code>. The scheduler treats only exit 0 as normal for a workflow job, so the doctor's <code>schedule</code> check fails it, and the next session starts with one line naming it (<code>gt_workflow.py attention</code>, shown once per run). The run stays resumable. An interactive run that parks still waits with exit 4. The job is proven by a preflight, not by running the workflow.</p>
+<p><strong>Build one from what you did.</strong> Say "save this as a workflow", describe the chain in plain words, or pick <strong>Build a workflow</strong> in the next-step choices (it appears in the slot <code>/gt:gt-close</code> would take, and close is kept after <code>/gt:gt-work</code>). Claude drafts the steps, finds the real connections and ops with <code>lotr find</code> (read only), writes a structured draft, and shows it as a numbered list with each step's kind and what needs approval. <strong>Nothing is saved until you say yes</strong>; then <code>new NAME --from-description FILE --save</code>. It is saved <strong>disabled</strong>: read it with <code>review NAME</code>, run <code>enable NAME --sha HASH</code> at your own terminal, and only then <code>approve</code> each write you agreed to. <code>copy</code> and <code>new --from-workflow</code> of a starter that did not ship with gt are saved disabled too, and <code>run</code> takes only starters that shipped with gt. The script never calls a model.</p>
+<p><strong>Schedule.</strong> <code>schedule NAME --weekly mon 07:00</code> or <code>--daily 08:30</code> installs a job through <code>gt_schedule.py</code> (<code>workflow-NAME</code>); <code>--off</code> removes it. Only a workflow that needs nobody can be scheduled: no <code>claude</code>, <code>agent</code> or <code>you</code> step, no consent op, no unapproved write, no write whose arguments come from an earlier step, no required input without a default. You install the job at your own terminal and confirm it there, once, when <code>gt_schedule.py</code> installs the job (<code>--off</code> needs no terminal). A scheduled run that hands a farm step to Claude (the engine down, or files launchd cannot read) did no work, and nobody is there to pick it up: it exits <strong>6</strong> and is logged <code>needs-attention</code> in <code>runs.jsonl</code>. The scheduler treats only exit 0 as normal for a workflow job, so the doctor's <code>schedule</code> check fails it, and the next session starts with one line naming it (<code>gt_workflow.py attention</code>, shown once per run). The run stays resumable. An interactive run that parks still waits with exit 4. The job is proven by a preflight, not by running the workflow.</p>
 <p><strong>Starters.</strong> <code>list</code> shows 15: the 13 workflows on the help page's Workflows tab (<code>wrap-up-project</code>, <code>what-to-decide</code>, <code>push-decision</code>, <code>healthy</code>, <code>hand-over</code>, <code>unblock</code>, <code>plan-and-build</code>, <code>scan-repo</code>, <code>outage-log</code>, <code>weekly-health</code>, <code>migration-record</code>, <code>vlan-change</code>, <code>ip-lookup</code>), each tagged with the roles it is for and honest about which steps need a person (<code>healthy</code> and <code>weekly-health</code> are all <code>run</code> and can be scheduled), plus <code>triage-ticket</code> and <code>jira-add-to-sprint</code>. <code>copy STARTER [NAME]</code> makes one yours, with nothing approved. Connection and op names in the two service starters are examples: check them with <code>check NAME --online</code> before approving a write.</p>
 <table>
 <thead>
@@ -5216,9 +5326,9 @@ from <code>/gt:gt-upgrade</code> (the <code>core-rules-refresh</code> step) when
 </tr>
 </tbody>
 </table>
-<p>gt_lint emits thirty checks, and every one of them runs on an ordinary pass,
+<p>gt_lint emits thirty-one checks, and every one of them runs on an ordinary pass,
 each wired to a function the run actually calls. <code>runbook-duplicate</code> is not one of the
-thirty:
+thirty-one:
 it is a separate read-only mode, <code>gt_lint.py --runbooks</code>, which runs nothing else and reports
 under its own record shape — the detection step of <code>/gt:gt-runbook-lint</code>. Fewer than two
 runbooks prints "nothing to compare" and exits 0. <code>core-unenforced</code> is the critical one — it is the machine-checkable form of "rule
@@ -5844,12 +5954,6 @@ is registered here and can be switched off.</p>
 <td>gt unlock (0.20.1): agents need your presence for LOTR, credentials, publishing and gt's guards. The source of truth is the unlock policy, not vault-config.json: <code>set unlock on\|off</code> runs <code>gt_unlock.py policy enable\|disable</code>, which needs your enrolled factors. See <a href="#security-gt-unlock-0201">Security: gt unlock</a></td>
 </tr>
 <tr>
-<td><code>unlock_relax</code></td>
-<td><code>off</code> · <code>on</code></td>
-<td><code>off</code></td>
-<td>Stop asking for a fresh factor on the relaxable scopes (0.22.0). <code>on</code> shows what it turns off, asks for the typed word <code>relax</code> and a fresh factor; <code>off</code> asks for nothing. The source of truth is the unlock policy: <code>gt_unlock.py relax status</code>.</td>
-</tr>
-<tr>
 <td><code>sandbox_mode</code></td>
 <td><code>off</code> · <code>on</code></td>
 <td><code>off</code></td>
@@ -5907,7 +6011,7 @@ is registered here and can be switched off.</p>
 <td><code>protected_paths</code></td>
 <td><code>off</code> · <code>ask</code></td>
 <td><code>ask</code></td>
-<td>A Write or Edit to the vault's <code>core-rules/</code> or <code>global-memory/</code>, to <code>~/.claude/golden-thread/</code>, or to <code>~/.claude/settings.json</code> always shows the permission prompt; editing an existing file in <code>Sources/</code> is refused (supersede it with a new file). Shell commands that write those files are not seen</td>
+<td>A Write or Edit to the vault's <code>core-rules/</code> or <code>global-memory/</code>, to <code>~/.claude/golden-thread/</code>, or to <code>~/.claude/settings.json</code> always shows the permission prompt; editing an existing file in <code>Sources/</code> is refused (supersede it with a new file). Shell commands that write those files are not seen. A Write/Edit to the vault's <code>farm-ladder.tsv</code>, or a redirect, <code>tee</code>, <code>-i</code> edit, copy, move or remove that names it, is refused (0.23.0): you edit it in an editor. Other shell routes (git restore, <code>find -delete</code>, a script) are not seen; SECURITY.md lists them</td>
 </tr>
 <tr>
 <td><code>test_gate</code></td>
@@ -5956,6 +6060,12 @@ is registered here and can be switched off.</p>
 <td><code>off</code> · <code>on</code></td>
 <td><code>on</code></td>
 <td>Deny <code>git commit</code>/<code>git push</code> inside a checkout you declared as another machine's (0.18.1). Inert while nothing is declared. See <a href="#foreign-checkouts-a-commit-in-another-machines-checkout">Foreign checkouts</a></td>
+</tr>
+<tr>
+<td><code>command_blocklist</code></td>
+<td><code>off</code> · <code>on</code></td>
+<td><code>on</code></td>
+<td>Refuse six never-run shell commands (<code>rm -r</code> of <code>/</code> or home, <code>mkfs</code>, <code>dd of=/dev/&lt;disk&gt;</code>, a fork bomb, <code>reboot</code>/<code>shutdown</code>/<code>poweroff</code>/<code>halt</code>, <code>curl</code>/<code>wget</code> piped to a shell) with the reason (0.23.0). A text match, a speed bump; the sandbox is the boundary. A security setting. See SECURITY.md section 7c.</td>
 </tr>
 <tr>
 <td><code>decision_signals</code></td>
@@ -6911,6 +7021,10 @@ with the rule and the path), because a plain digest of a short line is a lookup 
 line; the code baseline uses SHA-256 (code is not a secret). A baseline written before 0.20.1
 (path-keyed <code>accepted</code> tuples) is still honoured exactly as before -- it just does not survive a
 cut. <code>--write-baseline</code> writes the new format; run it once (and read what it records) to migrate.</p>
+<p><strong>One built-in exception (0.23.0):</strong> the generic assigned-credential rule lets through the request-size parameter of a
+model API call (<code>"max_tokens": max_tokens</code>), because the name holds the word "token" and every farm packet of code that
+builds a request body was refused without it. It covers that rule and that name only and is a constant in the script,
+not a setting; anything else assigned to <code>max_tokens</code>, and every vendor and private-key rule, is judged as before.</p>
 <p>Exit: <code>0</code> clean (nothing new against the baseline) · <code>1</code> found something · <code>2</code> <strong>could not run,
 or could not scan part of what it was asked to scan</strong>. <strong>Silence is never clean</strong>: every
 successful run ends with an affirmative naming what was covered, because a scanner that could
@@ -7782,7 +7896,7 @@ values. Through Claude, <code>/gt:gt-init</code> asks each choice with a questio
 review screen and then installs; on exit 5 it asks and never retries with the defaults.</p>
 <h3 id="the-two-hook-routes-12">The two hook routes (#12)</h3>
 <p>Hooks ship with the plugins: gt, gt-watch, gt-report-card, gt-usage and gt-pane each carry a
-<code>hooks/hooks.json</code>, generated from the hook registry (gt has 46 hook commands, including every 0.21 hook).
+<code>hooks/hooks.json</code>, generated from the hook registry (gt has 58 hook commands, including every 0.21 hook, GT Live's agent recorder and the router at the delegation point).
 Each entry dispatches through <code>~/.claude/golden-thread/wired/</code>, a per-machine directory of the
 commands the installer wired, so a plugin whose files are not wired runs nothing.</p>
 <table>
@@ -8176,7 +8290,7 @@ gitlab (hosted, browser sign-in); pagerduty, google-drive, slack, m365 (hosted, 
 github (hosted, a token); playwright, filesystem, git, fetch, sqlite, postgres (programs on your machine).
 With a gt persona set, <code>lotr setup</code> with no template and <code>lotr template list</code> name the ones that suit
 your role.</p>
-<h3 id="catalog-3-templates-twilio-tailscale-google-gt-lotr-051-gt-0220">Catalog 3 templates: twilio, tailscale, Google (gt-lotr 0.5.1, gt 0.22.0)</h3>
+<h3 id="catalog-3-templates-twilio-tailscale-google-gt-lotr-052-gt-0220">Catalog 3 templates: twilio, tailscale, Google (gt-lotr 0.5.2, gt 0.22.0)</h3>
 <p><code>lotr template list</code> also shows <code>twilio</code> and <code>tailscale</code> (REST, a key by reference: reads are reads, everything
 that sends, calls, changes or deletes asks first), <code>google-gmail</code>, <code>google-calendar</code>, <code>google-docs</code> and
 <code>google-sheets</code> (Google's hosted servers with your own OAuth client, read-only scopes), and <code>google-tasks</code> (the
@@ -8185,7 +8299,7 @@ delete and clear ask first; the token is short-lived and not refreshed). <code>l
 template's <code>facts/NAME.facts.json</code> shows where each fact came from and which are <code>unverified</code> (the <code>tailscale</code>
 paths and base URL, and the <code>google-tasks</code> header and token lifetime, are). None was called against a live
 service. A template holds no secret: <code>credential_ref</code> names an entry in your secrets store.</p>
-<h3 id="connecting-an-mcp-without-knowing-the-answers-gt-lotr-051-gt-0220">Connecting an MCP without knowing the answers (gt-lotr 0.5.1, gt 0.22.0)</h3>
+<h3 id="connecting-an-mcp-without-knowing-the-answers-gt-lotr-052-gt-0220">Connecting an MCP without knowing the answers (gt-lotr 0.5.2, gt 0.22.0)</h3>
 <p><code>lotr onboard NAME --url https://host/mcp</code> (or <code>--package 'npx -y pkg@1.2.3'</code>) works out which of the nine
 template archetypes fits, from what the server answers, in at most three requests. It sends one deliberately fake
 credential only to a key-style server (an OAuth server answers the same with or without one), never a real one, and
@@ -8227,8 +8341,7 @@ project, task or handoff is <strong><code>/gt:gt-complete</code></strong>. There
 (<code>gt_grant.py</code>); skeptic defaults (<code>skeptic_pass</code> on, <code>skeptic_max_flags</code> 7, <code>skeptic_record_outcomes</code>
 on; <code>gt_skeptic.py</code>); <code>accept_review</code> (<code>dialog</code> or <code>full</code>) for <code>gt_accept.py</code>; <code>owner_command_script</code> (<code>off</code>, or <code>on</code> to hand a
 <code>needs_owner</code> command over as a self-deleting script, <code>zsh &lt;path&gt;</code>, instead of the command on the clipboard)
-for <code>gt_owner_cmd.py</code>; <code>owner_gate_presence</code> (<code>off</code>, or <code>on</code> to let a Touch ID / Hello approval, with the
-whole small change in the dialog, stand in for the terminal on <code>accept</code> only: Touch ID only, at most 4 changed lines, never <code>global-memory/</code>, <code>design.md</code> or <code>core-rules/</code>, a daily cap; security setting, default <code>off</code>, see SECURITY.md 5.5c)
+for <code>gt_owner_cmd.py</code>; (<code>owner_gate_presence</code>, the touch in place of a terminal for <code>accept</code>, was removed in 0.23.0)
 for <code>gt_accept.py</code>; <code>closeout_later_days</code> for
 <code>later --until &lt;date&gt;</code>; <code>ingest_specialists</code>; <code>knowledge_unread_days</code> and <code>knowledge_read_often</code>
 (<code>gt_use.py</code>, read and use recency); <code>savings_ledger</code>. The lint has 26 checks, the newest being
@@ -8446,40 +8559,10 @@ for <code>gt_accept.py</code>; <code>closeout_later_days</code> for
 <td>Whether the cache-expiry guard shows a desktop notification.</td>
 </tr>
 <tr>
-<td><code>gate.git-commit</code></td>
-<td>off</td>
-<td>off, on</td>
-<td>Presence gate (FEASIBLE): a fresh confirmation before <code>git commit</code> in the repos it is turned on in.</td>
-</tr>
-<tr>
-<td><code>gate.git-push</code></td>
-<td>off</td>
-<td>off, on</td>
-<td>Presence gate (FEASIBLE): a fresh confirmation before <code>git push</code> from the repos it is turned on in.</td>
-</tr>
-<tr>
 <td><code>gate.gt-code-write</code></td>
 <td>off</td>
 <td>off, on</td>
 <td>Presence gate (FEASIBLE): a fresh confirmation before gt's installed code is unlocked for an upgrade or a repair.</td>
-</tr>
-<tr>
-<td><code>gate.lotr-consent</code></td>
-<td>off</td>
-<td>off, on</td>
-<td>Presence gate (FEASIBLE): presence on top of LOTR's own consent step (send, merge, delete).</td>
-</tr>
-<tr>
-<td><code>gate.lotr-disconnect</code></td>
-<td>off</td>
-<td>off, on</td>
-<td>Presence gate (FEASIBLE): a fresh confirmation for <code>lotr disconnect</code> and client revoke.</td>
-</tr>
-<tr>
-<td><code>gate.mcp-write</code></td>
-<td>off</td>
-<td>off, on</td>
-<td>Presence gate (FEASIBLE): a fresh confirmation for LOTR writes -- all connections, or one (<code>mcp-write:jira</code>).</td>
 </tr>
 <tr>
 <td><code>gate.publish</code></td>
@@ -8493,15 +8576,9 @@ for <code>gt_accept.py</code>; <code>closeout_later_days</code> for
 <td>off, on</td>
 <td>Presence gate (FEASIBLE): a fresh confirmation each time a secret ref is resolved or handed to a process.</td>
 </tr>
-<tr>
-<td><code>gate.vault-destructive</code></td>
-<td>off</td>
-<td>off, on</td>
-<td>Presence gate (FEASIBLE): a fresh confirmation for archive / retire / supersede / demote in the vault.</td>
-</tr>
 </tbody>
 </table>
-<p><strong>Paranoid (installed-code integrity)</strong></p>
+<p><strong>High Security (installed-code integrity)</strong></p>
 <table>
 <thead>
 <tr>
@@ -8899,6 +8976,217 @@ duplicated across projects' runbooks — the detection step of <code>/gt:gt-runb
 </tbody>
 </table>
 <hr />
+<h2 id="gt-live-and-the-work-page-0230">GT Live and the Work page (0.23.0)</h2>
+<p><strong>GT Live</strong> (before 0.23.0 final: the Active View) shows what is running on this machine, by project. The first screen
+lists projects with a running session, sessions with no project, and rows for services, inactive projects and
+processes tied to no project. Open a project to see its sessions, waiting workflow runs and background processes. Open
+a session to read its conversation, drawn as the Console draws it, starting at your <code>ui_session_view</code> level (the
+answer shows at every level), its processes and its agents; it refreshes about every five seconds and follows new
+lines until you scroll up. The older panels (agents, runs, jobs, work, questions, events)
+are folded under "Machine record". The page runs nothing: to stop a run or a process it gives you a command to copy.
+The <strong>Jobs</strong> table names the item each DART job built, with its commit underneath. It reads the newest 1,000 farm job records.</p>
+<p>A session's project is the one it registered when you opened it with <code>/gt:gt-open</code>; otherwise a guess from the files
+its own tool calls touched, and the page says which. What the page shows and what it hides is in SECURITY.md 10.6b.</p>
+<p><strong>Work</strong> shows what is waiting to be done: the one next action, owner requests, handoffs with their items, and open
+tasks with filters. It is read only.</p>
+<h2 id="console-tabs-links-to-files-and-pasted-images-0230">Console tabs, links to files and pasted images (0.23.0)</h2>
+<p><strong>New tabs.</strong> Ctrl+N, Cmd+N or Alt+N (Option+N) opens another Console tab; Ctrl+Shift+` does too. Alt+N is for a
+browser that keeps Ctrl+N and Cmd+N for itself. Right-click a page tab for <strong>Pop out</strong>: the page opens in a window of
+its own and the tab closes (a Console tab keeps its own right-click, rename). On the Workflows page, <strong>View flow</strong> opens
+the flow picture as a tab named "Flow: NAME" (hold Shift for a window).</p>
+<p><strong>Links to files.</strong> A file named in the console (an absolute path, <code>~/...</code>, a path under the vault, or a bare file name
+that is unique under the vault) becomes a link. It opens in a new window, with a preview when you hover. Only a regular
+file under the vault, your home or a temp folder is served, with an allowed extension, at most 25 MiB, and never a key,
+<code>.env</code>, <code>~/.ssh</code>, <code>~/.aws</code>, <code>~/.config</code> or gt's own state. Text is shown as plain text with credential-shaped lines
+replaced; HTML is shown as text, never as a page.</p>
+<p><strong>Pasted images.</strong> Paste or drop an image into the prompt: it is checked by its first bytes (PNG, JPEG, GIF or WebP),
+at most 5 MiB, up to five per message, stored mode 600 in a folder of its own and removed after seven days, and sent to
+Claude as a real image. See <code>gt_ui_assets.py</code> (rules A1 to A8).</p>
+<p><strong>Stopping.</strong> <code>Esc</code>, <code>Ctrl+C</code> and the <strong>Stop</strong> button interrupt the turn that is running: the session stays, takes your
+next message, and keeps what had been written. A message queued behind the turn is sent after <code>Ctrl+C</code> or <strong>Stop</strong>; after
+<code>Esc</code> it is not sent, and goes back into the prompt box (after anything typed there). <code>Esc</code> does nothing when no turn is running; on the approval dialog it
+stops the turn, and what was waiting is denied. A session ends with the red <strong>Stop the session</strong> button (the dialog, or
+the <code>⋯</code> menu), <strong>Stop all</strong> in the status bar, or <code>/exit</code>.</p>
+<p><strong>Handoffs.</strong> Type <code>/continue</code> and the console puts "Read the handoff at PATH and pick up where we left off." on the
+line, naming the newest handoff file the expiry guard left (<code>/continue 2</code> takes the next newest). It only fills the
+line; Enter sends it.</p>
+<p><strong>Models.</strong> With <code>ui_session_model</code> on <code>ask</code> (the default) a new session asks which model first, showing list prices, the
+size of each local model, and whether it may not fit in this Mac's free memory. A local model that is not loaded has a
+<strong>Start</strong> button, and the loaded one a <strong>Stop</strong> button: each opens the Run in a terminal box (Touch ID) for <code>llm start
+MODEL</code> or <code>llm stop</code>.</p>
+<h2 id="your-own-session-layout-0230">Your own session layout (0.23.0)</h2>
+<p>The console's answer formats (the "What I need from you" box, questions, suggestions, tables, folding, symbols) can
+follow a template you write. It needs the setting <code>ui_user_css</code> on. There is no free CSS or HTML: only named settings
+with fixed choices.</p>
+<ol>
+<li><strong>Write it.</strong> <code>gt_layout.py sample</code> prints the sample sheet: every part, what it changes and its choices. Save it as
+   <code>~/.claude/golden-thread/ui/layout.conf</code> (<code>gt_layout.py sample --out FILE</code> never overwrites a file) and remove the
+   <code>#</code> in front of each line you change. <code>gt_layout.py preview --out FILE.html</code> draws every part with your choices.</li>
+<li><strong>Check it.</strong> The filter refuses the whole file on one unknown name or value, by line number, and the shipped look
+   stays. No choice can hide or blank an approval, "What I need from you" or a failure; failures have no setting.
+   The file is read only if it is a regular file you own, 16 KB at most, and the page gets CSS built from gt's own
+   text, never your bytes.</li>
+<li><strong>Apply it.</strong> <code>gt_layout.py apply</code> runs the filter, prints the accepted settings and a short hash, and records the
+   SHA-256 of the file in the macOS Keychain (item <code>gt-layout</code>). The console uses the template only while the file
+   still matches that record. An edit made without a new record puts the shipped look back until the file is applied
+   again. <code>gt_layout.py check</code> says whether the file is accepted and whether it is the applied one, and each page's
+   <code>gt-user-css</code> tag gives the same reason. A page may take up to ten seconds to notice a changed record.</li>
+</ol>
+<p><strong>What it protects, and what it does not.</strong> The record catches stray edits only. It can be rewritten by <code>apply</code> or by
+any program running as you, a Claude session included, so it does not stop a deliberate change. On Windows and Linux
+there is no store for the record yet, so <code>apply</code> refuses there and the template is not used (an existing template
+reverts to the shipped look); <code>user.css</code> still works.</p>
+<h2 id="how-long-a-session-and-the-console-stay-up-and-several-sessions-on-the-phone-0230">How long a session and the console stay up, and several sessions on the phone (0.23.0)</h2>
+<p>Three settings decide when things stop. Each takes a number of minutes, or the word <strong>never</strong>, which means indefinitely:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What it ends</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ui_session_idle_minutes</code></td>
+<td>a console session with no prompt, answer or tool activity (1 to 10080)</td>
+<td>360 (6 hours)</td>
+</tr>
+<tr>
+<td><code>ui_server_idle_minutes</code></td>
+<td>the console server itself (the console, its sessions and the phone relay) with no page request (1 to 10080); read when the server starts</td>
+<td>360 (6 hours)</td>
+</tr>
+<tr>
+<td><code>ui_unlock_minutes</code></td>
+<td>the console's own "Do you want to continue?" and re-lock after Touch ID (1 to 480)</td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<p><code>gt_settings.py set ui_session_idle_minutes never</code> keeps a session until you stop it; a live session then also keeps the
+server running. A paired phone seen in the last 30 minutes keeps the server up whatever its setting says.
+Making any of them longer, or <code>never</code>, is a widening and needs your presence at the Mac; making one shorter works from
+anywhere. The Mac has to stay awake: a sleeping Mac stops everything.</p>
+<p>On the phone, every live console session you have switched on for remote appears as a chip under the status line (two or
+more of them). Tap a chip to look at that session and write to it; a dot marks one that is asking you. An approval card
+from any live session reaches the phone, labelled when it is not the session you are looking at, and is answered against
+its own session. The sessions list keeps live sessions and the five most recent ones that ended in the last day.</p>
+<h2 id="the-gt-window-on-a-mac-0230">The gt window on a Mac (0.23.0)</h2>
+<p>On a Mac, <code>gt_ui.py open</code> (and the Console launcher) opens the console in a window named <strong>gt</strong>, with the gt icon in
+the Dock and gt in the menu bar. gt builds that window on your Mac from source it ships, at install, or at the first
+open when the install could not; no binary is downloaded. The chain, each step skipped silently when it cannot work:</p>
+<ol>
+<li>the Swift window, compiled with the Xcode Command Line Tools (optional: <code>xcode-select --install</code>);</li>
+<li>the same window as a script run by Apple's osascript (for a Mac without the tools);</li>
+<li>the clean Chrome, Edge, Brave or Chromium window (own profile, extensions off);</li>
+<li>your everyday browser.</li>
+</ol>
+<p><code>gt_ui_window.py check</code> says which step this Mac reaches and why; a failed step is remembered for 7 days (or until the
+tools, macOS or gt change), shown by the gt doctor row <code>console-window</code>, and cleared by <code>gt_ui_window.py check --reset</code>.
+<code>gt_ui_window.py check --repro</code> builds the window twice and compares the results. <code>ui_window = chrome</code> always uses the
+Chrome window; <code>ui_window = browser</code> the everyday browser.</p>
+<p>With installed-code integrity and <code>paranoid.seal_all</code> on, only the install builds the window and it is sealed with the
+rest of gt (re-run the install to update it). Before the window gets the link that carries the session token, gt checks
+that the running program is exactly the one it built. See SECURITY.md section 12. The window is the only place that link
+goes: <code>gt_ui.py open</code> prints the page's address without the token (0.23.0), and <code>--no-browser</code> starts the server
+without opening any window.</p>
+<p>Differences from the Chrome window: a clicked web link asks first, with the full address; downloads always ask where to
+save; closing, reloading or quitting with a live session asks; no web inspector and no passkeys; the tab layout is
+forgotten when the last gt window closes. Cmd+N opens a new Console tab; Shift+Cmd+N opens a new window. Keep gt in the
+Dock to open the console from there; the tile survives a rebuild.</p>
+<h2 id="notifications-the-hint-bar-and-long-answers-in-the-console-0230">Notifications, the hint bar and long answers in the console (0.23.0)</h2>
+<h3 id="notifications">Notifications</h3>
+<p>A gt tool that has something to tell you records a notification: one line of at most 500 characters, a type and an
+alert level. The console shows it as a dialog in the upper right corner of every page. It stays there until you press
+its <strong>Dismiss</strong> button; the time you dismissed it is recorded. The newest 20 are shown, with a count of the rest.
+<strong>Open</strong> shows the whole notification, and the report it names when there is one (a file in
+<code>~/.claude/golden-thread/reports/</code>), without dismissing it.</p>
+<table>
+<thead>
+<tr>
+<th>Alert level</th>
+<th>Shown by default</th>
+<th>Types that normally use it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Informational</td>
+<td>no</td>
+<td>Run started, Run complete</td>
+</tr>
+<tr>
+<td>Warning</td>
+<td>yes</td>
+<td>Step or tile failure, Budget or spend cap reached, Dependency unavailable, Shadow invalidated, Improvement suggestion</td>
+</tr>
+<tr>
+<td>Action required</td>
+<td>yes</td>
+<td>Approval needed, Checkpoint or parked run, Scheduled run parked, Farm held an item for review</td>
+</tr>
+<tr>
+<td>Critical</td>
+<td>yes</td>
+<td>Security stop, System error, Farm service</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Settings.</strong> Each level and each type is its own on/off setting: <code>notify_level_informational</code>, <code>notify_level_warning</code>,
+<code>notify_level_action_required</code>, <code>notify_level_critical</code>, and one <code>notify_type_&lt;type&gt;</code> for each of the fourteen types
+(<code>run_start</code>, <code>run_complete</code>, <code>step_failure</code>, <code>security_stop</code>, <code>approval_needed</code>, <code>checkpoint_parked</code>,
+<code>scheduled_parked</code>, <code>budget_cap</code>, <code>dependency_unavailable</code>, <code>shadow_invalidated</code>, <code>system_error</code>, <code>farm_held</code>,
+<code>farm_service</code>, <code>improvement</code>). A
+notification is shown only when its level and its type are both on. Every type is on out of the box. These are plain
+preferences, not security settings: change one on the Settings page (the Notifications group) with one press, no Touch
+ID, or with <code>gt_settings.py set notify_level_informational on</code>. Everything is recorded whatever the settings say, so a
+setting you change applies at once to what is already waiting; <code>gt_notify.py list --all</code> shows every record.</p>
+<p><strong>The same thing twice.</strong> An identical notification that is still waiting is counted on the one already shown, not shown
+again. One repeated within 60 seconds of your dismissing it does not come back, except a critical one, which always
+does. The queue keeps the newest 200 records.</p>
+<p><strong>Nothing secret, nothing run.</strong> A message that looks like it holds a credential is refused and nothing is written. A
+message is shown as plain text: it is never run, linked or read as markup.</p>
+<p><strong>On the desktop</strong> (<code>notify_desktop</code>, on by default). A new critical or action-required notification also raises a
+desktop notification (the macOS notification centre, <code>notify-send</code> on Linux, a balloon on Windows) when no console page
+has had the focus in the last 25 seconds. It carries fixed words only, the level and the type ("gt: Critical", "Security
+stop. Open the gt console to read it."), never the message. Off means the dialog in the console only.</p>
+<p><strong>On the phone.</strong> A paired phone gets the same notifications as alerts of fixed words, the type and the level ("Security
+stop (critical)"), never the message or what it refers to. Each one alerts once.</p>
+<p><strong>While the pages are locked</strong> (<code>ui_lock_landing</code> on, before you confirm it is you): a dialog shows the type and the
+level but not the message, and cannot be dismissed. A locked page changes no setting either.</p>
+<p>From a terminal: <code>gt_notify.py send TYPE LEVEL MESSAGE [--ref REF]</code>, <code>gt_notify.py list [--all]</code>,
+<code>gt_notify.py dismiss ID</code> (or <code>--all</code>) and <code>gt_notify.py types</code>, which lists every level and type with its setting and
+whether it is shown now.</p>
+<h3 id="the-hint-bar">The hint bar</h3>
+<p>The Console's title bar can show one short hint when something is worth a look. One hint at a time, the first of these
+that applies:</p>
+<ol>
+<li>an approval is waiting;</li>
+<li>a job needs your answer;</li>
+<li>a job looks stuck;</li>
+<li>the conversation fills <code>console_hint_context_percent</code> of the model's context window (20 to 95, default 60);</li>
+<li>you have sent <code>console_clear_hint</code> messages since the last clear (2 to 100 or <code>off</code>, default 10);</li>
+<li>the session's cost has reached <code>console_hint_cost_percent</code> of its cap (20 to 100, default 80);</li>
+<li>a local model has been thinking for a long time;</li>
+<li>the session has been idle for <code>console_hint_idle_minutes</code> (1 to 240, default 10), so the prompt cache may have
+   expired and the next message costs more.</li>
+</ol>
+<p>A hint only suggests: nothing is cut, stopped or changed because of it. Its <strong>x</strong> hides it until a different hint
+applies. <code>console_hints off</code> silences every hint. <code>console_hints</code> and the three <code>console_hint_*</code> figures are plain
+preferences: change them on the Settings page with one press, no Touch ID, or with <code>gt_settings.py set</code>.</p>
+<p>The phone page shows the same hint as a one-line banner. The Mac picks it; the phone is sent which hint it is and fixed
+words for it ("The context is getting full: consider /gt:gt-minimize or /clear"), never the figures. Its x hides it on
+the phone until the pick changes.</p>
+<h3 id="long-answers">Long answers</h3>
+<p>At the Minimal view level an answer opens with the answer itself: its first one or two paragraphs, its first table, its
+key facts (the "Label: value" bullets whose value holds a number, at most six) and its closing question. The rest is
+behind <strong>Show the rest</strong>, which says how many more lines there are; <strong>Show less</strong> folds it again.</p>
+<p>An answer of more than 40 lines with at least two headed sections (a <code>#</code> heading or a line that is only bold text) is
+drawn as its opening text and one fold per section. A press on a section's title opens or closes it. The closing
+sections that ask something of you (Needs from you, Suggestions, Verification, Next steps) start open. <strong>Expand all</strong>
+and <strong>Collapse all</strong> do what they say, a fenced code block is never split, and <strong>Copy</strong> takes the whole answer, folded
+sections included. The phone page draws a long answer the same way, with its own <strong>Copy answer</strong>.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <p><strong>"vault-config.json not found"</strong> — run <code>/gt:gt-init</code>.</p>
 <p><strong>"Operation not permitted" writing the vault on macOS (EPERM).</strong> macOS can refuse one Python
@@ -9002,7 +9290,7 @@ hooks by hand. Do not suppress this finding.</p>
 <li><strong>Connector templates:</strong> vault-mcp, llama-server and UniFi's hosted Site Manager API (its facts are marked unverified; a private controller needs a route that is not chosen yet).</li>
 <li><strong>Windows:</strong> unlock and LOTR home folders get owner-only ACLs on first use, <code>gt_doctor.py</code> has <code>unlock-home-acl</code> (FAIL) and <code>lotr-home-acl</code> (WARN) rows, a process chain whose only shell is <code>explorer.exe</code> or <code>conhost.exe</code> no longer counts as a terminal, and <code>lotr status</code> warns when loopback is trusted with more than one user session. <code>gt_win_smoke.py</code> is the check list for a real Windows machine. None of this has run on Windows yet.</li>
 <li><strong>Connectors into <code>Sources/</code>:</strong> <code>gt_connect.py pull CONNECTOR --project SLUG</code> and <code>list --project SLUG</code> read a <code>Projects/&lt;slug&gt;/connectors.md</code> table you write (<code>connector | connection | selector | limit | zone | access</code>) and pull GitHub contents (<code>owner/repo:path</code>, one folder) or OneDrive files into <code>Sources/</code>, by exclusive create, with an <code>(origin).md</code> sidecar beside each. Personal zone only: a <code>work</code> or zone-less row is refused. Everything fetched is untrusted: text is scanned before it is written (a flagged item is held), a PDF or image goes through the binary ingest above, anything else is refused. A listing larger than the limit stops before any item is fetched. It reaches LOTR only through its own enrolled read-tier client (<code>lotr app-connect gt-connect</code>) with <code>GET</code> operations; nothing is ingested or promoted by the pull. Not run against a live gateway.</li>
-<li><strong>Farm spend on the status line</strong> (<code>usage_external</code>, <code>auto</code> by default): names a hosted engine only when it has spent 80% or more of its <code>farm_budgets</code> budget or got a 429 in the last hour; <code>on</code> shows every engine used in the last 30 days, <code>off</code> none. Read from a small glance file, never the ledger; the figures are estimates; local engines are never shown.</li>
+<li><strong>Farm segment on the status line</strong> (<code>usage_external</code>, <code>auto</code> by default): one short segment of three entries at most, grouped by kind and not by provider: <code>local</code> (engines up of total, jobs done), <code>open</code> (hosted open-source models, any provider: estimated cost) and <code>other</code> (hosted models that are not open-source, such as Gemini: estimated cost); a hosted group with no jobs is hidden, <code>off</code> shows none. It counts the last 7 days, or since a reset (<code>gt_usage.py --reset</code>, or the button on the Farming page; display only, it never deletes a ledger or touches a <code>farm_budgets</code> cap). Read from a small glance file the engine check writes, never the ledger; the figures are estimates (<code>~$</code>). Per-provider and per-engine detail is in <code>gt_usage.py --now</code> and the Farming page.</li>
 <li><strong>The service gateway</strong> (<code>gateway</code> on, <code>gateway_failure_threshold</code> 3, <code>gateway_cooldown_seconds</code> 60, <code>gateway_call_timeout_seconds</code> 120): an engine that fails that many times in a row is skipped for the cool-down, then tried once. <code>gt_gateway.py status</code> shows every circuit; <code>gt_gateway.py reset ENGINE</code> closes one. It never kills a call and fails open.</li>
 <li><strong><code>lotr grant open CONNECTION --for 30m [--op OP]</code>, <code>list</code>, <code>revoke ID</code>:</strong> a consent window of 1 minute to 8 hours for the consent-tier operations of one connection (or one operation), so they stop asking on each call until it ends. <code>open</code> and <code>revoke</code> need your own terminal (and the typed code when gt unlock is off); the gateway ignores a window for hub clients and while gt unlock is on.</li>
 <li><strong><code>lotr app-connect APP [--allow CONNECTION] [--max-tier read|write|consent] [--rotate | --verify]</code>, <code>app-disconnect APP</code>:</strong> gives a local MCP app the gt vault through LOTR: registers the vault connection, enrols the app as a hub client that reaches the vault only (unless <code>--allow</code> adds more; the tier defaults to <code>write</code>) and writes its secret to a mode-600 file. It prints the endpoint, the header names and the file's path, never the secret. Needs your own terminal. Not run against a live gateway.</li>

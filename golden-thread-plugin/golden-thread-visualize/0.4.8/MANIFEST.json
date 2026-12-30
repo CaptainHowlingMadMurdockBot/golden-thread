@@ -1,5 +1,29 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 390,
+   "sha256": "578452aeece8fdf5f3c76e96aafcde7f49e6c563f9fa6eed107d733ec49e4edc"
+  },
+  "demo/act.md": {
+   "bytes": 773,
+   "sha256": "0dd80c3a370e939135718daaa01f78f9c59a29ce0a26b3f2f1bf77dacabcc50b"
+  },
+  "help/artifacts/code-city.html": {
+   "bytes": 602202,
+   "sha256": "b5d2d098038ff62c9cc7c5008aa7be7c48fefc01d5214c3cd021423f3bfc4830"
+  },
+  "help/artifacts/explainer.html": {
+   "bytes": 614615,
+   "sha256": "b31812da9383cb7f0bd94be0cc7c26d581a2622a2ac3e0094dd34d5bb774f030"
+  },
+  "help/help-data-visualize.js": {
+   "bytes": 162984,
+   "sha256": "ca5b85bb0208da2cde4d8ee11b139fcbfd0c859eb7cbe6a5f1d5d4f282e5920c"
+  },
+  "module.json": {
+   "bytes": 2431,
+   "sha256": "d649dd966ea0977e9a47711a2c3502c8271d1b0c35b1c6cf9f37753f9f0fdc5f"
+  },
   "scripts/gt_visualize.py": {
    "bytes": 122312,
    "sha256": "0dfe1e3ee35566d426687d3277a5319a042a4c750e1461f8b6c4268d94143795"
@@ -15,6 +39,26 @@
   "scripts/vendor/three-bundle.min.js": {
    "bytes": 591684,
    "sha256": "84747b01d6856104f9888ffa55707dfbfd5f5c9e2b9fe6c116b21fa993e4c7a6"
+  },
+  "skills/explain-back/SKILL.md": {
+   "bytes": 3894,
+   "sha256": "ec0e5e06f115596eb2f1f0818a3a7c5336b11ab6c410ecfbf9404497a5b9dd4a"
+  },
+  "skills/gt-visualize/SKILL.md": {
+   "bytes": 16482,
+   "sha256": "1143434ddbfb613f6df0fa42376ce235e2ff19d225ce0c838069325054992743"
+  },
+  "skills/tour/SKILL.md": {
+   "bytes": 6065,
+   "sha256": "adf9b331a46c0bb3a8bca78e20b07de37f7f5a170e8921d4a095773cff1f7f08"
+  },
+  "skills/trace/SKILL.md": {
+   "bytes": 4592,
+   "sha256": "ca9e019af822bad75fc38d3c2714ca1d777d8d6a2fec30d53c3be6a6f1740d5c"
+  },
+  "skills/whatis/SKILL.md": {
+   "bytes": 4212,
+   "sha256": "fe6164ffc72366e338e97144a0d293c6974d23a2a6e047ab61106f0064096579"
   }
  },
  "generated": "2026-11-03T07:15:57",

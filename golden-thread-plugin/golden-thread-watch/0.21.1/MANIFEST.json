@@ -1,18 +1,38 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 268,
+   "sha256": "964722cb13286d5186226f6c9302fed37ba9078a05f038e18699e3c49612e051"
+  },
+  "demo/act.md": {
+   "bytes": 778,
+   "sha256": "77c6a1cc73784fc548a56bb95d8badd084c1edd5ba6f0e6bee752c27e591a074"
+  },
+  "help/help-data-watch.js": {
+   "bytes": 2376,
+   "sha256": "84e196c8223857f242ff22f833c54ef8627aab545c3c1f09186982ec2e1a5135"
+  },
   "hooks/hooks.json": {
    "bytes": 415,
    "sha256": "4ef7a3580b0bf1118a4cddcc4c0210146b2cb7ad3107eae089758c5965b08226"
   },
+  "module.json": {
+   "bytes": 2135,
+   "sha256": "02f99bff60d6ab9eec5157e7c58d80c5c66e299a4f1a48eecd0f7ba478210942"
+  },
   "scripts/gt_watch.py": {
    "bytes": 37137,
    "sha256": "9265d897949402331bc1cf2892fef33d2626a0d483d233c5d05805ecaacccfc8"
+  },
+  "skills/gt-watch/SKILL.md": {
+   "bytes": 7998,
+   "sha256": "60c3850c3cd699e81643591dec4299f2491b28812a4e1bc4eafcf2a1dc173084"
   },
   "templates/watch.md": {
    "bytes": 1046,
    "sha256": "445117b0bd07b0dbf1eee513f73515248c203fa0bfe95cb7e9ff7632781be7ac"
   }
  },
- "generated": "2026-10-29T06:55:16",
+ "generated": "2026-11-19T14:18:58",
  "version": "0.21.1"
 }

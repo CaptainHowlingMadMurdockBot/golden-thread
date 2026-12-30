@@ -1,0 +1,128 @@
+{
+ "schema": 1,
+ "name": "new-task",
+ "title": "Add a task",
+ "guide": {
+  "page": "work",
+  "button": "Add a task"
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "task",
+     "type": "text",
+     "label": "What needs doing?"
+    }
+   ]
+  },
+  {
+   "id": "pick",
+   "kind": "judge",
+   "task": "Which project does this task belong to, and how urgent is it (p1 most urgent)? Answer with one project name from the list and one priority.",
+   "input": {
+    "task": "{{steps.ask.output.task}}"
+   },
+   "schema": {
+    "type": "object",
+    "required": [
+     "project",
+     "priority"
+    ],
+    "properties": {
+     "project": {
+      "type": "string"
+     },
+     "priority": {
+      "type": "string"
+     }
+    }
+   },
+   "model": "farm:classify",
+   "max_model": "farm:classify",
+   "engines": [
+    "farm-local"
+   ],
+   "effort": "low",
+   "suggests": {
+    "step": "details",
+    "fields": {
+     "project": "project",
+     "priority": "priority"
+    }
+   },
+   "fallback": {
+    "fields": [
+     {
+      "id": "project",
+      "type": "choice",
+      "label": "Project",
+      "source": {
+       "name": "vault.projects",
+       "args": {}
+      }
+     },
+     {
+      "id": "priority",
+      "type": "choice",
+      "label": "Priority",
+      "choices": [
+       "p1",
+       "p2",
+       "p3"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "details",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "project",
+     "type": "choice",
+     "label": "Project",
+     "source": {
+      "name": "vault.projects",
+      "args": {}
+     }
+    },
+    {
+     "id": "priority",
+     "type": "choice",
+     "label": "Priority",
+     "choices": [
+      "p1",
+      "p2",
+      "p3"
+     ],
+     "default": "p2"
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "kind": "change",
+   "change": "task-add",
+   "payload": {
+    "project": "{{steps.details.output.project}}",
+    "text": "{{steps.ask.output.task}}",
+    "priority": "{{steps.details.output.priority}}"
+   }
+  },
+  {
+   "id": "done",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n",
+     "type": "info",
+     "text": "Task added."
+    }
+   ]
+  }
+ ]
+}

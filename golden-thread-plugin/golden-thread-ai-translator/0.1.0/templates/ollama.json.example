@@ -1,0 +1,16 @@
+{
+  "provider": {
+    "name": "ollama",
+    "base": "http://127.0.0.1:11434/v1",
+    "shape": "openai",
+    "keyVar": null,
+    "exclude": { "body": {}, "features": ["documents"] }
+  },
+  "llm": [
+    {
+      "default": "qwen3-coder:30b",
+      "owns": ["qwen3-coder*", "llama*", "gpt-oss*"],
+      "supports": { "tools": true, "maxTools": 64, "parallelToolCalls": false, "images": false, "tokenParam": "max_tokens" }
+    }
+  ]
+}

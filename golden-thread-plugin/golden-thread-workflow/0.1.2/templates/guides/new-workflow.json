@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "name": "new-workflow",
+ "title": "Create a workflow",
+ "guide": {
+  "page": "workflows",
+  "button": "Create new workflow"
+ },
+ "steps": [
+  {
+   "id": "next",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n",
+     "type": "info",
+     "text": "Next: describe it in your own words on the Workflows page.",
+     "action": {
+      "page": "workflows",
+      "anchor": "describe"
+     }
+    }
+   ]
+  }
+ ]
+}

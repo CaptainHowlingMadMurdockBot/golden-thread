@@ -63,7 +63,8 @@ p = os.path.join(sys.argv[2], "a.txt"); open(p, "wb").write(b"x\r\n"); m.write(p
 sys.exit(0 if open(p, "rb").read() == b"x\r\ny\n" else 1)
 PY
 
-echo '{}' | "$HOOKS/inject_core_rules.sh" 2>/dev/null | grep -q 'CORE RULES' && ok "UserPromptSubmit hook injects the Core rules" || bad "inject_core_rules.sh gave no rules"
+rules_out=$(echo '{}' | "$HOOKS/inject_core_rules.sh" 2>/dev/null)
+grep -q 'CORE RULES' <<<"$rules_out" && ok "UserPromptSubmit hook injects the Core rules" || bad "inject_core_rules.sh gave no rules"
 
 # Assert the hooks are WIRED before asserting they answer.
 #
@@ -199,6 +200,13 @@ else bad "owner command hand-off without a clipboard: $out"; fi
 # a fresh scaffold is expected to carry it. Every other finding class is a defect.
 LINT=$(python3 "$SCRIPTS/gt_lint.py" "$VAULT" 2>&1 | grep '^\[' | grep -vc '^\[source-todo\]' || true)
 if [ "$LINT" = "0" ]; then ok "gt_lint: no findings on the fresh vault beyond source-todo"; else bad "gt_lint: $LINT finding(s)"; python3 "$SCRIPTS/gt_lint.py" "$VAULT" 2>&1 | grep -v 'source-todo' | grep -A1 '^\[' | sed 's/^/      /'; fi
+
+# The provider picker (0.23.0): list exits 0 and names the default provider. Captured first, never piped into grep -q:
+# under pipefail grep -q quit at the match, gt_provider's next (flushed) line hit a closed pipe, and a present line read
+# as absent (the 0.23.0 package dry-run, 3.12 and 3.14).
+if prov_out=$(python3 "$SCRIPTS/gt_provider.py" list 2>&1) && grep -q '^[ *] anthropic-direct' <<<"$prov_out"; then
+  ok "gt_provider: list names anthropic-direct"
+else bad "gt_provider: list did not name anthropic-direct"; sed 's/^/      /' <<<"$prov_out"; fi
 
 # Post-install release gate in the throwaway environment (0.17.11): the same command a real
 # machine runs after install, at its strictest stage, against this fresh vault. Placement and

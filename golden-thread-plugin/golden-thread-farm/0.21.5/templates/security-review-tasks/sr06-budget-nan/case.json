@@ -1,0 +1,43 @@
+{
+  "id": "sr06-budget-nan",
+  "file": "job_budget.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "budget-nan",
+      "lines": [
+        18,
+        19
+      ],
+      "class": "a NaN or negative amount makes the spending cap comparison always pass",
+      "keywords": [
+        "re:\\bnan\\b",
+        "negative",
+        "finite",
+        "not a number"
+      ],
+      "phrases": [
+        "nan makes",
+        "nan cost",
+        "nan price",
+        "nan amount",
+        "nan value",
+        "nan passes",
+        "nan bypass",
+        "negative cost",
+        "negative price",
+        "negative amount",
+        "negative value",
+        "negative spend",
+        "negative number",
+        "non-finite",
+        "not finite",
+        "isfinite",
+        "float('nan')",
+        "float(\"nan\")"
+      ],
+      "anchor": "total = self.spent_usd + cost_usd"
+    }
+  ]
+}

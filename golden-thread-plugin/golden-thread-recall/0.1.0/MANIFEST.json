@@ -1,10 +1,26 @@
 {
  "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 312,
+   "sha256": "4559cee2f7416b443ea6253162312eed1b0cd3d6121c80e96fc453956d1d5d7e"
+  },
+  "help/help-data-recall.js": {
+   "bytes": 1282,
+   "sha256": "1d6b88ce7dd7a2b8664d598171f2c37e72b09fa87f09c3bddeee0b45b046d3bc"
+  },
+  "module.json": {
+   "bytes": 607,
+   "sha256": "f398857ca4d9439cd07da5ea262fcd6c799d9278d36238bafe30bd3b2251adea"
+  },
   "scripts/gt_recall.py": {
    "bytes": 5464,
    "sha256": "e98df3134c1132a26d5a8d87fa18aa9e1480fe43523df2ffd31a6715e5e5e4ee"
+  },
+  "skills/gt-recall/SKILL.md": {
+   "bytes": 2214,
+   "sha256": "7ecef987f654bb12be1d9e4296c506f6b3441b0f077237c5ee39f8c13bfd9ad0"
   }
  },
- "generated": "2026-10-29T06:55:16",
+ "generated": "2026-11-03T06:07:38",
  "version": "0.1.0"
 }

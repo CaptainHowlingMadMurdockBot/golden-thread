@@ -1,0 +1,8 @@
+{
+  "name": "gt-ai-translator",
+  "version": "0.1.0",
+  "description": "Golden Thread AI translator: one shared loopback proxy (Anthropic Messages in, OpenAI chat completions or native Gemini out) in a single zero-dependency Node file. One provider per session, fixed by the URL path in that session's settings. Off by default.",
+  "author": {
+    "name": "Stacy Haven"
+  }
+}

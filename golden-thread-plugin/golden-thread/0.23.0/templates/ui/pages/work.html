@@ -1,0 +1,365 @@
+<style nonce="{{NONCE}}">
+/* The Work page (gt core, 0.23.0): what is waiting to be done, read only. Text goes in with textContent only; no
+   attribute is ever set from the data (classes and words come from constant maps keyed by closed codes). */
+.wk { display: flex; flex-direction: column; gap: var(--s4); max-width: 72rem; margin: 0 auto; }
+.wk > div { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.wk-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.wk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.wk-list { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.wk-item { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s1); background: var(--bg2); min-width: 0; }
+.wk-item.wk-warn { border-color: var(--warn); }
+.wk-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); min-width: 0; }
+.wk-name { font-weight: 700; overflow-wrap: anywhere; }
+.wk-text { overflow-wrap: anywhere; }
+.wk-sub { color: var(--muted); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.wk-chip { padding: 0 var(--s2); border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line); font-size: var(--t-sm); overflow-wrap: anywhere; }
+.wk-chip.wk-bad { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+.wk-unknown { color: var(--warn); font-weight: 600; overflow-wrap: anywhere; }
+.wk ul { margin: 0; padding-left: var(--s4); }
+.wk li { overflow-wrap: anywhere; }
+.wk details > summary { cursor: pointer; font-size: var(--t-sm); color: var(--muted); min-height: 2.25rem; display: list-item; align-content: center; }
+.wk pre.cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.wk-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.wk-filters label { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; min-width: 0; max-width: 100%; }
+.wk-filters select { font: inherit; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-sm); min-height: 44px; max-width: 100%; min-width: 0; }
+.wk-filters input { width: 1.25rem; height: 1.25rem; margin: 0; }
+.wk select:focus-visible, .wk input:focus-visible, .wk summary:focus-visible, .wk button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 30rem) { .wk-panel { padding: var(--s3); } }
+</style>
+<main id="page">
+  <div class="wk">
+    <section class="wk-panel" aria-labelledby="wk-h">
+      <div class="wk-head">
+        <h2 id="wk-h">Work</h2>
+        <button type="button" id="wk-reload">Check now</button>
+      </div>
+      <p class="muted">What is waiting to be done: the next action, requests for your answer, handoffs and open tasks. Read only: the page runs nothing and answers nothing; a command is copied for you to use yourself.</p>
+      <p class="wk-sub" id="wk-asof"></p>
+      <p class="muted" id="wk-say" role="status" aria-live="polite"></p>
+    </section>
+    <div id="wk-lock" hidden></div>
+    <div id="wk-body" hidden>
+      <section class="wk-panel" aria-labelledby="wk-next-h">
+        <h2 id="wk-next-h">Next action</h2>
+        <div id="wk-next" class="wk-list"></div>
+      </section>
+      <section class="wk-panel" aria-labelledby="wk-req-h">
+        <h2 id="wk-req-h">Owner requests waiting</h2>
+        <div id="wk-req" class="wk-list"></div>
+      </section>
+      <section class="wk-panel" aria-labelledby="wk-hand-h">
+        <h2 id="wk-hand-h">Handoffs waiting</h2>
+        <div id="wk-hand" class="wk-list"></div>
+      </section>
+      <section class="wk-panel" aria-labelledby="wk-task-h">
+        <h2 id="wk-task-h">Open tasks</h2>
+        <div id="wk-filters" class="wk-filters" role="group" aria-label="Filter the tasks" hidden>
+          <label>Project <select id="wk-f-project"></select></label>
+          <label>Priority <select id="wk-f-p"></select></label>
+          <label><input type="checkbox" id="wk-f-mine"> Waiting on me</label>
+          <label><input type="checkbox" id="wk-f-overdue"> Overdue</label>
+        </div>
+        <p class="wk-sub" id="wk-shown" role="status" aria-live="polite"></p>
+        <div id="wk-task-note" class="wk-list"></div>
+        <div id="wk-tasks" class="wk-list"></div>
+        <div class="wk-row"><button type="button" id="wk-more" hidden>Show more tasks</button></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+(function () {
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  var $ = function (id) { return document.getElementById(id); };
+  var PAGE_STEP = 50, STALE_MS = 60000;
+  var COPIED = "Copied. Paste it into Claude.", COPIED_TERM = "Copied. Paste it in a terminal and press Enter.";
+  // Every word a source state shows comes from these constants; a code not listed reads as "could not be read".
+  var STATE_WORD = { absent: "Not available: ", off: "Hidden: ", unknown: "Could not be read: " };
+  var KIND_WORD = { init: "set up", overdue: "overdue task", waiting: "waiting on you", handoff: "handoff", open: "open task", clear: "nothing waiting", request: "owner request", hidden: "items hidden" };
+  var NOTE_ID = { next: "next action", tasks: "task list", handoffs: "handoff list", requests: "owner requests" };
+  var data = null, busy = false, again = false, lastAt = 0, shown = PAGE_STEP;
+  var pick = { project: "", p: "" }, projects = [], priorities = [];
+
+  function str(v) { return typeof v === "string" ? v : (typeof v === "number" && isFinite(v) ? String(v) : ""); }
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
+  function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : null; }
+  function list(v) { return Array.isArray(v) ? v.filter(function (x) { return x && typeof x === "object"; }) : []; }
+  function chip(text, bad) { return el("span", "wk-chip" + (bad ? " wk-bad" : ""), text); }
+  function age(s) {
+    if (typeof s !== "number" || !isFinite(s) || s < 0) { return "an unknown time"; }
+    if (s < 5400) { return Math.max(1, Math.round(s / 60)) + " min"; }
+    if (s < 172800) { return Math.round(s / 3600) + " h"; }
+    return Math.round(s / 86400) + " days";
+  }
+  function copyBox(cmds, summary, words) {
+    // commands to show: G.runBox decides whether to offer running them or copying them
+    var cs = Array.isArray(cmds) ? cmds.filter(function (c) { return typeof c === "string" && c; }) : [];
+    if (!cs.length) { return null; }
+    var d = el("details");
+    d.appendChild(el("summary", null, summary));
+    var filled = false;
+    d.addEventListener("toggle", function () {
+      if (!d.open || filled) { return; }
+      filled = true;
+      cs.forEach(function (c) { d.appendChild(G.runBox(c, { copyOnly: c.charAt(0) === "/" // copy only: for Claude
+        , copied: words })); });
+    });
+    return d;
+  }
+  function add(box, node) { if (node) { box.appendChild(node); } }
+  function sourceOf(key) {
+    var s = ((data || {}).sources || {})[key];
+    return s && typeof s === "object" ? s : { state: "unknown", why: "the page's data said nothing about the " + NOTE_ID[key] };
+  }
+  // -> true when the section has rows to draw; else the box says why (never an empty or zero section for a failure)
+  function drawState(box, key, emptyWords) {
+    var s = sourceOf(key);
+    if (s.state === "ok") {
+      if (s.why) { box.appendChild(el("p", "wk-unknown", str(s.why))); }
+      return true;
+    }
+    if (s.state === "empty") {
+      box.appendChild(el("p", "muted", emptyWords));
+      if (s.why) { box.appendChild(el("p", "wk-unknown", str(s.why))); }
+      return false;
+    }
+    box.appendChild(el("p", s.state === "off" || s.state === "absent" ? "muted" : "wk-unknown",
+                       (own(STATE_WORD, s.state) || STATE_WORD.unknown) + (str(s.why) || "no reason was given")));
+    return false;
+  }
+  function heading(id, words, key, n) {
+    var s = sourceOf(key);
+    $(id).textContent = words + (s.state === "ok" || s.state === "empty" ? " (" + n + ")" : "");
+  }
+
+  function renderNext() {
+    var box = $("wk-next");
+    clear(box);
+    if (!drawState(box, "next", "No next action.")) { return; }
+    var n = data.next;
+    if (!n || typeof n !== "object") { box.appendChild(el("p", "wk-unknown", "Could not be read: no next action was sent")); return; }
+    var c = el("article", "wk-item" + (n.kind === "overdue" ? " wk-warn" : ""));
+    var r = el("div", "wk-row");
+    r.appendChild(el("span", "wk-name", str(n.action)));
+    r.appendChild(chip(own(KIND_WORD, n.kind) || "action", n.kind === "overdue"));
+    c.appendChild(r);
+    if (n.why) { c.appendChild(el("span", "wk-text", "Why: " + str(n.why))); }
+    if (n.command) { c.appendChild(el("span", "wk-sub", "Command: " + str(n.command))); }
+    add(c, copyBox(n.copy, "Command", n.kind === "request" ? COPIED_TERM : COPIED));   // a request's command is a terminal one
+    box.appendChild(c);
+  }
+
+  function requestItem(q) {
+    var c = el("article", "wk-item wk-warn");
+    var r = el("div", "wk-row");
+    r.appendChild(el("span", "wk-name", str(q.id)));
+    r.appendChild(chip("gate " + (str(q.gate) || "?")));
+    c.appendChild(r);
+    c.appendChild(el("span", "wk-text", str(q.message) || "(no message was recorded)"));
+    var choices = Array.isArray(q.choices) ? q.choices.map(str).join(", ") : "";
+    c.appendChild(el("span", "wk-sub", "Choices: " + (choices || "?") + " · raised " + age(q.age_s) + " ago"));
+    c.appendChild(el("span", "wk-sub", "Answer it at your own terminal, with the command that asked. This page cannot answer; the command below only shows the request."));
+    add(c, copyBox(q.copy, "Command", COPIED_TERM));
+    return c;
+  }
+  function renderRequests() {
+    var box = $("wk-req");
+    clear(box);
+    var rows = list(data.requests);
+    heading("wk-req-h", "Owner requests waiting", "requests", rows.length + num(data.requests_more));
+    if (!drawState(box, "requests", "No owner request is waiting.")) { return; }
+    rows.forEach(function (q) { box.appendChild(requestItem(q)); });
+    if (num(data.requests_more) > 0) { box.appendChild(el("p", "muted", "and " + num(data.requests_more) + " more")); }
+  }
+
+  function handoffItem(h) {
+    var c = el("article", "wk-item");
+    var r = el("div", "wk-row");
+    r.appendChild(el("span", "wk-name", str(h.project)));
+    r.appendChild(chip(num(h.age_days) + (h.age_days === 1 ? " day old" : " days old")));
+    if (num(h.cited_open) > 0) { r.appendChild(chip(num(h.cited_open) + " open task(s) cite it")); }
+    c.appendChild(r);
+    c.appendChild(el("span", "wk-sub", str(h.path)));
+    if (h.note) { c.appendChild(el("span", "wk-sub", str(h.note))); }
+    var items = list(h.items);
+    if (h.items_why) {
+      c.appendChild(el("span", "wk-unknown", "Its items could not be read: " + str(h.items_why)));
+    } else if (items.length) {
+      var ul = el("ul");
+      items.forEach(function (it) {
+        ul.appendChild(el("li", null, str(it.text) + (it.resolution ? " (" + str(it.resolution) + ", not settled)" : "")));
+      });
+      c.appendChild(ul);
+      if (num(h.items_more) > 0) { c.appendChild(el("span", "wk-sub", "and " + num(h.items_more) + " more item(s)")); }
+    } else if (num(h.items_more) > 0) {
+      c.appendChild(el("span", "wk-sub", num(h.items_more) + " open item(s), not listed here"));
+    } else {
+      c.appendChild(el("span", "wk-sub", "No unsettled checkbox item in the file."));
+    }
+    if (num(h.settled) > 0) { c.appendChild(el("span", "wk-sub", num(h.settled) + " item(s) already settled")); }
+    add(c, copyBox(h.copy, "Command", COPIED));
+    return c;
+  }
+  function renderHandoffs() {
+    var box = $("wk-hand");
+    clear(box);
+    var rows = list(data.handoffs);
+    heading("wk-hand-h", "Handoffs waiting", "handoffs", rows.length + num(data.handoffs_more));
+    if (!drawState(box, "handoffs", "No handoff is waiting.")) { return; }
+    rows.forEach(function (h) { box.appendChild(handoffItem(h)); });
+    if (num(data.handoffs_more) > 0) { box.appendChild(el("p", "muted", "and " + num(data.handoffs_more) + " more")); }
+  }
+
+  function taskItem(t) {
+    var c = el("article", "wk-item" + (t.overdue ? " wk-warn" : ""));
+    c.appendChild(el("span", "wk-text", str(t.text) || "(no text)"));
+    var r = el("div", "wk-row");
+    r.appendChild(chip("P" + str(t.p)));
+    r.appendChild(chip(str(t.project)));
+    r.appendChild(chip(t.mine ? "waiting on you" : "waiting: " + (str(t.waiting) || "?")));
+    if (t.due) { r.appendChild(chip((t.overdue ? "overdue, due " : "due ") + str(t.due), !!t.overdue)); }
+    if (t.since) { r.appendChild(chip("since " + str(t.since))); }
+    c.appendChild(r);
+    add(c, copyBox(t.copy, "Command", COPIED));
+    return c;
+  }
+  function option(sel, index, words) {
+    var o = el("option", null, words);
+    o.value = String(index);
+    sel.appendChild(o);
+  }
+  function fillFilters(rows) {
+    var seen = {}, ps = {};
+    rows.forEach(function (t) {
+      var parts = str(t.project).split("/");
+      seen["=" + str(t.project)] = true;
+      if (parts.length > 1) { seen["=" + parts[0]] = true; }
+      ps["=" + str(t.p)] = true;
+    });
+    projects = Object.keys(seen).map(function (k) { return k.slice(1); }).sort();
+    priorities = Object.keys(ps).map(function (k) { return k.slice(1); }).sort(function (a, b) { return Number(a) - Number(b); });
+    // a chosen value stays chosen across a reload, even when no task matches it any more
+    if (pick.project && projects.indexOf(pick.project) < 0) { projects.push(pick.project); }
+    if (pick.p && priorities.indexOf(pick.p) < 0) { priorities.push(pick.p); }
+    var a = $("wk-f-project"), b = $("wk-f-p");
+    clear(a);
+    clear(b);
+    option(a, -1, "All projects");
+    projects.forEach(function (p, i) { option(a, i, p); });
+    option(b, -1, "All priorities");
+    priorities.forEach(function (p, i) { option(b, i, "P" + p); });
+    a.value = String(pick.project ? projects.indexOf(pick.project) : -1);
+    b.value = String(pick.p ? priorities.indexOf(pick.p) : -1);
+  }
+  function matches(t) {
+    var proj = str(t.project);
+    if (pick.project && proj !== pick.project && proj.indexOf(pick.project + "/") !== 0) { return false; }
+    if (pick.p && str(t.p) !== pick.p) { return false; }
+    if ($("wk-f-mine").checked && !t.mine) { return false; }
+    if ($("wk-f-overdue").checked && !t.overdue) { return false; }
+    return true;
+  }
+  function drawTasks() {
+    var box = $("wk-tasks");
+    clear(box);
+    $("wk-more").hidden = true;
+    $("wk-shown").textContent = "";
+    var s = sourceOf("tasks");
+    if (s.state !== "ok") { return; }
+    var all = list(data.tasks), found = all.filter(matches);
+    found.slice(0, shown).forEach(function (t) { box.appendChild(taskItem(t)); });
+    if (!found.length) { box.appendChild(el("p", "muted", "No listed task matches these filters.")); }
+    var words = "Showing " + Math.min(shown, found.length) + " of " + found.length + " matching, " + num(data.tasks_total) + " open in all.";
+    if (num(data.tasks_more) > 0) { words += " " + num(data.tasks_more) + " are not listed here, so the filters do not cover them."; }
+    $("wk-shown").textContent = words;
+    $("wk-more").hidden = found.length <= shown;
+  }
+  function renderTasks() {
+    var note = $("wk-task-note"), s = sourceOf("tasks");
+    clear(note);
+    heading("wk-task-h", "Open tasks", "tasks", num(data.tasks_total));
+    drawState(note, "tasks", "No open task.");
+    if (num(data.tasks_urgent_cut) > 0) { note.appendChild(el("p", "wk-unknown", num(data.tasks_urgent_cut) + " overdue or priority-1 task(s) did not fit and are not listed.")); }
+    $("wk-filters").hidden = s.state !== "ok";
+    if (s.state === "ok") { fillFilters(list(data.tasks)); }
+    drawTasks();
+  }
+
+  function wipe() {
+    data = null;
+    ["wk-next", "wk-req", "wk-hand", "wk-task-note", "wk-tasks", "wk-f-project", "wk-f-p"].forEach(function (id) { clear($(id)); });
+    $("wk-shown").textContent = "";
+    $("wk-asof").textContent = "";
+    $("wk-req-h").textContent = "Owner requests waiting";
+    $("wk-hand-h").textContent = "Handoffs waiting";
+    $("wk-task-h").textContent = "Open tasks";
+    $("wk-filters").hidden = true;
+    $("wk-more").hidden = true;
+    $("wk-body").hidden = true;
+    projects = [];
+    priorities = [];
+  }
+  function locked() {
+    // nothing the page read stays on screen, or in the document, while it is locked
+    wipe();
+    pick = { project: "", p: "" };
+    var host = $("wk-lock");
+    host.hidden = false;
+    $("wk-say").textContent = "";
+    G.lockCard(host, {
+      title: "The Work page is locked",
+      why: "ui_lock_landing is on, so this page is hidden until you show it with one click. It then stays open for this browser session until it has had no action for a while.",
+      onUnlocked: function () { clear(host); host.hidden = true; load(); }
+    });
+  }
+  function render(d) {
+    data = d;
+    clear($("wk-lock"));
+    $("wk-lock").hidden = true;
+    $("wk-body").hidden = false;
+    renderNext();
+    renderRequests();
+    renderHandoffs();
+    renderTasks();
+    $("wk-asof").textContent = "Read at " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+  function load() {
+    if (!G.hasToken) { $("wk-say").textContent = "Open this page from the window gt_ui.py open (or the gt app) opens."; return; }
+    if (busy) { again = true; return; }
+    busy = true;
+    $("wk-say").textContent = "Reading…";
+    function done() {
+      busy = false;
+      if (again) { again = false; load(); }
+    }
+    G.read("/api/page/work").then(function (res) {
+      if (res.status === 423) { locked(); done(); return; }
+      if (res.status !== 200 || !res.data || typeof res.data !== "object") { throw new Error((res.data && res.data.error) || ("HTTP " + res.status)); }
+      if (res.data.error) { throw new Error(res.data.error); }
+      lastAt = Date.now();
+      render(res.data);
+      $("wk-say").textContent = "";
+      done();
+    }).catch(function (e) {
+      // an old reading is not left to pass as the present one
+      wipe();
+      $("wk-say").textContent = "Could not be read: the Work page's data (" + String((e && e.message) || e) + "). Use Check now to try again.";
+      done();
+    });
+  }
+  function refilter() { shown = PAGE_STEP; if (data) { drawTasks(); } }
+  $("wk-f-project").addEventListener("change", function () { pick.project = projects[Number($("wk-f-project").value)] || ""; refilter(); });
+  $("wk-f-p").addEventListener("change", function () { pick.p = priorities[Number($("wk-f-p").value)] || ""; refilter(); });
+  $("wk-f-mine").addEventListener("change", refilter);
+  $("wk-f-overdue").addEventListener("change", refilter);
+  $("wk-more").addEventListener("click", function () { shown += PAGE_STEP; if (data) { drawTasks(); } });
+  $("wk-reload").addEventListener("click", load);
+  window.addEventListener("gtui:reselect", load);
+  window.addEventListener("gtui:gate", load);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && Date.now() - lastAt > STALE_MS) { load(); }
+  });
+  load();
+})();
+</script>

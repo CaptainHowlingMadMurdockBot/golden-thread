@@ -290,8 +290,9 @@ move. The guide *Farming to Your Own Hardware* covers setting one up.
 call, the packet when Claude wrote it, and reading the result. Each ledger line now records that as
 `claude_overhead`, and `gt_farm_send.py ledger` shows the **net** after it. From gt 0.22.0 the savings report's
 "Farmed packets" row is net the same way: it also takes off the output of a local review that reached your
-session and what a calibration's reference answers cost Claude, and a "Farmed savings by purpose" table under the
-main one shows what the net is made of. The overhead is an estimate (characters / 4, plus a fixed 220 tokens per send).
+session, and a "Farmed savings by purpose" table under the main one shows what the net is made of. From gt 0.23.0
+an engine calibration is farm-side work: it claims no saving and no longer takes Claude's reference-answer cost
+off the row (before, it showed 0 tokens but a negative dollar figure). The overhead is an estimate (characters / 4, plus a fixed 220 tokens per send).
 Because of that, an automatic send of a packet under `farm_min_chars` (default 2000 characters) is
 skipped as "not worth sending" and stays in Claude; `0` turns the rule off, and a send you type is never
 skipped. The default is a first baseline from 88 sends on one machine (break-even near 1,360

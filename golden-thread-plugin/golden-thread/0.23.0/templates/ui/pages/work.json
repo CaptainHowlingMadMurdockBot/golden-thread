@@ -1,0 +1,9 @@
+{
+  "id": "work",
+  "title": "Work",
+  "template": "work.html",
+  "help": "work",
+  "data": ["scripts/gt_work_data.py"],
+  "proposals": [],
+  "description": "What is waiting to be done: the one next action, owner requests, handoffs with their items, and open tasks with filters. Read only; it runs and answers nothing."
+}

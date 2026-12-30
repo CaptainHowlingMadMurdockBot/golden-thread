@@ -45,7 +45,7 @@ from .util import atomic_write, now_iso
 # The repository the catalog is fetched from, as "account/repo". EMPTY in the source tree on purpose (no account name is
 # committed); the PUBLISH step stamps it here, in this one line. Empty means no default source: `lotr template update` then
 # needs --base (a URL you name), and the bundled catalog keeps working.
-REPO = "shaven/golden-thread"
+REPO = ""
 DEFAULT_BASE = ("https://raw.githubusercontent.com/" + REPO + "/{ref}/lotr-templates") if REPO else ""
 MAX_BYTES = 512 * 1024
 SCHEMA = 1

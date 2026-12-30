@@ -1,0 +1,1 @@
+- 24 guided paths ship as definitions (tasks, projects, farm engines, connections, workflows, phone, unlock, health, and a short start for each role). Choices such as the project or engine list are read by gt, not typed. The console pages do not show them yet.

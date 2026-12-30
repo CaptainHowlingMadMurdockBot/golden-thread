@@ -1,0 +1,954 @@
+<style nonce="{{NONCE}}">
+/* The GT setup dashboard. Tones come from the data (good, warn, unknown, info, muted); nothing here names a part. */
+.tone-good { --tone: var(--good); --tone-bg: var(--good-bg); }
+.tone-warn { --tone: var(--warn); --tone-bg: var(--warn-bg); }
+.tone-unknown { --tone: var(--unknown); --tone-bg: var(--unknown-bg); }
+.tone-info { --tone: var(--info); --tone-bg: var(--info-bg); }
+.tone-muted { --tone: var(--muted); --tone-bg: var(--muted-bg); }
+.tone-checking { --tone: var(--muted); --tone-bg: var(--muted-bg); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s5); max-width: 75rem; margin: 0 auto; }
+.content { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+.panel {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow);
+  padding: var(--s3); display: flex; flex-direction: column; gap: var(--s4);
+}
+@media (min-width: 600px) { .panel { padding: var(--s5); } }
+.panel-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3);
+  padding-bottom: var(--s3); border-bottom: 1px solid var(--line);
+}
+.panel-title { display: flex; align-items: baseline; gap: var(--s2); }
+.panel-title h2 { font-size: var(--t-xl); font-weight: 700; }
+.count { font-size: var(--t-sm); color: var(--muted); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); }
+/* the working strip */
+.live {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4);
+  border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+.live.busy { border-color: var(--info); background: var(--info-bg); }
+.live.slow { border-color: var(--warn); background: var(--warn-bg); }
+.live.failed { border-color: var(--warn); background: var(--warn-bg); }
+.live-text { display: flex; flex-direction: column; gap: var(--s1); flex: 1 1 14rem; min-width: 0; }
+.live-main { font-weight: 600; }
+.live-side { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.spin {
+  flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  border: 3px solid var(--line); border-top-color: var(--accent); animation: gt-spin 0.8s linear infinite;
+}
+.spin.small { width: 1rem; height: 1rem; border-width: 2px; }
+.spin-word { display: none; font-weight: 700; color: var(--info); }
+@keyframes gt-spin { to { transform: rotate(360deg); } }
+@keyframes gt-pulse { 50% { opacity: 0.45; } }
+@keyframes gt-shimmer { from { background-position: -40rem 0; } to { background-position: 40rem 0; } }
+/* summary */
+.hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s5); }
+.ring { flex: none; width: 7.5rem; height: 7.5rem; }
+.ring .base { stroke: var(--line); }
+.ring .seg { stroke: var(--tone); }
+.ring.pending { animation: gt-pulse 1.6s ease-in-out infinite; }
+.ring-total { font-size: 0.5rem; font-weight: 700; fill: var(--fg); }
+.ring-unit { font-size: 0.22rem; fill: var(--muted); }
+.hero-text { display: flex; flex-direction: column; gap: var(--s3); flex: 1 1 16rem; min-width: 0; }
+.verdict { font-size: var(--t-lg); font-weight: 600; margin: 0; }
+.legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: var(--s2); }
+.legend-item {
+  min-width: 0; display: flex; flex-direction: column; gap: var(--s1); padding: var(--s2) var(--s3); border-radius: var(--r-md);
+  background: var(--tone-bg); border-left: 4px solid var(--tone);
+}
+.legend-num { font-size: var(--t-2xl); font-weight: 700; line-height: 1.1; color: var(--tone); }
+.legend-word { font-size: var(--t-sm); font-weight: 600; }
+/* badges */
+.badge {
+  display: inline-flex; align-items: center; gap: var(--s1); padding: 0.125rem var(--s2) 0.125rem 0.375rem;
+  border-radius: var(--r-md); background: var(--tone-bg); color: var(--tone); font-size: 0.8125rem;
+  font-weight: 700; line-height: 1.3; flex: 0 1 auto; max-width: 100%; word-break: normal; overflow-wrap: normal;
+}
+.badge-word { white-space: normal; }
+.badge svg { width: 0.875rem; height: 0.875rem; flex: none; }
+.badge.tone-checking { animation: gt-pulse 1.4s ease-in-out infinite; }
+/* tiles */
+.tile { border-top: 4px solid var(--tone, var(--line)); gap: var(--s2); padding: var(--s3); }
+.tile.attn { box-shadow: 0 0 0 1px var(--warn), var(--shadow); }
+.tile-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); width: 100%; }
+.tile-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem;
+  border-radius: 50%; background: var(--tone-bg); color: var(--tone);
+}
+.tile-icon svg { width: 1.5rem; height: 1.5rem; }
+.tile-name { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+.tile-desc {
+  font-size: var(--t-sm); color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden;
+}
+.tile-stat { font-size: 0.8125rem; color: var(--muted); font-weight: 600; margin-top: auto; }
+.tile.greyed .tile-icon { background: transparent; border: 2px dashed var(--line); }
+.tile.greyed .tile-name { color: var(--muted); }
+.skel {
+  border-radius: var(--r-md); min-height: 9rem; border: 1px solid var(--line);
+  background: linear-gradient(90deg, var(--card) 0%, var(--bg2) 40%, var(--card) 80%);
+  background-size: 80rem 100%; animation: gt-shimmer 1.4s linear infinite;
+}
+.skel.wide { min-height: 7.5rem; }
+/* filters */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.chip { border-radius: var(--r-pill); padding: var(--s1) var(--s3); font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.chip .n { font-size: var(--t-sm); opacity: 0.85; }
+.search {
+  flex: 1 1 12rem; min-width: 0; min-height: 44px; font: inherit; padding: var(--s2) var(--s3);
+  border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+.empty { text-align: center; padding: var(--s5) var(--s3); color: var(--muted); display: flex; flex-direction: column; gap: var(--s2); align-items: center; }
+.foot { text-align: center; font-size: var(--t-sm); }
+/* the detail sheet: full screen on a narrow screen, a side panel on a wide one */
+.sheet {
+  position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: var(--bg);
+  padding: var(--s4); display: flex; flex-direction: column; gap: var(--s4);
+}
+.sheet-head {
+  position: sticky; top: calc(-1 * var(--s4)); z-index: 1; display: flex; align-items: center; gap: var(--s3);
+  padding: var(--s3) 0; background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.sheet-head h2 { flex: 1 1 auto; font-size: var(--t-xl); min-width: 0; }
+.group { display: flex; flex-direction: column; gap: var(--s2); }
+.group h3 { font-size: var(--t-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.rowcard {
+  display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-md);
+  background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--tone);
+}
+.rowcard-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.rowcard-title { font-weight: 600; }
+.rowcard-why { color: var(--muted); }
+details summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--accent); }
+.more { white-space: pre-line; color: var(--muted); font-size: var(--t-sm); }
+.act { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r-md); background: var(--bg2); }
+.btns { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.say { font-size: var(--t-sm); color: var(--muted); }
+.say.warn { color: var(--warn); font-weight: 600; }
+.optin { font-size: var(--t-sm); color: var(--muted); }
+/* sections: what the parts are doing. Every text wraps; nothing has a fixed width. */
+.sec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--s3); }
+.sec-tile {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: var(--s2);
+  text-align: left; width: 100%; min-width: 0; height: auto; white-space: normal; padding: var(--s3);
+}
+.sec-tile > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.sec-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-size: var(--t-sm); overflow-wrap: anywhere; white-space: normal; min-width: 0; max-width: 100%; }
+.sec-title { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+.sec-items { display: flex; flex-direction: column; gap: 0.125rem; width: 100%; font-size: var(--t-sm); }
+.sec-item { display: flex; gap: var(--s2); align-items: baseline; color: var(--tone); }
+.sec-dot { flex: none; font-size: 0.7em; }
+.sec-item-body { display: flex; flex-direction: column; min-width: 0; }
+.sec-item-name { font-weight: 600; }
+.sec-item-detail { color: var(--muted); font-size: 0.85em; line-height: 1.35; }
+.sec-more { color: var(--muted); }
+.sec-figure { font-size: var(--t-lg); font-weight: 700; line-height: 1.25; color: var(--tone); }
+.sec-label, .sec-age { font-size: var(--t-sm); color: var(--muted); line-height: 1.45; }
+.sec-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: var(--t-sm); }
+.sec-table th, .sec-table td {
+  text-align: left; vertical-align: top; padding: var(--s2); border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere; word-break: break-word; white-space: normal; min-width: 0;
+}
+.sec-table th { color: var(--muted); font-weight: 600; }
+.gt-busy #gt-nav a.current { display: none; }
+/* one template, two pages (body class from the path): the Dashboard (/p/overview) shows the Sections tiles and one
+   compact line; the Status page (/p/dashboard) shows everything else */
+.dash-mode-tiles #dash-hero, .dash-mode-tiles #dash-parts, .dash-mode-tiles #dash-checks,
+.dash-mode-tiles #live-sub, .dash-mode-tiles #live-next, .dash-mode-tiles #live-optin,
+.dash-mode-status #dash-sections { display: none !important; }
+.dash-mode-tiles .live { padding: var(--s2) var(--s3); }
+@media (min-width: 960px) {
+  .layout.open { grid-template-columns: minmax(0, 1fr) minmax(20rem, 36%); }
+  .sheet { position: sticky; inset: auto; top: 4.5rem; align-self: start; max-height: calc(100vh - 5.5rem); z-index: 5;
+           background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-hi); }
+  .sheet-head { background: var(--card); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin { display: none; }
+  .spin-word { display: inline; }
+  .skel, .badge.tone-checking, .ring.pending { animation: none; }
+}
+</style>
+<div id="dash-lock" hidden></div>
+<main id="page" class="layout">
+  <div class="content">
+    <section id="dash-live" class="live busy" role="status" aria-live="polite" aria-busy="true">
+      <span class="spin" id="live-spin" aria-hidden="true"></span><span class="spin-word" id="live-word">Working</span>
+      <span class="live-text">
+        <span class="live-main" id="live-main">Updating data now&hellip;</span>
+        <span class="muted" id="live-sub">Reading the saved status. You can keep this page open.</span>
+        <span class="muted" id="live-next"></span>
+      </span>
+      <span class="live-side">
+        <span class="optin" id="live-optin" hidden></span>
+        <button type="button" id="dash-reload" class="primary" hidden>Check again</button>
+      </span>
+    </section>
+
+    <section class="panel" id="dash-hero" aria-labelledby="hero-h">
+      <div class="panel-head"><div class="panel-title"><h2 id="hero-h">Health</h2></div></div>
+      <div class="hero" id="hero-body"><div class="skel wide"></div></div>
+    </section>
+
+    <section class="panel" id="dash-sections" aria-labelledby="dash-sections-h" hidden>
+      <div class="panel-head">
+        <div class="panel-title"><h2 id="dash-sections-h">Sections</h2><span class="count" id="sections-count"></span></div>
+        <div class="sec-strip" id="sec-strip" hidden></div>
+      </div>
+      <div id="dash-sec-grid" class="sec-grid"></div>
+      <p id="sec-live" class="sr-only" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" id="dash-plugins" aria-labelledby="dash-plugins-h" hidden>
+      <div class="panel-head">
+        <div class="panel-title"><h2 id="dash-plugins-h">Installed plugins</h2><span class="count" id="plugins-count"></span></div>
+      </div>
+      <ul id="dash-plugin-list"></ul>
+    </section>
+    <section class="panel" id="dash-parts" aria-labelledby="dash-tiles-h">
+      <div class="panel-head">
+        <div class="panel-title"><h2 id="dash-tiles-h">Parts</h2><span class="count" id="tiles-count"></span></div>
+        <div class="chips" id="tiles-summary"></div>
+      </div>
+      <div class="toolbar">
+        <div class="chips" id="dash-filters" role="group" aria-label="Show"></div>
+        <label class="sr-only" for="dash-search">Search parts</label>
+        <input class="search" id="dash-search" type="search" placeholder="Search parts" autocomplete="off">
+      </div>
+      <div id="dash-tiles" class="grid" aria-busy="true">
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+      </div>
+      <div id="dash-empty" class="empty" hidden></div>
+    </section>
+
+    <section class="panel" id="dash-checks" aria-labelledby="dash-areas-h">
+      <div class="panel-head">
+        <div class="panel-title"><h2 id="dash-areas-h">Checks by area</h2><span class="count" id="areas-count"></span></div>
+        <div class="chips" id="areas-summary"></div>
+      </div>
+      <div id="dash-areas" class="grid">
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+      </div>
+    </section>
+    <p id="dash-foot" class="muted foot"></p>
+  </div>
+  <aside id="dash-sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></aside>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+// Every name, word, tone, icon and command comes from the data the server sends; this page lists no part and
+// no state of its own, so a new module adds a tile without a change here. Text goes in with textContent only.
+(function () {
+  var G = window.GTUI, el = G.el;
+  // the Dashboard and the Status page share this template: the path says which one this is
+  var TILES_MODE = location.pathname === "/p/overview";
+  document.body.classList.add(TILES_MODE ? "dash-mode-tiles" : "dash-mode-status");
+  // the real scripts folder for a command shown to copy; an older server leaves the placeholder, so keep the text
+  var GT_SCRIPTS = "{{SCRIPTS_JSON}}";
+  function realCmd(c) { return GT_SCRIPTS && GT_SCRIPTS.charAt(0) === "/" || /^[A-Za-z]:/.test(GT_SCRIPTS) ? String(c).split("<gt scripts>").join('"' + GT_SCRIPTS + '"') : String(c); }
+  var SVG_NS = "http:" + "//www.w3.org/2000/svg";
+  var GLYPH = {                                   // the badge glyph per tone (UI marks, not parts)
+    good: ["M5 12.5l4.5 4.5L19 7.5"], warn: ["M12 6.5v7", "M12 17.5v.01"],
+    unknown: ["M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7", "M12 17.5v.01"],
+    info: ["M12 11v6", "M12 7.5v.01"], muted: ["M7 12h10"], checking: ["M12 7v5l3 2"],
+    lock: ["M7 11h10v8H7z", "M9 11V8a3 3 0 0 1 6 0v3"]
+  };
+  // the six section states: the word is always shown beside the mark, so state is never colour alone
+  var SEC_STATE = {
+    ok: { tone: "good", glyph: "good" }, attention: { tone: "warn", glyph: "warn" },
+    unknown: { tone: "unknown", glyph: "unknown" }, information: { tone: "info", glyph: "info" },
+    none: { tone: "muted", glyph: "muted" }, locked: { tone: "muted", glyph: "lock" }
+  };
+  function secState(word) { return SEC_STATE.hasOwnProperty(word) ? word : "unknown"; }
+  function secBadge(word, checking) {
+    var w = secState(word), m = SEC_STATE[w];
+    if (checking && w === "none") { return badge("checking", "checking"); }   // before a module's first result
+    return badge(w, m.tone, m.glyph);
+  }
+  var $ = function (id) { return document.getElementById(id); };
+  var data = null, busy = false, filter = "all", query = "", openId = null, opener = null;
+  var reloadBtn = $("dash-reload");
+
+  function icon(paths, cls) {
+    var s = document.createElementNS(SVG_NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.setAttribute("fill", "none");
+    s.setAttribute("stroke", "currentColor");
+    s.setAttribute("stroke-width", "2");
+    s.setAttribute("stroke-linecap", "round");
+    s.setAttribute("stroke-linejoin", "round");
+    s.setAttribute("aria-hidden", "true");
+    if (cls) { s.setAttribute("class", cls); }
+    (paths || []).forEach(function (d) {
+      var p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      s.appendChild(p);
+    });
+    return s;
+  }
+  function badge(word, tone, glyph) {
+    var b = el("span", "badge tone-" + tone);
+    b.appendChild(icon(GLYPH[glyph || tone] || GLYPH.muted));
+    b.appendChild(el("span", "badge-word", word));
+    return b;
+  }
+  function stateBadge(word) {
+    var info = (data && data.states && data.states[word]) || { tone: "unknown" };
+    return badge(word, info.tone);
+  }
+  function clock(iso) { return String(iso || "").replace(/^.*T/, "").replace(/^\S+ /, ""); }
+
+  // ---- the status strip: the page never waits; it says what is happening and counts down honestly ----------
+  var ticker = null, refreshT = null, wasRefreshing = false;
+  function lastGatherMs() {
+    var ms = 0;
+    try { ms = parseInt(window.sessionStorage.getItem("gt-ui-last-check-ms") || "0", 10) || 0; } catch (e) { ms = 0; }
+    return ms;
+  }
+  function remember(ms) {
+    try { window.sessionStorage.setItem("gt-ui-last-check-ms", String(ms)); } catch (e) { /* private window */ }
+  }
+  function ago(s) {
+    if (s === null || s === undefined) { return ""; }
+    if (s < 60) { return Math.round(s) + " s ago"; }
+    if (s < 3600) { return Math.round(s / 60) + " min ago"; }
+    return Math.round(s / 3600) + " h ago";
+  }
+  function setBusy(on) {
+    busy = on;
+    $("dash-live").setAttribute("aria-busy", on ? "true" : "false");
+    $("dash-tiles").setAttribute("aria-busy", on ? "true" : "false");
+    $("live-spin").hidden = !on;
+    $("live-word").hidden = !on;
+    reloadBtn.hidden = busy;                    // no start-another-check control while one runs
+    document.body.classList.toggle("gt-busy", busy);   // hides the current-page link too, even one built later
+  }
+  function countdown(remaining, elapsed) {
+    // remaining: seconds left by the last measured gather (null when nothing was ever measured)
+    var t0 = Date.now();
+    clearInterval(ticker);
+    function draw() {
+      var gone = (Date.now() - t0) / 1000, el = Math.round(elapsed + gone);
+      var main = $("live-main");
+      if (remaining !== null && remaining - gone > 0.5) {
+        main.textContent = "Updating data now. Will refresh in " + Math.ceil(remaining - gone) + " seconds";
+      } else if (remaining !== null) {
+        main.textContent = "Still updating\u2026 " + el + "s";
+        $("dash-live").className = "live busy slow";
+      } else {
+        main.textContent = "Updating data now\u2026 " + el + "s (usually under a minute)";
+      }
+    }
+    draw();
+    ticker = setInterval(draw, 1000);
+  }
+  function nextUpdate(sec) {
+    var t0 = Date.now();
+    clearInterval(ticker);
+    function draw() {
+      var left = Math.max(0, Math.ceil(sec - (Date.now() - t0) / 1000));
+      $("live-next").textContent = left > 0 ? "Next update in " + left + " s" : "Updating shortly\u2026";
+    }
+    draw();
+    ticker = setInterval(draw, 1000);
+  }
+  function failed(msg) {
+    clearInterval(ticker);
+    setBusy(false);
+    $("dash-live").className = "live failed";
+    $("live-main").textContent = "Could not reach the page's server";
+    $("live-sub").textContent = msg + ". What is shown is from the last read.";
+    $("live-next").textContent = "";
+    reloadBtn.textContent = "Retry";
+  }
+
+  // ---- the landing view: status only ---------------------------------------------------------------------
+  function hero(d) {
+    var box = $("hero-body");
+    G.clear(box);
+    var sum = d.summary || { headline: [], total_checks: 0, verdict: "" };
+    var ring = document.createElementNS(SVG_NS, "svg");
+    ring.setAttribute("viewBox", "0 0 42 42");
+    ring.setAttribute("class", "ring" + (d.pending ? " pending" : ""));
+    ring.setAttribute("role", "img");
+    var base = document.createElementNS(SVG_NS, "circle");
+    [["cx", "21"], ["cy", "21"], ["r", "15.915"], ["fill", "none"], ["stroke-width", "5"], ["class", "base"]]
+      .forEach(function (a) { base.setAttribute(a[0], a[1]); });
+    ring.appendChild(base);
+    var total = sum.total_checks || 0, offset = 25, label = [];
+    sum.headline.forEach(function (h) {
+      if (h.unit !== "checks" || !h.count || !total) { return; }
+      var pct = 100 * h.count / total;
+      var c = document.createElementNS(SVG_NS, "circle");
+      [["cx", "21"], ["cy", "21"], ["r", "15.915"], ["fill", "none"], ["stroke-width", "5"],
+       ["stroke-dasharray", pct.toFixed(2) + " " + (100 - pct).toFixed(2)], ["stroke-dashoffset", String(offset)],
+       ["class", "seg tone-" + h.tone]].forEach(function (a) { c.setAttribute(a[0], a[1]); });
+      ring.appendChild(c);
+      offset -= pct;
+      label.push(h.count + " " + h.word);
+    });
+    var t = document.createElementNS(SVG_NS, "text");
+    [["x", "21"], ["y", "22.5"], ["text-anchor", "middle"], ["class", "ring-total"]].forEach(function (a) { t.setAttribute(a[0], a[1]); });
+    t.textContent = d.pending ? "…" : String(total);
+    ring.appendChild(t);
+    var u = document.createElementNS(SVG_NS, "text");
+    [["x", "21"], ["y", "27"], ["text-anchor", "middle"], ["class", "ring-unit"]].forEach(function (a) { u.setAttribute(a[0], a[1]); });
+    u.textContent = "checks";
+    ring.appendChild(u);
+    ring.setAttribute("aria-label", d.pending ? "Checks running" : total + " checks: " + label.join(", "));
+    box.appendChild(ring);
+    var txt = el("div", "hero-text");
+    txt.appendChild(el("p", "verdict", sum.verdict));
+    var legend = el("div", "legend");
+    sum.headline.forEach(function (h) {
+      var item = el("div", "legend-item tone-" + h.tone);
+      item.appendChild(el("span", "legend-num", d.pending && h.unit === "checks" ? "–" : h.count));
+      var w = el("span", "legend-word");
+      w.appendChild(badge(h.word, h.tone));
+      item.appendChild(w);
+      item.appendChild(el("span", "muted", h.unit));
+      legend.appendChild(item);
+    });
+    txt.appendChild(legend);
+    box.appendChild(txt);
+  }
+
+  function summaryChips(box, words, table) {
+    G.clear(box);
+    Object.keys(words).forEach(function (w) {
+      var info = table[w] || { tone: "unknown" };
+      var b = badge(words[w] + " " + w, info.tone);
+      box.appendChild(b);
+    });
+  }
+
+  function tileButton(t) {
+    var b = el("button", "tile tone-" + (t.pending ? "checking" : t.tone) + (t.greyed ? " greyed" : "") +
+                         (t.tone === "warn" ? " attn" : ""));
+    b.type = "button";
+    b.id = "tile-" + t.id;
+    var top = el("span", "tile-top");
+    var ic = el("span", "tile-icon");
+    ic.appendChild(icon(t.icon_paths));
+    top.appendChild(ic);
+    top.appendChild(t.pending ? badge("checking", "checking") : badge(t.word, t.tone));
+    b.appendChild(top);
+    b.appendChild(el("span", "tile-name", t.name));
+    b.appendChild(el("span", "tile-desc", t.description));
+    var stat = t.pending ? "checking…" : (t.stat || (t.greyed ? "Not part of this install yet" : ""));
+    if (stat) { b.appendChild(el("span", "tile-stat", stat)); }
+    b.setAttribute("aria-label", t.name + ": " + (t.pending ? "checking" : t.word) + (stat ? ", " + stat : ""));
+    b.addEventListener("click", function () { openSheet({ kind: "tile", id: t.id }, b); });
+    return b;
+  }
+  function areaButton(a) {
+    var info = (data.states || {})[a.state] || { tone: "unknown" };
+    var tone = data.pending ? "checking" : info.tone;
+    var b = el("button", "tile tone-" + tone + (tone === "warn" ? " attn" : ""));
+    b.type = "button";
+    b.id = "area-" + a.id;
+    var top = el("span", "tile-top");
+    var ic = el("span", "tile-icon");
+    ic.appendChild(icon(a.icon_paths));
+    top.appendChild(ic);
+    top.appendChild(data.pending ? badge("checking", "checking") : badge(a.state, tone));
+    b.appendChild(top);
+    b.appendChild(el("span", "tile-name", a.title));
+    b.appendChild(el("span", "tile-desc", a.rows.length + (a.rows.length === 1 ? " check" : " checks")));
+    if (a.stat && !data.pending) { b.appendChild(el("span", "tile-stat", a.stat)); }
+    b.setAttribute("aria-label", a.title + ": " + (data.pending ? "checking" : a.state));
+    b.addEventListener("click", function () { openSheet({ kind: "area", id: a.id }, b); });
+    return b;
+  }
+
+  // ---- sections: a tile per section; the sheet shows its items (data.sections, absent on an older server) ----
+  var prevSec = null, prevStrip = null;
+  function secAge(s) { return (s === null || s === undefined || isNaN(Number(s))) ? "" : "checked " + ago(Number(s)); }
+  function secButton(s) {
+    var w = secState(s.state), m = SEC_STATE[w];
+    var b = el("button", "tile sec-tile tone-" + m.tone + (w === "attention" ? " attn" : ""));
+    b.type = "button";
+    b.id = "sec-" + s.id;
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-controls", "dash-sheet");
+    b.appendChild(el("span", "sec-title", s.title));
+    b.appendChild(el("span", "sec-figure", s.figure));
+    var chk = w === "none" && s.label === "checking";
+    if (s.label && !chk) { b.appendChild(el("span", "sec-label", s.label)); }
+    // the connections themselves: up to five items with their own status, then "+N more" (the sheet has them all)
+    var its = Array.isArray(s.items) ? s.items.filter(function (x) { return x && x.name; }) : [];
+    if (its.length) {
+      var ul = el("span", "sec-items");
+      its.slice(0, 5).forEach(function (x) {
+        var iw = secState(x.state), row = el("span", "sec-item tone-" + SEC_STATE[iw].tone);
+        row.appendChild(el("span", "sec-dot", iw === "attention" ? "\u25B2" : "\u25CF"));
+        var body = el("span", "sec-item-body");
+        body.appendChild(el("span", "sec-item-name", String(x.name) + (x.figure ? ": " + String(x.figure) : "")));
+        if (x.detail) { body.appendChild(el("span", "sec-item-detail", String(x.detail))); }
+        row.appendChild(body);
+        ul.appendChild(row);
+      });
+      if (its.length > 5) { ul.appendChild(el("span", "sec-more", "+" + (its.length - 5) + " more")); }
+      b.appendChild(ul);
+    }
+    b.appendChild(secBadge(w, chk));
+    var age = secAge(s.age_s);
+    if (age) { b.appendChild(el("span", "sec-age", age)); }
+    b.setAttribute("aria-label", s.title + ": " + (s.figure || "no figure") + ", " + (chk ? "checking" : w) +
+                   (s.label && !chk ? ", " + s.label : "") + (age ? ", " + age : ""));
+    b.addEventListener("click", function () { openSheet({ kind: "section", id: s.id }, b); });
+    return b;
+  }
+  function renderPlugins(d) {
+    var list = Array.isArray(d.plugins) ? d.plugins : [];
+    var box = $("dash-plugin-list");
+    G.clear(box);
+    $("dash-plugins").hidden = list.length === 0;
+    $("plugins-count").textContent = list.length ? list.length + (list.length === 1 ? " plugin" : " plugins") : "";
+    list.forEach(function (p) {
+      box.appendChild(el("li", "", String(p.name) + " (" + String(p.marketplace) + ") " + String(p.version || "") + " " + (p.enabled ? "on" : "off")));
+    });
+  }
+  function renderSections(d) {
+    var list = Array.isArray(d.sections) ? d.sections : [];
+    var panel = $("dash-sections"), box = $("dash-sec-grid");
+    G.clear(box);
+    panel.hidden = list.length === 0;
+    $("sections-count").textContent = list.length ? list.length + (list.length === 1 ? " section" : " sections") : "";
+    list.forEach(function (s) { box.appendChild(secButton(s)); });
+    // announce a CHANGE of state only (not every poll, and not the first read), in a node of its own
+    var now = {}, said = [];
+    list.forEach(function (s) {
+      var w = secState(s.state);
+      now[s.id] = w;
+      if (prevSec && prevSec.hasOwnProperty(s.id) && prevSec[s.id] !== w) {
+        said.push(s.title + " is now " + w + ", was " + prevSec[s.id]);
+      }
+    });
+    prevSec = now;
+    // the strip: one state in words plus short text; absent key renders nothing
+    var ss = d.sections_summary, strip = $("sec-strip");
+    G.clear(strip);
+    if (ss && typeof ss === "object" && !Array.isArray(ss)) {
+      var sw = secState(ss.state), txt = ss.text ? String(ss.text) : "";
+      strip.hidden = false;
+      strip.appendChild(secBadge(sw));
+      if (txt) { strip.appendChild(el("span", "sec-strip-text", txt)); }
+      var sig = sw + "|" + txt;
+      if (prevStrip !== null && prevStrip !== sig) { said.push("Sections: " + sw + (txt ? ", " + txt : "")); }
+      prevStrip = sig;
+    } else {
+      strip.hidden = true;
+      prevStrip = null;
+    }
+    if (said.length) { $("sec-live").textContent = said.join(". "); }
+  }
+
+  function matches(t) {
+    var f = (data.filters || []).filter(function (x) { return x.id === filter; })[0];
+    if (f && f.words.indexOf(t.word) < 0) { return false; }
+    if (!query) { return true; }
+    return (t.name + " " + t.description).toLowerCase().indexOf(query) >= 0;
+  }
+  function renderTiles() {
+    var box = $("dash-tiles");
+    G.clear(box);
+    var shown = (data.tiles || []).filter(matches);
+    shown.forEach(function (t) { box.appendChild(tileButton(t)); });
+    var empty = $("dash-empty");
+    G.clear(empty);
+    empty.hidden = shown.length > 0;
+    if (!shown.length) {
+      empty.appendChild(el("p", "", query ? "No part matches “" + query + "”." : "Nothing in this view."));
+      var clr = el("button", "", "Show all parts");
+      clr.type = "button";
+      clr.addEventListener("click", function () { filter = "all"; query = ""; $("dash-search").value = ""; renderFilters(); renderTiles(); });
+      empty.appendChild(clr);
+    }
+  }
+  function renderFilters() {
+    var box = $("dash-filters");
+    G.clear(box);
+    (data.filters || []).forEach(function (f) {
+      var n = (data.tiles || []).filter(function (t) { return f.words.indexOf(t.word) >= 0; }).length;
+      var b = el("button", "chip");
+      b.type = "button";
+      b.setAttribute("aria-pressed", f.id === filter ? "true" : "false");
+      b.appendChild(el("span", "", f.label));
+      b.appendChild(el("span", "n", String(n)));
+      b.addEventListener("click", function () { filter = f.id; renderFilters(); renderTiles(); });
+      box.appendChild(b);
+    });
+  }
+
+  // keyboard focus sitting on a tile (sheet closed) survives the rebuild: note its id, refocus the same id after
+  function focusedTileId() {
+    var a = document.activeElement;
+    if (!a || !a.id) { return ""; }
+    var boxes = ["dash-sec-grid", "dash-tiles", "dash-areas"];
+    for (var i = 0; i < boxes.length; i++) { if ($(boxes[i]).contains(a)) { return a.id; } }
+    return "";
+  }
+  function render(d) {
+    var keepFocus = openId ? "" : focusedTileId();
+    data = d;
+    hero(d);
+    var words = {};
+    (d.tiles || []).forEach(function (t) { words[t.word] = (words[t.word] || 0) + 1; });
+    $("tiles-count").textContent = (d.tiles || []).length + " parts";
+    summaryChips($("tiles-summary"), d.pending ? {} : words, d.tile_words || {});
+    renderFilters();
+    renderTiles();
+    renderSections(d);
+    renderPlugins(d);
+    var abox = $("dash-areas");
+    G.clear(abox);
+    var states = {};
+    (d.areas || []).forEach(function (a) {
+      abox.appendChild(areaButton(a));
+      a.rows.forEach(function (r) { states[r.state] = (states[r.state] || 0) + 1; });
+    });
+    $("areas-count").textContent = (d.summary ? d.summary.total_checks : 0) + " checks";
+    summaryChips($("areas-summary"), d.pending ? {} : states, d.states || {});
+    var cr = d.claude_requests || { on: false };
+    var optin = $("live-optin");
+    optin.hidden = !cr.on;
+    optin.textContent = cr.on ? "Claude requests: on. Turn off with: " + realCmd(cr.disable) : "";
+    $("dash-foot").textContent = "gt " + d.version + " on " + d.platform +
+      ". This page shows status; it never runs a command.";
+    if (openId) { fillSheet(); }
+    else if (keepFocus && $(keepFocus) && document.activeElement !== $(keepFocus)) { $(keepFocus).focus({ preventScroll: true }); }
+  }
+
+  // ---- the detail sheet: the only place with actions ----------------------------------------------------
+  // "Run in the Console" (owner ruling, 2026-11-12): no queue. Inside the workbench the line goes to the Console's
+  // session and runs (its tool calls still ask there); outside it, the fix box above it (G.runBox) is the way.
+  function askPath(box, rowId, text) {
+    var wrap = el("div", "act");
+    if (!G.up) { wrap.show = function () {}; return wrap; }
+    var b = el("button", "", "Run in the Console");
+    b.type = "button";
+    var sayBox = el("p", "say");
+    sayBox.setAttribute("role", "status");
+    b.addEventListener("click", function () {
+      G.up({ gt: "run", q: ("Run this gt fix and tell me how it went: " + text).slice(0, 500) });
+      sayBox.textContent = "Sent to the Console: it runs there, and asks you before each tool call.";
+    });
+    wrap.appendChild(el("p", "optin", "Or have Claude run it in the Console:"));
+    wrap.appendChild(b);
+    wrap.appendChild(sayBox);
+    wrap.show = function () {};
+    box.appendChild(wrap);
+    return wrap;
+  }
+  var askers = [];
+  // the fix box (G.runBox, the shell's one helper): Run this in a terminal for a gt script, else Copy command
+  function actions(box, rowId, text, acts, title) {
+    var a = el("div", "act");
+    a.appendChild(G.runBox(realCmd(text), { title: title || rowId }));
+    box.appendChild(a);
+    if (acts.indexOf("ask") >= 0) {
+      askers.push(askPath(box, rowId, text));
+    } else {
+      var cr = data.claude_requests || {};
+      box.appendChild(el("p", "optin", "Claude requests from this page are off. Turn on with: " + (cr.enable || "")));
+      // ...or here, with a presence check whose dialog names this exact change (the only page route that flips it)
+      var optBox = el("div");
+      var optBtn = el("button", "", "Turn on here (confirm with Touch ID)");
+      optBtn.type = "button";
+      optBtn.addEventListener("click", function () {
+        G.change(optBox, "setting", { name: "ui_claude_requests", value: "on" }, {
+          done: function (r) { if (r && r.applied) { setTimeout(function () { location.reload(); }, 800); } }
+        });
+      });
+      box.appendChild(optBtn);
+      box.appendChild(optBox);
+    }
+  }
+  function rowCard(r) {
+    var info = (data.states || {})[r.state] || { tone: "unknown" };
+    var c = el("div", "rowcard tone-" + (data.pending ? "checking" : info.tone));
+    var h = el("div", "rowcard-head");
+    h.appendChild(data.pending ? badge("checking", "checking") : badge(r.state, info.tone));
+    h.appendChild(el("span", "rowcard-title", r.label));
+    c.appendChild(h);
+    c.appendChild(el("p", "rowcard-why", String(r.why || "").split("\n")[0]));
+    if ((r.actions || []).length) { actions(c, r.id, r.fix, r.actions, r.label + ": " + String(r.why || "").split("\n")[0]); }
+    else if (r.fix) { c.appendChild(el("p", "say", "Note: " + r.fix)); }
+    var more = [r.detail, r.source ? "From: " + r.source : "", "Check: " + r.id].filter(Boolean).join("\n");
+    var det = el("details");
+    det.appendChild(el("summary", "", "Show details"));
+    det.appendChild(el("p", "more", more));
+    c.appendChild(det);
+    return c;
+  }
+  // the link for one row of a tile's table, "" for plain text: a module's tile (an id that is not a built-in "_"
+  // tile, whose href is its own "/p/<id>") opens its page at that item ("&a=NAME", read by the shell). The template
+  // names no module (tests/test_gt_ui_dashboard.py), so it is the tile's own data that says so.
+  function itemHref(item, it) {
+    if (!item || typeof item.id !== "string" || !/^[a-z][a-z0-9-]{0,31}$/.test(item.id) || item.href !== "/p/" + item.id) { return ""; }
+    if (!it || typeof it.name !== "string" || it.name.length < 1 || it.name.length > 80) { return ""; }
+    try { return G.link(item.id) + "&a=" + encodeURIComponent(it.name); } catch (e) { return ""; }
+  }
+  function secBody(sheet, item) {
+    var w = secState(item.state);
+    sheet.appendChild(secBadge(w));
+    if (item.figure) { sheet.appendChild(el("p", "sec-figure", item.figure)); }
+    if (item.label) { sheet.appendChild(el("p", "sec-label", item.label)); }
+    var age = secAge(item.age_s);
+    if (age) { sheet.appendChild(el("p", "sec-age", age)); }
+    var items = Array.isArray(item.items) ? item.items : [];
+    if (items.length) {
+      var t = el("table", "sec-table");
+      t.appendChild(el("caption", "sr-only", item.title + ": items"));
+      var hr = el("tr");
+      ["Name", "Figure", "State", "Detail"].forEach(function (h) {
+        var th = el("th", "", h);
+        th.setAttribute("scope", "col");
+        hr.appendChild(th);
+      });
+      var thead = el("thead");
+      thead.appendChild(hr);
+      t.appendChild(thead);
+      var tb = el("tbody");
+      items.forEach(function (it) {
+        var tr = el("tr");
+        // an item may link to its page (the Set up tile): same-origin "/p/<id>" only, through G.link
+        var im = /^\/p\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(String(it.href || ""));
+        var ih = im ? G.link(im[1]) : itemHref(item, it);
+        if (ih) {
+          var nd = el("td"), ia = el("a", "", it.name);
+          ia.href = ih;
+          nd.appendChild(ia);
+          tr.appendChild(nd);
+        } else { tr.appendChild(el("td", "", it.name)); }
+        tr.appendChild(el("td", "", it.figure));
+        var sd = el("td");
+        sd.appendChild(secBadge(it.state));
+        tr.appendChild(sd);
+        tr.appendChild(el("td", "", it.detail));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      sheet.appendChild(t);
+    } else {
+      sheet.appendChild(el("p", "muted", "Nothing listed."));
+    }
+    var more = Number(item.more) || 0;
+    if (more > 0) { sheet.appendChild(el("p", "muted", "and " + more + " more")); }
+    // same-origin only: "/p/<id>" with a plain id, built with G.link (which adds the session token)
+    var m = /^\/p\/([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(String(item.href || ""));
+    if (m) {
+      var link = el("a", "btn", m[1] === "work" ? "Open the Work page" : "Open the " + item.title + " page");
+      link.id = "sheet-link";
+      link.href = G.link(m[1]);
+      sheet.appendChild(link);
+    }
+  }
+  function fillSheet() {
+    var sheet = $("dash-sheet");
+    askers = [];
+    var item = null, kind = openId.kind;
+    // the lookup runs on EVERY call (apply() re-calls this while a sheet is open); only a really missing id closes it
+    if (kind === "tile") {
+      item = (data.tiles || []).filter(function (t) { return t.id === openId.id; })[0];
+    } else if (kind === "section") {
+      item = (Array.isArray(data.sections) ? data.sections : []).filter(function (x) { return x.id === openId.id; })[0];
+    } else if (kind === "area") {
+      item = (data.areas || []).filter(function (a) { return a.id === openId.id; })[0];
+    }
+    if (!item) { closeSheet(); return; }
+    var keep = document.activeElement && sheet.contains(document.activeElement) ? document.activeElement.id : "";
+    G.clear(sheet);
+    var hd = el("div", "sheet-head");
+    if (kind !== "section") {
+      var ic = el("span", "tile-icon tone-" + (item.tone || ((data.states || {})[item.state] || {}).tone || "unknown"));
+      ic.appendChild(icon(item.icon_paths));
+      hd.appendChild(ic);
+    }
+    var h2 = el("h2", "", kind === "section" ? item.title : (item.name || item.title));
+    h2.id = "sheet-title";
+    hd.appendChild(h2);
+    var close = el("button", "", "Close");
+    close.type = "button";
+    close.id = "sheet-close";
+    close.setAttribute("aria-label", "Close details");
+    close.addEventListener("click", closeSheet);
+    hd.appendChild(close);
+    sheet.appendChild(hd);
+    if (kind === "section") {
+      secBody(sheet, item);
+      if (keep && $(keep)) { $(keep).focus(); }
+      return;
+    }
+    if (kind === "tile") {
+      sheet.appendChild(data.pending && item.installed ? badge("checking", "checking") : badge(item.word, item.tone));
+      sheet.appendChild(el("p", "", item.description));
+      if (item.version) { sheet.appendChild(el("p", "muted", "Version " + item.version)); }
+      if (item.page) {
+        var link = el("a", "btn", "Open its page");
+        link.href = G.link(item.page);
+        sheet.appendChild(link);
+      }
+    } else {
+      sheet.appendChild(data.pending ? badge("checking", "checking") : stateBadge(item.state));
+    }
+    var groups = {}, order = [];
+    item.rows.forEach(function (r) {
+      var g = kind === "tile" ? (r.area_title || "Checks") : item.title;
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(r);
+    });
+    order.forEach(function (g) {
+      var box = el("div", "group");
+      box.appendChild(el("h3", "", g));
+      groups[g].forEach(function (r) { box.appendChild(rowCard(r)); });
+      sheet.appendChild(box);
+    });
+    if (kind === "tile" && item.add) {
+      var addBox = el("div", "group");
+      addBox.appendChild(el("h3", "", "How to add it"));
+      actions(addBox, "tile:" + item.id, item.add, item.add_actions || ["copy", "terminal"], "Add " + item.name);
+      sheet.appendChild(addBox);
+    }
+    if (keep && $(keep)) { $(keep).focus(); }
+  }
+  function openSheet(which, from) {
+    openId = which;
+    opener = from;
+    fillSheet();
+    var sheet = $("dash-sheet");
+    sheet.hidden = false;
+    $("page").classList.add("open");
+    var wide = window.matchMedia("(min-width: 960px)").matches;
+    sheet.setAttribute("aria-modal", wide ? "false" : "true");
+    document.body.style.overflow = wide ? "" : "hidden";
+    var c = $("sheet-close");
+    if (c) { c.focus(); }
+  }
+  function closeSheet() {
+    openId = null;
+    askers = [];
+    $("dash-sheet").hidden = true;
+    $("page").classList.remove("open");
+    document.body.style.overflow = "";
+    if (opener && document.body.contains(opener)) { opener.focus(); }
+    else if (opener && opener.id && $(opener.id)) { $(opener.id).focus(); }
+  }
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && openId) { ev.preventDefault(); closeSheet(); }
+  });
+
+  // ---- loading: every read returns at once (from the saved status); refreshes happen behind the page -----
+  function apply(d) {
+    var c = d.cache || {};
+    render(d);
+    clearTimeout(refreshT);
+    var live = $("dash-live");
+    var stale = (d.areas || []).some(function (a) { return a.rows.some(function (r) { return r.stale_since; }); });
+    if (d.pending || c.refreshing) {
+      setBusy(true);
+      wasRefreshing = true;
+      live.className = "live busy";
+      var est = c.last_duration_s || (lastGatherMs() ? lastGatherMs() / 1000 : null);
+      var el = c.refresh_elapsed_s || 0;
+      countdown(est === null ? null : Math.max(0, est - el), el);
+      $("live-sub").textContent = d.pending
+        ? "No saved status yet: the first check is running. You can keep this page open."
+        : "Showing the saved status from " + c.as_of + " (" + ago(c.age_s) + ") while it updates. You can keep this page open.";
+      $("live-next").textContent = "";
+      refreshT = setTimeout(refreshPoll, document.visibilityState === "visible" ? 2000 : 15000);
+    } else {
+      setBusy(false);
+      if (c.last_duration_s) { remember(c.last_duration_s * 1000); }
+      live.className = stale ? "live slow" : "live";
+      $("live-main").textContent = (wasRefreshing ? "Updated at " : "Data as of ") + c.as_of;
+      wasRefreshing = false;
+      $("live-sub").textContent = stale
+        ? "The last update failed; rows marked stale show the last good result."
+        : "From the saved status, " + ago(c.age_s) + ".";
+      reloadBtn.textContent = "Check again";
+      var next = c.next_refresh_in_s === null || c.next_refresh_in_s === undefined ? 60 : c.next_refresh_in_s;
+      nextUpdate(next);
+      refreshT = setTimeout(refreshPoll, Math.max(2000, next * 1000) + (document.visibilityState === "visible" ? 0 : 15000));
+    }
+  }
+  // ---- ui_lock_landing: a 423 means this page needs the same one presence check as the Claude page -----------
+  function locked() {
+    clearTimeout(refreshT);
+    clearInterval(ticker);
+    setBusy(false);
+    $("page").hidden = true;
+    var host = $("dash-lock");
+    host.hidden = false;
+    G.lockCard(host, {
+      title: "The status page is locked",
+      why: "ui_lock_landing is on, so this page is hidden until you show it with one click. It then stays open for this browser session until it has had no action for a while.",
+      onUnlocked: function () {
+        G.clear(host);
+        host.hidden = true;
+        $("page").hidden = false;
+        setBusy(false);
+        load(false);
+      }
+    });
+  }
+  function readStatus(path) {
+    return G.read(path).then(function (r) {
+      if (r.status === 423) { locked(); return null; }
+      if (r.status !== 200) { throw new Error(r.data.error || ("HTTP " + r.status)); }
+      return r.data;
+    });
+  }
+  function refreshPoll() {
+    readStatus("/api/page/dashboard").then(function (d) { if (d) { apply(d); } }).catch(function (e) {
+      failed("Could not read the status: " + e.message);
+      refreshT = setTimeout(refreshPoll, 15000);
+    });
+  }
+  function load(fresh) {
+    if (!G.hasToken || busy) { return; }
+    readStatus("/api/page/dashboard" + (fresh ? "?fresh=1" : "")).then(function (d) {
+      if (!d) { return; }
+      apply(d);
+    }).catch(function (e) { failed("Could not read the status: " + e.message); });
+  }
+  reloadBtn.addEventListener("click", function () { load(true); });
+  window.addEventListener("gtui:reselect", function () {
+    if (busy) {
+      $("dash-live").classList.add("slow");
+      setTimeout(function () { $("dash-live").classList.remove("slow"); }, 400);
+      return;
+    }
+    load(true);
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && data) { clearTimeout(refreshT); refreshPoll(); }
+  });
+  $("dash-search").addEventListener("input", function (ev) {
+    query = String(ev.target.value || "").trim().toLowerCase();
+    if (data) { renderTiles(); }
+  });
+  if (G.hasToken) {
+    load(false);                                // first, so its busy guard does not stop it
+    setBusy(true);
+  } else {
+    setBusy(false);
+    $("dash-live").className = "live failed";
+    $("live-main").textContent = "No session token";
+    $("live-sub").textContent = "Open this page from the window gt_ui.py open (or the gt app) opens.";
+    reloadBtn.hidden = true;
+  }
+})();
+</script>

@@ -1,0 +1,73 @@
+/* gt-colours.css (0.23.0): the person's own colours (gt-colours.js), included at the end of shell.html's style.
+   Every rule hangs on html[data-tint~=name], so nothing here applies until that colour is chosen. Pages: the shell's
+   variables are changed on the body's children, never on the root and never on dialog.gt-card (the body's own child):
+   the approval dialog keeps the theme's colours. Console text (.cl, also GT Live and the preview): its --c-* variables;
+   .gt-plain is the hidden element the theme's colours are read from. */
+
+/* text */
+html[data-tint~="fg"] body > :not(dialog.gt-card) { --fg: var(--gt-c-fg); }
+:where(html[data-tint~="fg"] body > :not(dialog.gt-card)) { color: var(--fg); }
+html[data-tint~="fg"] body .cl.cl:not(.gt-plain) { --c-fg: var(--gt-c-fg) !important; }
+
+/* background */
+html[data-tint~="bg"] body { background: var(--gt-c-bg); }
+html[data-tint~="bg"] body > :not(dialog.gt-card) { --bg: var(--gt-c-bg); }
+html[data-tint~="bg"] body .cl.cl:not(.gt-plain) { --c-bg: var(--gt-c-bg) !important; }
+
+/* quiet text */
+html[data-tint~="dim"] body > :not(dialog.gt-card) { --muted: var(--gt-c-dim); }
+html[data-tint~="dim"] body .cl.cl:not(.gt-plain) { --c-dim: var(--gt-c-dim) !important; }
+
+/* links and headings (a heading in the "What I need from you" box and a suggestion keeps the box's colour) */
+html[data-tint~="link"] body > :not(dialog.gt-card) :is(a:not(.btn), h1, h2, h3, h4, button.gt-link) { color: var(--gt-c-link); }
+html[data-tint~="link"] body .cl.cl:not(.gt-plain) :is(a, h2, h3, .cl-md-h:not(.cl-need .cl-md-h), .cl-bn-head strong,
+  .cl-gp-link, .cl-sec:not(.cl-need):not(.cl-sug) > .cl-sec-h) { color: var(--gt-c-link); }
+
+/* your messages */
+html[data-tint~="user"] body .cl.cl:not(.gt-plain) { --c-user: var(--gt-c-user) !important; }
+
+/* the "What I need from you" box */
+html[data-tint~="need"] body .cl.cl:not(.gt-plain) { --c-need: var(--gt-c-need) !important;
+  --c-need-item: color-mix(in srgb, var(--gt-c-need) 45%, var(--c-fg)) !important; }
+
+/* panels */
+html[data-tint~="panel"] body > :not(dialog.gt-card) { --card: var(--gt-c-panel); --bg2: var(--gt-c-panel); }
+html[data-tint~="panel"] body .cl.cl:not(.gt-plain) { --c-panel: var(--gt-c-panel) !important; }
+
+/* borders */
+html[data-tint~="line"] body > :not(dialog.gt-card) { --line: var(--gt-c-line); }
+html[data-tint~="line"] body .cl.cl:not(.gt-plain) { --c-line: var(--gt-c-line) !important; --c-edge: var(--gt-c-line) !important; }
+
+/* commands and code (added and removed lines inside a block keep their own colour) */
+html[data-tint~="code"] body > :not(dialog.gt-card) :is(code, pre, .lv-pre) { color: var(--gt-c-code); }
+html[data-tint~="code"] body .cl.cl:not(.gt-plain) :is(code, pre) { color: var(--gt-c-code); }
+
+/* timestamps */
+html[data-tint~="ts"] body .cl.cl:not(.gt-plain) .cl-ts { color: var(--gt-c-ts); }
+
+/* added and removed lines */
+html[data-tint~="add"] body .cl.cl:not(.gt-plain) { --c-add: var(--gt-c-add) !important;
+  --c-add-bg: color-mix(in srgb, var(--gt-c-add) 14%, transparent) !important; }
+html[data-tint~="del"] body .cl.cl:not(.gt-plain) { --c-del: var(--gt-c-del) !important;
+  --c-del-bg: color-mix(in srgb, var(--gt-c-del) 14%, transparent) !important; }
+
+/* selection */
+html[data-tint~="sel"] body > :not(dialog.gt-card)::selection,
+html[data-tint~="sel"] body > :not(dialog.gt-card) ::selection { background: var(--gt-c-sel); }
+html[data-tint~="sel"] body .cl.cl:not(.gt-plain) { --c-sel: var(--gt-c-sel) !important; }
+
+/* search highlights */
+html[data-tint~="hit"] body > :not(dialog.gt-card) mark { background: var(--gt-c-hit); }
+html[data-tint~="hit"] body .cl.cl:not(.gt-plain) { --c-hit: var(--gt-c-hit) !important; }
+
+/* your message background */
+html[data-tint~="msg"] body .cl.cl:not(.gt-plain) { --c-msg: var(--gt-c-msg) !important; }
+
+/* each kind of console line */
+html[data-tint~="ans"] body .cl.cl:not(.gt-plain) :is(.k-answer, .k-answer .cl-gl, .k-answer .cl-body) { color: var(--gt-c-ans); }
+html[data-tint~="think"] body .cl.cl:not(.gt-plain) :is(.k-thinking, .k-thinking .cl-gl, .k-thinking .cl-body) { color: var(--gt-c-think); }
+html[data-tint~="tool"] body .cl.cl:not(.gt-plain) :is(.k-step, .k-step .cl-gl, .k-step .cl-body) { color: var(--gt-c-tool); }
+html[data-tint~="sys"] body .cl.cl:not(.gt-plain) :is(.k-system, .k-system .cl-gl, .k-system .cl-body) { color: var(--gt-c-sys); }
+html[data-tint~="err"] body .cl.cl:not(.gt-plain) :is(.k-error, .k-error .cl-gl, .k-error .cl-body, .cl-row.warn) { color: var(--gt-c-err); }
+html[data-tint~="note"] body .cl.cl:not(.gt-plain) :is(.k-local, .k-local .cl-gl, .k-local .cl-body) { color: var(--gt-c-note); }
+html[data-tint~="done"] body .cl.cl:not(.gt-plain) :is(.k-done, .k-end) { color: var(--gt-c-done); }

@@ -1,0 +1,67 @@
+{
+ "schema": 1,
+ "name": "new-lotr-connection",
+ "title": "Add a connection",
+ "guide": {
+  "item": "lotr-connection",
+  "page": "lotr",
+  "button": "Add a connection",
+  "order": 10,
+  "personas": [
+   "developer",
+   "operations"
+  ],
+  "settings": []
+ },
+ "steps": [
+  {
+   "id": "ask",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "service",
+     "type": "choice",
+     "label": "Service",
+     "help": "Select the external service to connect",
+     "required": true,
+     "choices": [
+      "github",
+      "jira",
+      "m365",
+      "url"
+     ]
+    },
+    {
+     "id": "id",
+     "type": "text",
+     "label": "Connection ID",
+     "help": "Identifier for the new connection",
+     "required": true,
+     "min_length": 1,
+     "max_length": 100,
+     "placeholder": "e.g. my-github-conn"
+    }
+   ]
+  },
+  {
+   "id": "add",
+   "kind": "change",
+   "change": "lotr-connect",
+   "payload": {
+    "service": "{{steps.ask.output.service}}",
+    "id": "{{steps.ask.output.id}}"
+   }
+  },
+  {
+   "id": "done",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "msg",
+     "type": "info",
+     "text": "Connection added. You can now use it in workflows."
+    }
+   ]
+  }
+ ]
+}

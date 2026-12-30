@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "name": "commit-with-checks",
+  "title": "Run every check, then commit",
+  "description": "Runs all the checks, lets you read the results, and commits only when you say yes and the checks have passed.",
+  "personas": [],
+  "say": "Run all the checks and commit if they pass.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "checks",
+      "kind": "run",
+      "title": "Run all the checks",
+      "script": "gt_allin.py",
+      "args": []
+    },
+    {
+      "id": "ok",
+      "kind": "you",
+      "title": "Read the checks and say yes to commit",
+      "message": "Read the check results above. Say yes only if you want to commit.",
+      "question": "Did the checks pass, and do you want to commit?"
+    },
+    {
+      "id": "commit",
+      "kind": "claude",
+      "title": "Commit if the checks passed",
+      "prompt": "Use /gt:gt-allin-commit to commit. Refuse without a passing receipt. The owner's answer: {{steps.ok.output}}"
+    }
+  ]
+}

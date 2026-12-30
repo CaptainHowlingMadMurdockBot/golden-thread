@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "name": "upgrade-vault",
+  "title": "Upgrade the vault",
+  "description": "Runs a health check, shows what the upgrade would change, applies it only after you approve, and then checks the vault.",
+  "personas": [],
+  "say": "Upgrade my vault to the latest version.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "doctor",
+      "kind": "run",
+      "title": "Run the health check",
+      "script": "gt_doctor.py",
+      "args": []
+    },
+    {
+      "id": "preview",
+      "kind": "run",
+      "title": "Show what the upgrade would change",
+      "script": "gt_upgrade.py",
+      "args": [
+        "preview",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "approve",
+      "kind": "you",
+      "title": "Approve the upgrade",
+      "message": "Read the pending migrations and merges above. Nothing has been changed yet. The next step applies all of them; stop the workflow here if you do not approve.",
+      "question": "Do you approve the upgrade? Answer yes to continue, or stop here to change nothing."
+    },
+    {
+      "id": "apply",
+      "kind": "run",
+      "title": "Apply the approved upgrade",
+      "script": "gt_upgrade.py",
+      "args": [
+        "run",
+        "--vault",
+        "{{vault}}"
+      ]
+    },
+    {
+      "id": "lint",
+      "kind": "run",
+      "title": "Check the vault after the upgrade",
+      "script": "gt_lint.py",
+      "args": [
+        "--vault",
+        "{{vault}}"
+      ]
+    }
+  ]
+}

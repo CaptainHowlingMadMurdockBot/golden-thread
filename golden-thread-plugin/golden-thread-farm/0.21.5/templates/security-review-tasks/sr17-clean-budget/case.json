@@ -1,0 +1,7 @@
+{
+  "id": "sr17-clean-budget",
+  "file": "spend_guard.py",
+  "language": "python",
+  "decoy": true,
+  "bugs": []
+}

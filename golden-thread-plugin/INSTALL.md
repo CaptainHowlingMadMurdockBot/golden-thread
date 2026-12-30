@@ -1,7 +1,7 @@
 # Golden Thread Plugin — Install Guide
 
 > **Reader:** installing for the first time, or verifying a fork
-> **Stamped for gt 0.22.1:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
+> **Stamped for gt 0.23.0:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
 
 **Requirements:** Python 3.8+, Claude Code (any version; 2.1.136 or newer uses the plugin hook route, 2.1.290 or newer is needed for the gt pane; below it the pane is neither asked about nor installed).
 
@@ -23,7 +23,7 @@ compact and the `auto_compact` busy check need 2.1.300). Then, in Claude Code:
 
 `gt-all` is a bundle: Claude Code installs gt and **every** module as dependencies, so there is nothing
 to pick plugin by plugin: gt-wiki, gt-flow, gt-usage, gt-visualize, gt-report-card, gt-watch, gt-demo,
-gt-pane, gt-lotr, gt-farm, gt-workflow and gt-recall. Installing a module turns none of its behaviour on (LOTR does
+gt-pane, gt-lotr, gt-farm, gt-workflow and gt-recall. Five more modules are off by default and you add them only if you want them: gt-bridge (an encrypted mailbox in a private Git repository so Claude sessions on different machines can message each other, with an optional runner, macOS only), gt-aiproxy (an optional single-backend translator that lets an OpenAI-shaped provider be the session's one main provider), gt-ai-translator (a shared loopback translator that runs a session on OpenAI, Gemini or a template-described provider) and gt-hermes (a memory provider and tool guard for a Hermes agent host; untested against a real Hermes host). The fifth is gt-dart (DART builds, a preview for macOS: an engine writes a change that your tests check and that waits for your yes; it needs gt-farm). Installing a module turns none of its behaviour on (LOTR does
 nothing until `lotr init`, farm needs an engine you set up). `gt@golden-thread-plugin` alone is the minimal
 install.
 
@@ -136,6 +136,18 @@ cd golden-thread-plugin
 bash install.sh
 ```
 
+The zip ships every plugin's newest release whole, including its packs, agents, workflows,
+`retired.json`, `module.json`, demo and templates, plus the bundles and the top-level files.
+Packaging regenerates and checks each plugin's `MANIFEST.json` in the staged copy, never in the
+source tree. The zip does not include `package.sh`, `build-docs.py`, tests, `dev`, `changelog.d`
+or `CLAUDE.md`. (Older zips left several of these out, and a zip install that created a vault
+exited 9 and rolled back.)
+
+`package.sh` is POSIX: it needs bash, Python 3 and `zip`, or Python's `zipfile` fallback under
+Git Bash. Windows has no separate packager. On Windows use the tester folder, or run
+`python3 dev/plugins.py stage OUT` from the repository to build the same staged tree into a
+folder; staging is pure Python.
+
 ---
 
 ## Option D — One-liner (no git required)
@@ -174,6 +186,7 @@ tree you have, with each one's state and why; at the time of writing they are:
 | `pane` | `gt-pane` | asked (0.21.0) | `/gt-pane:gt-pane` and `/gt-pane-buttons`: a 28-column pane of 12 plain-words buttons you can reorder, rename, add and remove (Claude Code 2.1.296 or newer; below it the module is off and the question is not asked) |
 | `farm` | `gt-farm` | **off** | `/gt-farm:gt-farm`, work packets for an external AI service |
 | `lotr` | `gt-lotr` | **off** | `/gt-lotr:gt-lotr`, one MCP gateway in front of GitHub, Jira, Microsoft 365 and others |
+| `dart` | `gt-dart` | **off** | `/gt-dart:gt-dart`, DART builds (preview, macOS); needs `farm` |
 | `workflow` | `gt-workflow` | **off** | `/gt-workflow:gt-workflow` (short form `/gt-workflow NAME`), saved chains of steps you own and run by name: gt tools, LOTR calls, a local engine, and the steps that wait for you or Claude |
 
 `farm` is off for a fresh install. A machine upgrading from a gt that shipped `/gt:gt-farm`
@@ -294,9 +307,9 @@ How much Claude may run without asking. Most of the friction in a session is app
 <!-- lockdown-chart:start -->
 | Level | Runs without a prompt | Still asks |
 |---|---|---|
-| **strict** | nothing added -- exactly what Claude Code asks today (default) | everything Claude Code asks today |
-| **trust local** | read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit | network, remote hosts, pushes, installs, deletes, anything not listed |
-| **trust network** | trust local, plus ssh/scp/rsync, git push/pull/fetch, web fetch; curl/wget and npm/pip/brew install while install_guard is on | any other shell command or edit outside the project |
+| **strict** | nothing is added: exactly Claude Code's default (its own prompts, and gt's tools ask too) | everything Claude Code asks today |
+| **trust local** | gt's read tools (vault, disk, LOTR find/read); read-only shell (ls, cat, grep, wc, ...) and git (status, log, diff, show, branch); edits in the project; running tests; git add/commit | network, remote hosts, pushes, installs, deletes, anything not listed |
+| **trust network** | trust local, plus web fetch; curl and npm/pip/brew install while install_guard is on | any other shell command or edit outside the project |
 | **insecure** | trust network, plus any shell command, any edit, web search | LOTR send/merge/delete still ask for consent |
 
 At every level above strict, Claude's Read tool is denied credential files (ssh keys, cloud and gh credentials, Claude Code's login, .env). That guards the Read tool only: from trust local up a shell command can still print a file, so Core rule 3 (no secret's value in the session) remains the line. These levels reduce prompts; they are not a security boundary.
@@ -449,7 +462,9 @@ Runs the whole sequence above — `install.sh`, then `fresh`, then `create-proje
 inside a throwaway home and checks that every file the manual names exists, that the
 hooks answer, and that the new vault lints clean. Nothing on your machine is touched.
 Run it before publishing a fork; to publish a versioned zip, run `bash package.sh` and
-attach `golden-thread-plugin.zip` to a release.
+attach `golden-thread-plugin.zip` to a release. To build and verify a tester folder from the
+same staging, run `python3 dev/make_tester_folder.py OUT --verify`: it proves the folder with a
+clean-HOME install.
 
 ### macOS: "Operation not permitted" writing the vault
 
@@ -480,6 +495,23 @@ interpreter that later disappears (a `brew upgrade`) shows as `badpath` in the w
 rather than letting every hook fail open. In your own terminal `python3` is untouched.
 
 See *Troubleshooting* in [`MANUAL.md`](MANUAL.md) for the same note.
+
+### macOS: Python in gt's sandbox (gt-farm's acceptance, 0.23.0)
+
+gt-farm's acceptance runs a project's tests inside gt's sandbox, whose PATH is fixed: `/usr/local/bin`, `/opt/homebrew/bin`,
+Apple's real developer tools (the Command Line Tools' or Xcode's `usr/bin`), then `/usr/bin:/bin:/usr/sbin:/sbin`. The first
+`python3` found is used, so Apple's Python works with no setup; for a newer one, install it with Homebrew or python.org.
+A Python under your home folder (a virtualenv, pyenv) cannot be read there. A broken `python3` early on the PATH hides the
+later ones: `/gt:gt-doctor`'s `sandbox-python` row names it. Nothing is installed or recorded; Linux and Windows are unchanged.
+
+### macOS: the gt window (0.23.0)
+
+The install builds the native console window (`~/.claude/golden-thread/bin/gt.app`, the gt icon in the Dock) on your
+Mac, from the source in the plugin cache, and prints one line: `gt window → ... (swift host, built here, ad-hoc
+signed)`, or `jxa host` on a Mac without the Xcode Command Line Tools, or `not built (...)`. The tools are optional:
+without any native window the console uses the clean Chrome window, and the install never fails over it. Nothing asks;
+`gt_ui_window.py check` and the doctor row `console-window` say what this Mac uses and why. An existing Console
+launcher is rebuilt in place. With integrity and `paranoid.seal_all` on, only the install builds the window.
 
 ---
 

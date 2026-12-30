@@ -1,11 +1,11 @@
 # Golden Thread — Getting Started
 
 > **Reader:** the first thirty minutes — the happy path only
-> **Stamped for gt 0.22.1:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
+> **Stamped for gt 0.23.0:** the counts and version numbers in this document are checked against the code at every release; the prose is re-read when the document is edited, not at every release.
 
 A guided walkthrough for your first session. Six steps, ~15 minutes (estimate; not yet timed on a clean machine).
 
-**Requirements:** Python 3.8+, Claude Code installed. Written against **gt v0.22.1**. The installer now asks its questions in order, security first (`bash install.sh --questions` lists them); answer them at the prompt or by flag. The last question can open the Getting started guide (`/gt:gt-help`).
+**Requirements:** Python 3.8+, Claude Code installed. Written against **gt v0.23.0**. The installer now asks its questions in order, security first (`bash install.sh --questions` lists them); answer them at the prompt or by flag. The last question can open the Getting started guide (`/gt:gt-help`).
 
 ---
 
@@ -43,6 +43,8 @@ plus each optional **module** that is on:
 - **`gt-report-card`** — the session report card at `/compact`
 - **`gt-flow`** — a picture of how your knowledge moved (`/gt-flow:gt-flow`)
 - **`gt-visualize`** — a 3D walkthrough of how a codebase works, or a code city of it (`/gt-visualize:gt-visualize`)
+- **`gt-workflow`** — save a chain of steps and run it by name (`/gt-workflow:gt-workflow`); it is
+  **off** by default: turn it on with `/gt:gt-setup`, then try `gt_workflow.py list`, `copy healthy`, `run healthy`, `runs`
 - **`gt-farm`** — work packets for an external AI; **off** unless you add it with
   `bash install.sh --with farm` (or had `/gt:gt-farm` before upgrading)
 

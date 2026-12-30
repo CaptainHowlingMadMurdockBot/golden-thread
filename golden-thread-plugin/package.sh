@@ -43,31 +43,17 @@ STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 rm -f "$ZIP"
 
+# WHAT SHIPS is defined once, in dev/plugins.py stage() (the same call dev/make_tester_folder.py
+# makes): every plugin's newest release WHOLE minus caches, the bundles, the docs and installers, and
+# a MANIFEST.json regenerated in this staged copy (never in the source tree) so it describes exactly
+# the files zipped. This script used to name sub-folders (skills scripts hooks ...) and so left out
+# packs/, agents/, workflows/, demo/, module.json, retired.json and the manifests: a zip install that
+# made a vault exited 9 (found 2026-11-21).
+python3 dev/plugins.py stage "$STAGE/$DIST" | sed 's/^/  /'
 LABEL=""
-while read -r plugin version name; do
-  mkdir -p "$STAGE/$DIST/$plugin/$version"
-  # hooks/ is NOT optional -- see note 2 above.
-  for dir in .claude-plugin skills scripts templates commands hooks help; do
-    [ -d "$plugin/$version/$dir" ] \
-      && cp -R "$plugin/$version/$dir" "$STAGE/$DIST/$plugin/$version/"
-  done
+while read -r _dir version name; do
   LABEL="${LABEL:+$LABEL, }$name $version"
 done <<< "$PLUGINS"
-
-# The gt-all bundle (0.22.0): install.sh --all-modules reads which modules "everything" means
-# from bundles/gt-all, so a zip install carries it too.
-[ -d bundles ] && cp -R bundles "$STAGE/$DIST/"
-
-# MANIFEST.json is deliberately NOT shipped: install.sh regenerates it against the
-# files it actually lays down, so a stale manifest in the zip would make the very
-# first component check report drift that does not exist.
-find "$STAGE" \( -name '__pycache__' -o -name '*.pyc' -o -name '.DS_Store' \) \
-     -exec rm -rf {} + 2>/dev/null || true
-
-# The docs a fresh machine needs in hand before it has a vault to read them from.
-for f in install.sh install.cmd selftest.sh README.md INSTALL.md ONBOARDING.md MANUAL.md; do
-  [ -f "$f" ] && cp "$f" "$STAGE/$DIST/"
-done
 chmod +x "$STAGE/$DIST/install.sh" "$STAGE/$DIST/selftest.sh" 2>/dev/null || true
 
 # zip/unzip when present; Python's zipfile otherwise (0.21.0) -- native Windows' Git Bash ships

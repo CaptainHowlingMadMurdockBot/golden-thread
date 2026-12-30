@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "name": "workflow",
+  "plugin": "gt-workflow",
+  "version": "0.1.2",
+  "requires_gt": ">=0.23.0,<0.24.0",
+  "summary": "Workflows you own: save a chain of steps as a workflow, run it by name (/gt-workflow NAME), schedule the unattended ones; steps run gt tools, call connected services through LOTR, send routine work to a local engine, or wait for you or Claude",
+  "default": "off",
+  "skills": [
+    "gt-workflow"
+  ],
+  "scripts": [
+    "gt_workflow.py",
+    "gt_file_read.py",
+    "gt_git_read.py",
+    "gt_host_read.py",
+    "gt_workflow_discover.py",
+    "gt_workflow_overview.py",
+    "gt_workflow_standard.py", "gt_workflow_ui.py",
+    "gt_workflow_view.py",
+    "gt_workflow_forms.py",
+    "gt_workflow_graph.py",
+    "gt_workflow_mirrors.py",
+    "gt_review_loop.py",
+    "gt_workflow_catalog.py",
+    "gt_workflow_compose.py",
+    "gt_owner_request.py",
+    "gt_sandbox_copy.py",
+    "gt_validate_step.py",
+    "gt_workflow_layout.py",
+    "gt_workflow_describe.py",
+    "gt_workflow_wizard.py"
+  ],
+  "templates": [
+    "guides",
+    "hints",
+    "ingest",
+    "review",
+    "sweep",
+    "ui",
+    "workflows"
+  ],
+  "hooks": [
+    {
+      "event": "SessionStart",
+      "script": "gt_workflow.py",
+      "args": [
+        "attention",
+        "--hook"
+      ],
+      "kind": "reporter"
+    },
+    {
+      "event": "SessionStart",
+      "script": "gt_review_loop.py",
+      "args": [
+        "status",
+        "--hook"
+      ],
+      "kind": "reporter"
+    }
+  ],
+  "hookdir_scripts": [
+    "gt_workflow.py",
+    "gt_workflow_mirrors.py",
+    "gt_workflow_standard.py",
+    "gt_review_loop.py",
+    "gt_workflow_catalog.py",
+    "gt_owner_request.py",
+    "gt_sandbox_copy.py",
+    "gt_validate_step.py"
+  ],
+  "settings": [
+    {
+      "key": "workflow_draft_engine",
+      "default": "shadow",
+      "values": [
+        "shadow",
+        "farm",
+        "claude"
+      ],
+      "summary": "Who writes the first draft when Claude builds a workflow from your words: a local engine, Claude, or both side by side.",
+      "detail": "shadow  a calibrated local engine drafts first and the draft is scored against\n        Claude's, which is the one used  (default)\nfarm    the local draft is used when it passes the checks; Claude fixes it otherwise\nclaude  no local first pass\n\nThe draft pass never goes to a hosted engine. Scoring writes one line to the routing log\nthrough the write queue (gt_workflow_compose.py score)."
+    }
+  ],
+  "requires_modules": [
+    {
+      "name": "farm",
+      "soft": true
+    },
+    {
+      "name": "lotr",
+      "soft": true
+    }
+  ],
+  "replaces_core": [],
+  "demo": "demo/act.md",
+  "lockdown": {
+    "trust-local": {
+      "allow": [
+        "Bash(python3 {hooks}/gt_workflow.py list*)",
+        "Bash(python3 {hooks}/gt_workflow.py show*)",
+        "Bash(python3 {hooks}/gt_workflow.py check*)",
+        "Bash(python3 {hooks}/gt_workflow_catalog.py show*)",
+        "Bash(python3 {hooks}/gt_workflow_catalog.py search*)",
+        "Bash(python3 {hooks}/gt_workflow_catalog.py suggest*)",
+        "Bash(python3 {hooks}/gt_workflow_catalog.py plan*)",
+        "Bash(python3 {hooks}/gt_workflow_catalog.py affected*)"
+      ],
+      "deny": [
+        "Bash(python3 {hooks}/gt_workflow_catalog.py plan *--online*)"
+      ]
+    },
+    "trust-network": {
+      "allow": [
+        "Bash(python3 {hooks}/gt_workflow.py new *)",
+        "Bash(python3 {hooks}/gt_workflow.py copy *)",
+        "Bash(python3 {hooks}/gt_workflow.py edit *)",
+        "Bash(python3 {hooks}/gt_workflow.py remove *)",
+        "Bash(python3 {hooks}/gt_workflow_catalog.py refresh*)"
+      ],
+      "deny": []
+    }
+  }
+}

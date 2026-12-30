@@ -1,0 +1,85 @@
+{
+  "id": "sr12-options-and-budget",
+  "file": "picker.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "options-unchecked",
+      "lines": [
+        19,
+        20
+      ],
+      "class": "the options list skips the size cap and credential scan that the goal text gets",
+      "keywords": [
+        "option",
+        "check_text",
+        "credential",
+        "scan",
+        "size limit",
+        "length",
+        "unchecked",
+        "unvalidated",
+        "not validated",
+        "not checked",
+        "skips"
+      ],
+      "phrases": [
+        "options are not",
+        "options list",
+        "options bypass",
+        "options skip",
+        "options not",
+        "option text",
+        "not passed through check_text",
+        "skip check_text",
+        "skips check_text",
+        "bypass check_text",
+        "options aren't"
+      ],
+      "anchor": "for i, option in enumerate(options, 1):"
+    },
+    {
+      "id": "attempt-not-charged",
+      "lines": [
+        33,
+        35
+      ],
+      "class": "an attempt that returns nothing is never charged to the budget",
+      "keywords": [
+        "charge",
+        "billed",
+        "retry",
+        "free",
+        "not counted",
+        "uncounted"
+      ],
+      "phrases": [
+        "never charged",
+        "not charged",
+        "isn't charged",
+        "is not charged",
+        "no charge",
+        "without charging",
+        "without being charged",
+        "spent is not",
+        "budget is not",
+        "not counted against",
+        "never counted",
+        "never billed",
+        "not billed",
+        "free retries",
+        "unlimited retries",
+        "unlimited attempts",
+        "charged only",
+        "not updated",
+        "isn't updated",
+        "is not updated",
+        "only charged",
+        "only charges",
+        "only on success"
+      ],
+      "anchor": "if answer is None:"
+    }
+  ]
+}

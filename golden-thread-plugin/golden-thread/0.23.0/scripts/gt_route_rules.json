@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "unsure_below": 0.6,
+  "max_depth": 2,
+  "ladder": ["script", "local-small", "local-large", "online-open", "haiku", "sonnet", "opus-medium", "opus-xhigh"],
+  "classes": {
+    "security_critical": {"route": "agent:opus", "effort": "xhigh", "start": "opus-xhigh", "floor": "opus-xhigh", "first_pass": "none", "note": "signing, approvals, secrets, auth: paid model directly, never lowered"},
+    "bug_fix": {"route": "agent:opus", "effort": "medium", "start": "opus-medium", "first_pass": "none; a failing test first", "note": "fix a bug in existing code: rework costs more than the cheaper tier saves (owner-reported 2026-11-10: Sonnet fixes kept producing bugs, Opus dropped them)"},
+    "code_build": {"route": "farm:agent", "effort": "medium", "start": "sonnet", "first_pass": "farm agent on a copy, paid model reviews the patch", "note": "implement, fix, refactor with tests"},
+    "text_work": {"route": "farm:ladder", "effort": "low", "start": "local-large", "first_pass": "farm ladder inline-reasoning, paid model does the delta", "note": "summaries, drafts, reviews of prose or diffs, counts"},
+    "mechanical": {"route": "script", "effort": "none", "start": "script", "first_pass": "script", "note": "rename, format, grep, list, count, copy, run a command"},
+    "outward_action": {"route": "direct", "effort": "main", "start": "main", "first_pass": "none", "note": "push, deploy, delete, send: main session, asks the owner"},
+    "unsure": {"route": "llm-decide", "effort": "none", "start": "local-small", "first_pass": "layer 2 small local model, else the next tier up", "note": "no confident match"}
+  },
+  "hard_overrides": [
+    {"id": "sec-signing", "class": "security_critical", "any": ["\\bsign(ing|ature)s?\\b", "\\bhmac\\b", "\\bmac[- ]verif", "\\bpasskey", "\\bwebauthn", "\\btouch ?id\\b", "\\bpresence\\b"]},
+    {"id": "sec-secrets", "class": "security_critical", "any": ["\\bsecrets?\\b", "\\bcredentials?\\b", "\\bapi[ _-]?keys?\\b", "\\btokens?\\b.*\\b(rotate|leak|store)", "\\bsops\\b", "\\bage key"]},
+    {"id": "sec-approval", "class": "security_critical", "any": ["\\bapproval", "\\bauthori[sz]", "\\breplay\\b", "\\block ?down\\b", "\\bpermission(s)? (model|rule)"]},
+    {"id": "sec-prod", "class": "outward_action", "any": ["\\bproduction\\b.*\\b(change|deploy|push)", "\\bdeploy (to )?prod", "\\bforce[- ]push\\b", "\\brm -rf\\b", "\\bdrop table\\b"]}
+  ],
+  "rules": [
+    {"id": "bug-fix", "class": "bug_fix", "any": ["\\bfix (the |a |this )?(bug|failing|failure|test|crash|error|issue|regression)s?\\b", "\\bregression\\b", "\\bbug\\b", "\\bbroken\\b", "\\bstill failing\\b", "\\breopen"], "weight": 3},
+    {"id": "build-implement", "class": "code_build", "any": ["\\bimplement\\b", "\\bbuild (a|the|an)\\b", "\\badd (a |the )?(feature|function|endpoint|command|flag)", "\\brefactor\\b", "\\bwrite (a )?(script|module|test)s?\\b"], "weight": 2},
+    {"id": "build-tests", "class": "code_build", "any": ["\\btests? (first|pass)", "\\bunit ?test"], "weight": 1},
+    {"id": "text-summary", "class": "text_work", "any": ["\\bsummari[sz]e\\b", "\\bsummary\\b", "\\bdraft\\b", "\\bexplain\\b", "\\bdescribe\\b", "\\bwrite up\\b", "\\bparaphrase\\b"], "weight": 2},
+    {"id": "text-review", "class": "text_work", "any": ["\\breview (the |this )?(diff|doc|page|text|plan)", "\\bproofread\\b", "\\bcompare\\b"], "weight": 2},
+    {"id": "mech-list", "class": "mechanical", "any": ["\\blist (the )?(files|folders|dirs)", "\\bgrep\\b", "\\bcount (the )?(lines|files)", "\\brename\\b", "\\bformat\\b", "\\bcopy (the )?file", "\\bwhat time\\b", "\\bls\\b"], "weight": 2},
+    {"id": "mech-run", "class": "mechanical", "any": ["\\brun (the )?(tests?|command|script)\\b", "\\bgit (status|log|diff)\\b"], "weight": 1},
+    {"id": "out-push", "class": "outward_action", "any": ["\\bgit push\\b", "\\bpush (it|the (branch|release))", "\\bpublish\\b", "\\bsend (the )?(mail|email|message)", "\\bdelete\\b", "\\bmerge\\b"], "weight": 2}
+  ]
+}

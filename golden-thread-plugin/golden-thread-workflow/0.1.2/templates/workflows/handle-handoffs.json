@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "name": "handle-handoffs",
+  "title": "Go through open handoffs",
+  "description": "Lists the open handoffs, then walks the owner through each open item one at a time.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Show me my open handoffs and let's go through them.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "list",
+      "kind": "run",
+      "title": "List the open handoffs",
+      "script": "gt_handoff_status.py",
+      "args": [
+        "list"
+      ]
+    },
+    {
+      "id": "handle",
+      "kind": "claude",
+      "title": "Go through each open item with the owner",
+      "prompt": "Use /gt:gt-handle handoff: take the owner through each open item one at a time."
+    }
+  ]
+}

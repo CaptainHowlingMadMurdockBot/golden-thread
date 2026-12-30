@@ -1,0 +1,27 @@
+{
+ "schema": 1,
+ "name": "allow-lotr-machine",
+ "title": "Allow a machine",
+ "guide": {
+  "page": "lotr",
+  "button": "Allow a machine"
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "Allowing another machine is done at a terminal you open yourself."
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "See what it takes: lotr enroll --help"
+    }
+   ]
+  }
+ ]
+}

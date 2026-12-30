@@ -1,0 +1,8 @@
+{
+  "name": "gt-dart",
+  "version": "0.2.0",
+  "description": "Golden Thread DART: build a change in your own git project with a hosted engine. Test first, one job at a time, run in a sandbox, held until you approve it.",
+  "author": {
+    "name": "Stacy Haven"
+  }
+}

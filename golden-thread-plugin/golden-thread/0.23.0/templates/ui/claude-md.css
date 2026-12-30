@@ -1,0 +1,91 @@
+/* Included into claude.html's style block at its include marker by gt_ui.render_page. The answer text (claude-md.js). */
+.cl-md p { margin: 0.65em 0; line-height: 1.3; white-space: pre-wrap; }
+.cl-md p.cl-md-h { margin: 0.8em 0 0.1em; }
+.cl-md ul, .cl-md ol { margin: 0.1em 0 0.65em 1.1em; padding: 0; line-height: 1.3; }
+.cl-md li { margin: 0; }
+.cl-md strong { color: var(--c-fg); font-weight: 700; }
+.cl-md code { background: none; border: 0; padding: 0 0.1em; color: var(--c-acc); }
+.cl-md-h { color: var(--c-acc); font-weight: 700; margin-top: 0.6em; }
+.cl-md-tw { overflow-x: auto; margin: 0.4em 0; }
+.cl-md-t { border-collapse: collapse; font-size: 0.95em; }
+.cl-md-t th, .cl-md-t td { border: 1px solid color-mix(in srgb, var(--c-fg) 35%, var(--c-bg)); padding: 0.3em 0.7em; text-align: left; vertical-align: top;
+  overflow-wrap: normal; }   /* words stay whole: a wide table scrolls in its own box */
+.cl-md-t th { background: var(--c-panel); color: var(--c-dim); font-weight: 600; }
+.cl-md .cl-num { color: var(--c-acc); font-weight: 700; }
+.cl-md .cl-warn { color: var(--c-hwarn, var(--c-warn)); font-weight: 700; }
+.cl-md .cl-hbad { color: var(--c-hbad, var(--c-bad)); font-weight: 700; }
+.cl-md .cl-hgood { color: var(--c-hgood, var(--c-ok)); font-weight: 700; }
+.cl-md .cl-h4 { color: var(--c-h4, #a371f7); font-weight: 700; }
+.cl-md .cl-h5 { color: var(--c-h5, #2fb8c4); font-weight: 700; }
+.cl-md .cl-h6 { color: var(--c-h6, #db61a2); font-weight: 700; }
+.cl-md .cl-h7 { color: var(--c-h7, #e3934b); font-weight: 700; }
+.cl-md .cl-h8 { color: var(--c-h8, #6c9eff); font-weight: 700; }
+.cl-md .cl-h9 { color: var(--c-h9, #8fbc5a); font-weight: 700; }
+.cl-md .cl-h10 { color: var(--c-h10, #b08968); font-weight: 700; }
+.cl-facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.2em 1.2em; margin: 0.45em 0; }
+.cl-fl { color: var(--c-dim); }
+.cl-fv { color: var(--c-fg); }
+.cl-fv .cl-num { color: var(--c-acc); font-weight: 700; }
+.cl-fv .cl-warn { color: var(--c-hwarn, var(--c-warn)); font-weight: 700; }
+.cl-fv .cl-hbad { color: var(--c-hbad, var(--c-bad)); font-weight: 700; }
+.cl-fv .cl-hgood { color: var(--c-hgood, var(--c-ok)); font-weight: 700; }
+.cl-fv .cl-h4 { color: var(--c-h4, #a371f7); font-weight: 700; }
+.cl-fv .cl-h5 { color: var(--c-h5, #2fb8c4); font-weight: 700; }
+.cl-fv .cl-h6 { color: var(--c-h6, #db61a2); font-weight: 700; }
+.cl-fv .cl-h7 { color: var(--c-h7, #e3934b); font-weight: 700; }
+.cl-fv .cl-h8 { color: var(--c-h8, #6c9eff); font-weight: 700; }
+.cl-fv .cl-h9 { color: var(--c-h9, #8fbc5a); font-weight: 700; }
+.cl-fv .cl-h10 { color: var(--c-h10, #b08968); font-weight: 700; }
+.cl-md .cl-term { border-bottom: 1px dotted var(--c-dim); cursor: help; }
+/* reading comfort (design 23 item 3): line width and the highlight switch, both from Appearance */
+.cl[data-width="narrow"] .cl-md, .cl[data-width="narrow"] .cl-facts { max-width: 72ch; }
+.cl[data-width="wide"] .cl-md, .cl[data-width="wide"] .cl-facts { max-width: 110ch; }
+.cl.nohl .cl-num, .cl.nohl .cl-warn, .cl.nohl .cl-hbad, .cl.nohl .cl-hgood, .cl.nohl .cl-h4, .cl.nohl .cl-h5, .cl.nohl .cl-h6, .cl.nohl .cl-h7, .cl.nohl .cl-h8, .cl.nohl .cl-h9, .cl.nohl .cl-h10 { color: inherit; font-weight: inherit; }
+/* long answers (rule 7): sections behind toggles, inside the reader's line width; nothing here scrolls the page sideways */
+.cl-secs { min-width: 0; }
+.cl[data-width="narrow"] .cl-secs { max-width: 72ch; }
+.cl[data-width="wide"] .cl-secs { max-width: 110ch; }
+.cl-sec { margin: 0.3em 0; padding-left: 0.6em; border-left: 2px solid var(--c-edge); }
+.cl-sec.open { border-left-color: var(--c-acc); }
+.cl .cl-sec-h { display: flex; align-items: baseline; gap: 0.5em; width: 100%; min-height: 0; padding: 0.15em 0; border: 0; background: transparent;
+  color: var(--c-acc); font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.cl-sec-t { flex: 1 1 auto; min-width: 0; }
+.cl-sec-n { flex: 0 0 auto; color: var(--c-dim); font-weight: 400; font-size: 0.9em; white-space: nowrap; }
+.cl-sec-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.9em; margin: 0.4em 0 0.2em; color: var(--c-dim); font-size: 0.9em; }
+.cl .cl-sec-all { min-height: 0; padding: 0 0.3em; border: 0; background: transparent; color: var(--c-acc); font: inherit; cursor: pointer; }
+.cl-md .cl-block { max-width: 100%; }
+.cl-md a { color: var(--c-acc); text-decoration: underline; }
+.cl-md a, .cl-md .cl-host { unicode-bidi: isolate; }
+.cl-md blockquote { margin: 0.35em 0; padding: 0 0 0 0.8em; border-left: 3px solid var(--c-edge); color: var(--c-dim); }
+.cl-md hr { border: 0; border-top: 1px solid var(--c-edge); margin: 0.6em 0; }
+.cl-codebox { position: relative; margin: 0.35em 0; }
+.cl-codebox > pre { padding-right: 2.2em; }
+.cl .cl-codecopy { position: absolute; top: 0; right: 0; min-height: 1.5rem; width: 1.75rem; opacity: 0.6; }
+.cl-codebox:hover > .cl-codecopy, .cl .cl-codecopy:focus-visible { opacity: 1; }
+/* what the reader is asked to give: a left bar, so it is never missed. --c-need, --c-need-item, --c-sug and --c-ver
+   are the reader's to set (user.css); each has a default here */
+.cl .cl-need { border: 0; border-left: 3px solid var(--c-need, var(--c-acc)); border-radius: 0; padding: 0.2em 0 0.2em 0.8em; margin: 0.65em 0; }
+.cl .cl-need > .cl-md > p:first-child, .cl .cl-need > .cl-md > p:first-child strong, .cl .cl-need > .cl-sec-h { color: var(--c-need, var(--c-acc)); font-weight: 700; }
+.cl .cl-need li { color: var(--c-need-item, color-mix(in srgb, #2fd0dc 45%, var(--c-fg))); }
+.cl .cl-need li strong { color: inherit; }
+.cl .cl-sug { border-left: 3px solid var(--c-sug, var(--c-ok)); padding: 0.05em 0 0.05em 0.7em; margin: 0.4em 0; }
+.cl .cl-sug > .cl-md > p:first-child strong, .cl .cl-sug > .cl-sec-h { color: var(--c-sug, var(--c-ok)); }
+.cl-ver { display: inline-block; border: 1px solid var(--c-ver, var(--c-ok)); color: var(--c-ver, var(--c-ok)); border-radius: 999rem;
+  padding: 0 0.6em; font-size: 0.9em; line-height: 1.35; white-space: nowrap; }
+.cl-ver.no { border-color: var(--c-warn); color: var(--c-warn); }
+/* folds, notes and an answered question */
+.cl-det { color: var(--c-dim); }
+.cl-det > summary { cursor: pointer; }
+/* anything that opens lights up under the pointer, as in the terminal (owner, 2026-12-01) */
+.cl .cl-fold:hover, .cl .cl-det > summary:hover, .cl .cl-sec-h:hover { color: var(--c-acc); background: var(--c-panel); cursor: pointer; }
+.cl-det > :not(summary) { margin-left: 2.4em; }
+.cl-det div.cl-note { border-left: 3px solid var(--c-line); padding-left: 0.7em; margin-top: 0.3em; margin-bottom: 0.3em; }
+.cl-askh { color: var(--c-need, var(--c-acc)); font-weight: 700; }
+.cl-opts { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.cl-opt { border: 1px solid var(--c-line); border-radius: 999rem; padding: 0 0.7em; color: var(--c-dim); }
+.cl-opt.on { border-color: var(--c-ok); color: var(--c-fg); }
+/* a question or an approval waiting on the reader; a failed result; what sits under a fold's heading */
+.cl .k-approval .cl-body { border: 1px solid var(--c-need, var(--c-acc)); border-left-width: 5px; border-radius: 6px; padding: 0.3em 0.8em; }
+.cl-res.err::before { content: "\2717 failed"; color: var(--c-bad); }
+.cl-res.err > :not(button) { color: var(--c-bad); }
+.cl-under { margin-left: 2.4em; }

@@ -1,0 +1,34 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 340,
+   "sha256": "a963927b94139e2e830af2d24435cf1cff46536f9865f2b9bf9865bf762c8ace"
+  },
+  "demo/act.md": {
+   "bytes": 738,
+   "sha256": "fad9baf8a65af11cab2a5c01bee830c18bbff23990a2383264516c36d9d0db20"
+  },
+  "help/artifacts/flow.html": {
+   "bytes": 11182,
+   "sha256": "c9b7334fa027da88eaa4e412013db2b166454ea4512d0f65e867bce9b69df666"
+  },
+  "help/help-data-flow.js": {
+   "bytes": 85228,
+   "sha256": "f2ad00f99416ead115e5b6a0b2bea9029685a40f530018a9ea9427734f250a94"
+  },
+  "module.json": {
+   "bytes": 645,
+   "sha256": "08f1901e301b90d0a78f4032e77d959867b3b3a62e7ed2824cffe6fbba4112b1"
+  },
+  "scripts/gt_flow.py": {
+   "bytes": 41700,
+   "sha256": "2a080660abd5400e31f33753dcf9f1f53fa06de7690b231b2e47b748622518bd"
+  },
+  "skills/gt-flow/SKILL.md": {
+   "bytes": 5941,
+   "sha256": "64cacf4541d8b3107acd37a6a2bbbcf0ec945a3d21ee00f255b3630c7b17d76b"
+  }
+ },
+ "generated": "2026-12-29T12:50:43",
+ "version": "0.21.2"
+}

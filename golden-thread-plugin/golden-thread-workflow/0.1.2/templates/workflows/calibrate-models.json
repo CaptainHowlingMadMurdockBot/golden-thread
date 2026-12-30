@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "name": "calibrate-models",
+  "title": "Check which model suits each stage",
+  "description": "Runs a calibration that tests the models on each stage and shows a verdict for each one. Nothing changes until you pick which verdicts to apply.",
+  "personas": [],
+  "say": "Calibrate my models and show me the verdicts.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "agree",
+      "kind": "you",
+      "title": "Agree to spend on a calibration run",
+      "message": "A calibration run calls the models many times and costs money. Go on only if you agree to that spend."
+    },
+    {
+      "id": "calibrate",
+      "kind": "claude",
+      "title": "Run the calibration and show the verdicts",
+      "prompt": "Use /gt:gt-calibrate and show the verdict for each stage. Apply nothing."
+    },
+    {
+      "id": "pick",
+      "kind": "you",
+      "title": "Pick which verdicts to apply",
+      "message": "Read the verdict for each stage and pick which ones to apply. Nothing has been changed yet."
+    }
+  ]
+}

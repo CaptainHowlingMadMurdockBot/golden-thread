@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "name": "start-dba",
+ "title": "Get started",
+ "guide": {
+  "page": "overview",
+  "button": "Get started",
+  "personas": [
+   "dba"
+  ]
+ },
+ "steps": [
+  {
+   "id": "read",
+   "kind": "form",
+   "fields": [
+    {
+     "id": "n1",
+     "type": "info",
+     "text": "To load a project at the start of a session, type /gt:gt-open"
+    },
+    {
+     "id": "n2",
+     "type": "info",
+     "text": "To look something up in your notes, type /gt:gt-query"
+    },
+    {
+     "id": "n3",
+     "type": "info",
+     "text": "To see how any command works, type /gt:gt-help"
+    }
+   ]
+  }
+ ]
+}

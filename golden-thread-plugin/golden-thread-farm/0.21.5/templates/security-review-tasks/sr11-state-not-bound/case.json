@@ -1,0 +1,46 @@
+{
+  "id": "sr11-state-not-bound",
+  "file": "resume_job.py",
+  "language": "python",
+  "decoy": false,
+  "bugs": [
+    {
+      "id": "state-not-bound",
+      "lines": [
+        25,
+        26
+      ],
+      "class": "saved state is trusted without checking it belongs to this step and these inputs",
+      "keywords": [
+        "bound",
+        "bind",
+        "step id",
+        "step_id",
+        "mismatch",
+        "tamper",
+        "belongs",
+        "hash",
+        "verif",
+        "another step",
+        "different step"
+      ],
+      "phrases": [
+        "not tied",
+        "not bound",
+        "never checks",
+        "doesn't check",
+        "does not check",
+        "without checking",
+        "without verifying",
+        "without validating",
+        "another step's",
+        "different step's",
+        "state from another",
+        "other step's",
+        "wrong step",
+        "any step"
+      ],
+      "anchor": "if state and state.get(\"status\") == \"done\":"
+    }
+  ]
+}

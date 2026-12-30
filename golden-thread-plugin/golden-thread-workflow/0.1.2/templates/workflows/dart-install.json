@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "name": "dart-install",
+  "title": "DART: merge and install here",
+  "description": "Merge the tested build and install it on this Mac.",
+  "say": "merge and install the DART build",
+  "tags": [
+    "build",
+    "dart"
+  ],
+  "personas": [
+    "developer"
+  ],
+  "inputs": [
+    {
+      "name": "commit",
+      "type": "string",
+      "required": true,
+      "prompt": "Which tested commit?"
+    }
+  ],
+  "steps": [
+    {
+      "id": "gate",
+      "kind": "claude",
+      "title": "Confirm it was tested",
+      "prompt": "Confirm the tests for commit {{inputs.commit}} passed: run the affected test files one by one, each with a time limit, so a hung file is named. A Windows test VM must install the same tree as a new user (install.sh, gt_doctor.py, the changed tests). If not, say so and stop."
+    },
+    {
+      "id": "merge",
+      "kind": "you",
+      "title": "Approve merge and install",
+      "message": "Merge commit {{inputs.commit}} and install it on this Mac?",
+      "choices": [
+        "go on",
+        "stop"
+      ],
+      "stop_choices": [
+        "stop"
+      ]
+    },
+    {
+      "id": "install",
+      "kind": "claude",
+      "title": "Merge and install",
+      "prompt": "Only if approved: run install.sh from the build worktree with --vault, then gt_doctor.py. A missing-hook-script or manifest warning is a stop. Tell the owner to restart Claude Code."
+    }
+  ],
+  "notes": [
+    "Nothing is merged or installed without your answer."
+  ],
+  "source": "description",
+  "created": "2026-12-21"
+}

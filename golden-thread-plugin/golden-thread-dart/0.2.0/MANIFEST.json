@@ -1,0 +1,402 @@
+{
+ "files": {
+  ".claude-plugin/plugin.json": {
+   "bytes": 268,
+   "sha256": "37a47e64f8db448b2598d150ef77e0d9533770d72720178c0e9810afad940f79"
+  },
+  "help/help-data-dart.js": {
+   "bytes": 4890,
+   "sha256": "7068a48c088f4903faf98e6cb1111b7355b16cc1f315117514dab448c643f40b"
+  },
+  "module.json": {
+   "bytes": 4819,
+   "sha256": "4a518321f08edc015d82842863e1d535880fbc61fb77fb511d74e0543f009053"
+  },
+  "scripts/affected_tests.py": {
+   "bytes": 3816,
+   "sha256": "2f43a888300ae7289bb66f93c774a2756a0f930fe32f3c92546771715f781232"
+  },
+  "scripts/agent_spawn_guard.py": {
+   "bytes": 16900,
+   "sha256": "1735103f267edb3191998b704f2a8c00e8be3723c6705675a421eb70936fc7b0"
+  },
+  "scripts/check_flow.py": {
+   "bytes": 2789,
+   "sha256": "b24fbb464f7df13a08b3349ce544c301b8e0638de1b9a36e2f9d06e48d9feb2e"
+  },
+  "scripts/check_hidden.py": {
+   "bytes": 10671,
+   "sha256": "dc3744d1d690a966f8d137202f40e048ee19c45ec4668679dae635f13c3d3d64"
+  },
+  "scripts/com.goldenthread.dart-check.plist": {
+   "bytes": 862,
+   "sha256": "27bd9e126f1603b4846e2bbba5a5dc5832a1b8a688f3020a323378c191579739"
+  },
+  "scripts/dart.py": {
+   "bytes": 67846,
+   "sha256": "ce3c96acef8a7aa67796ad5c85be9e2bb76a9abf4a929a509307362882b40572"
+  },
+  "scripts/dart_canary.py": {
+   "bytes": 15561,
+   "sha256": "d7013f9c7190c0f6baa172e927a439f46a7e673b1c147e984f8c86b3ab56f1db"
+  },
+  "scripts/dart_canary_record.py": {
+   "bytes": 5066,
+   "sha256": "dfcfeb064505d30db29a033f054652d96e7acc506de7c36ca2451d96d2cb2e9b"
+  },
+  "scripts/dart_canary_replay.py": {
+   "bytes": 7012,
+   "sha256": "1c05b2f653ace467c1d581c01e4bcd964281de13a8134e9f39f243d271b6148e"
+  },
+  "scripts/dart_chain.py": {
+   "bytes": 2493,
+   "sha256": "1ddd509f643bbd156b11baaa82448384e86f0439673d65b068bc4b73c6d843b3"
+  },
+  "scripts/dart_check.py": {
+   "bytes": 5270,
+   "sha256": "377ca4166240169d4f0bace738b85fe1e2e02430335d771c649600714a1b52c4"
+  },
+  "scripts/dart_claude_budget.py": {
+   "bytes": 5588,
+   "sha256": "1b76b9b50008cc9dada3ff3b7263ce29a558f11a9a8f8e16b0522a9543703c29"
+  },
+  "scripts/dart_coord.py": {
+   "bytes": 14226,
+   "sha256": "7726eff7900f9d00dbeb063eaa954603429ec7644bf18012e1bb29b7fc5f2af9"
+  },
+  "scripts/dart_drive.py": {
+   "bytes": 48164,
+   "sha256": "63cc69728cfccbfeb260a7d61f2daf2ed6bd958fc360e5c81a59947d53437d12"
+  },
+  "scripts/dart_evaluate.py": {
+   "bytes": 3587,
+   "sha256": "90851b8fdeaed38c8e14e8d57a1475b1696b61438f2f61d19e3f98fcf9152bbc"
+  },
+  "scripts/dart_excerpts.py": {
+   "bytes": 6777,
+   "sha256": "5ae931ff54d28f32abb2cca7c37ae511ed45c16be461f1540c457d056845db62"
+  },
+  "scripts/dart_feed.py": {
+   "bytes": 30343,
+   "sha256": "82287cea5492f0b6b9afbd66009df5202d2151f23bc7ff2622cd816bcb74f2ea"
+  },
+  "scripts/dart_flow.py": {
+   "bytes": 1305,
+   "sha256": "26242240bda19f63947dcaac0b0bb7ceef1d84f78b8d3ffdcb778e2744b17a0a"
+  },
+  "scripts/dart_gate.py": {
+   "bytes": 28463,
+   "sha256": "2bdb65e3e5002c1d85df22f270c0461cfc17b6c7525e9b34fe1605c05dcf515f"
+  },
+  "scripts/dart_heal.py": {
+   "bytes": 7433,
+   "sha256": "98c4544d4c7d15ae229d4abd5afc32d499dbda0759fc53b8e0d1251534aad4f1"
+  },
+  "scripts/dart_item.py": {
+   "bytes": 12141,
+   "sha256": "e547f39612928d79234e22bd66732865704d743a14cf13e1e2661d4e0e1b5e65"
+  },
+  "scripts/dart_jobs.py": {
+   "bytes": 11573,
+   "sha256": "347e0e4235ce5a610e35c413a598c4223352c4f4109a3244b3b8bfeb366cf5b6"
+  },
+  "scripts/dart_judgement.py": {
+   "bytes": 7492,
+   "sha256": "c8f417afdc8b0ca3c9141e7c3fe7bc8e77164ead4a8fb702d17c1618e45cbbe1"
+  },
+  "scripts/dart_lane.py": {
+   "bytes": 6457,
+   "sha256": "7b3b8aee9dcf810c642ff253bff3a3c0a2f2050fab1f6a382f6170bb788e6c37"
+  },
+  "scripts/dart_launch.py": {
+   "bytes": 5907,
+   "sha256": "5ac3c0f72b44198a177bc40e8bc727b2688becdae7a92bdea29dc46f3a84fcff"
+  },
+  "scripts/dart_line.py": {
+   "bytes": 31976,
+   "sha256": "81fe8c70791f20692577e6b74dd92c1d1408c6f3b3efd533625a12ba1c9b19f9"
+  },
+  "scripts/dart_lint.py": {
+   "bytes": 4343,
+   "sha256": "59c6c11b1557c42a6af27b164d507d9a4d9e1dd35d7848524b69ca2c58a6579b"
+  },
+  "scripts/dart_manifest.py": {
+   "bytes": 2706,
+   "sha256": "551314986843cf484fa791dc6ae2881e65dfd512ea8485ef31604ce1b0c78f88"
+  },
+  "scripts/dart_merge.py": {
+   "bytes": 17938,
+   "sha256": "39a2fe70562dcc71b7c9067e857a7bcba5ea313ff28b61ce1f2c25b2001557ee"
+  },
+  "scripts/dart_off.py": {
+   "bytes": 6022,
+   "sha256": "862c119b486b60a093aedb5e3022a0e454adde633a2f05c6ddcf52d0a45357bb"
+  },
+  "scripts/dart_optimize.py": {
+   "bytes": 16570,
+   "sha256": "5f5c65e5dbd0a3e9f9a03ef355861e4dfe16313345dd731374b4170c2fe0f79e"
+  },
+  "scripts/dart_preflight.py": {
+   "bytes": 23627,
+   "sha256": "6d16f8bcec780c2b5d500e5e3b0abdca2a85d3a43ac910af01580c04324b7ba5"
+  },
+  "scripts/dart_prior.py": {
+   "bytes": 2918,
+   "sha256": "32b21a2cd2d8379a67668044d090751fd9190905d11656e21fa7f126f7017ff3"
+  },
+  "scripts/dart_queue_builder.py": {
+   "bytes": 17363,
+   "sha256": "fa2f36dbd7a728f27488cec33cc9983173870ec163853e4de968def94dbff0f9"
+  },
+  "scripts/dart_reconcile.py": {
+   "bytes": 16790,
+   "sha256": "cab8c2c62023b455c79c1b13d834ccf51d8bfab450c5f03f6d8f556e2951ccd8"
+  },
+  "scripts/dart_record.py": {
+   "bytes": 3422,
+   "sha256": "a0205ce689bce39418cb5e2779105d70949681cf90e934b4ec3d5300632fca54"
+  },
+  "scripts/dart_registry.py": {
+   "bytes": 2514,
+   "sha256": "59628d07b2997496b22ace47ecb5a04fe6cc21f3e3737fa1ca5fe4d13bb18b03"
+  },
+  "scripts/dart_release_check.py": {
+   "bytes": 3804,
+   "sha256": "9f6826ef75eef702d717649f7687cfb58416704c92f4f3b04811139ede403202"
+  },
+  "scripts/dart_remedy.py": {
+   "bytes": 12946,
+   "sha256": "6e96b6e53b7315ba7935208431e149396c26119dd722afb320ce13dac5627fef"
+  },
+  "scripts/dart_repair.py": {
+   "bytes": 12163,
+   "sha256": "4f7b85221c0c2e9ed1b56264fb78902adef02ba0dd0f7bdf6aa4800becf2cd1e"
+  },
+  "scripts/dart_repair_observe.py": {
+   "bytes": 5493,
+   "sha256": "6933a6d163885d8ba6ae234ac2c6f1b855f27515a7b60ceac90917533715c36c"
+  },
+  "scripts/dart_repair_proof.py": {
+   "bytes": 5645,
+   "sha256": "f665294eb3c9bc4fedb7645951f192ef330c7fe1935e07cfb57c63b740ed595d"
+  },
+  "scripts/dart_repair_regress.py": {
+   "bytes": 3954,
+   "sha256": "dfceb84dfb56e9d91d59c1fe6cc3e1ded57033a0e7c95e2af29652dfa08c0f39"
+  },
+  "scripts/dart_repair_release.py": {
+   "bytes": 6499,
+   "sha256": "3f84a3aad63dcf2c6f6332b287a8cfe18c06de0c2bb3e984286d07b1150e7f41"
+  },
+  "scripts/dart_repair_scope.py": {
+   "bytes": 6873,
+   "sha256": "b385522a05822d1bfaf87f7036762e55fe6612ed2be4be46f1d39102646c44c2"
+  },
+  "scripts/dart_repair_state.py": {
+   "bytes": 6834,
+   "sha256": "45f337192e8229c8d60636cf5dac74355f2e26fc88c91597f41814c17606c3cf"
+  },
+  "scripts/dart_stage_store.py": {
+   "bytes": 5400,
+   "sha256": "c04da0b5868151fedeea107a101f60a060e4ada6da07e9b2f02a67ceb0023b4d"
+  },
+  "scripts/dart_stages.py": {
+   "bytes": 1530,
+   "sha256": "d381ec6908a3b8f1f664d31a058773dd5808cefeedfc69dcfb6c3f032a3b1fad"
+  },
+  "scripts/dart_step.py": {
+   "bytes": 190973,
+   "sha256": "f1c45619df89b4f110e66c6385eaad650ca57707ea9a096f7a34c5e298772bbd"
+  },
+  "scripts/dart_supervisor.py": {
+   "bytes": 21773,
+   "sha256": "956e3d06a6bd709963602eb4ed92e3b3401fb67d80d007380f26b4a7457b5095"
+  },
+  "scripts/dart_target_check.py": {
+   "bytes": 6177,
+   "sha256": "30603a9539fb0c54c8bb6dfcb402d2ef9905d1baf71ccebcefd3a30b9b89e93b"
+  },
+  "scripts/dart_track.py": {
+   "bytes": 5069,
+   "sha256": "765df39d5b24dfd3470c2a14d14789eab61c76b645c21cb6c29012e482326d7d"
+  },
+  "scripts/dart_watch.py": {
+   "bytes": 17820,
+   "sha256": "cb4d50c22c10ff18ed6d8502395e0a25f88c754a6dd2470b4ac16a3fe57294c2"
+  },
+  "scripts/dart_worker_pick.py": {
+   "bytes": 3295,
+   "sha256": "12cdba82544d4eac2d63c6327c7b1f327ab7f6514428d302f1a0cc019f62e080"
+  },
+  "scripts/dart_worker_push.py": {
+   "bytes": 2980,
+   "sha256": "db393b503f52da9dbd0812b6d430158ccbdf1356a2c7904170ddea185e44954d"
+  },
+  "scripts/dart_worker_run.py": {
+   "bytes": 4722,
+   "sha256": "30c6c82693cec8e124e1d90d5312428cde2ca569f818b803ac73b9b877673335"
+  },
+  "scripts/dart_worker_update.py": {
+   "bytes": 24610,
+   "sha256": "b03c1fedb015fb253175fb6673e3ed738129e9b85d68f61ba57d5295f19ab128"
+  },
+  "scripts/dart_workflow.py": {
+   "bytes": 22336,
+   "sha256": "1273bba78dda88b4b87945afa2711f4321244d539c5176cf82e60a259ad2b54d"
+  },
+  "scripts/dart_write.py": {
+   "bytes": 12419,
+   "sha256": "bbcebffc4e17a108405af91041ff774dabd8393f7ae0a94c16dd35666b375e53"
+  },
+  "scripts/dartq.py": {
+   "bytes": 11364,
+   "sha256": "67644a4ac65880cedf98b3351d78b2b913ff7e108a9032dd80a963b4601834d0"
+  },
+  "scripts/gt_build_bisect.py": {
+   "bytes": 3548,
+   "sha256": "57bc0cdf58f642114baf7a48bac8517aec3e3c72096e0676ef20d210e73c68d6"
+  },
+  "scripts/gt_build_breaker.py": {
+   "bytes": 4198,
+   "sha256": "afb09bbe422c586549a62f55bc954693f1a11b092e08994e033c78ce0b13e9c7"
+  },
+  "scripts/gt_build_effects.py": {
+   "bytes": 9858,
+   "sha256": "4816b65807583b75a3135786e6634f451b177bc8053534e019f1f80af30ccde4"
+  },
+  "scripts/gt_build_events.py": {
+   "bytes": 4966,
+   "sha256": "c73c9370335e942d499e4a137af0ba084555625fdb4ec1dd9a588f9f3c720780"
+  },
+  "scripts/gt_build_flaky.py": {
+   "bytes": 7506,
+   "sha256": "3907a90860f417fa43c2e38588b593e08c4397f5ba4cf286de2dfb72d90892ff"
+  },
+  "scripts/gt_build_gate.py": {
+   "bytes": 5367,
+   "sha256": "dfdd097544e40107f24c5967a015019aeb30d4c948135e04cb1e977c5389ac1e"
+  },
+  "scripts/gt_build_merge.py": {
+   "bytes": 19131,
+   "sha256": "1a60ba0b526c325f20dfc4f19cc62f48096f08b7861c93fc4f8a4af55010ffc4"
+  },
+  "scripts/gt_build_nightly.py": {
+   "bytes": 3782,
+   "sha256": "d4898ca84b031b4f9f5d505319b20468e11fce8af323b25a37c166ef76a29665"
+  },
+  "scripts/gt_build_optimize.py": {
+   "bytes": 3786,
+   "sha256": "c71e66c1af9e292b37ba083fff5729847b766e6a445c3fccb856ea6dc5b75172"
+  },
+  "scripts/gt_build_rules.py": {
+   "bytes": 3392,
+   "sha256": "1ba56b5f692012d0f2b46d3a8b1bbe76e13ff84bc4d2a3ef5cf60ce0f75beb6c"
+  },
+  "scripts/gt_build_run.py": {
+   "bytes": 12914,
+   "sha256": "635a3e1804ee8f09a40844ac92f3d023a273520d631701be9736815f126293ff"
+  },
+  "scripts/gt_build_score.py": {
+   "bytes": 5978,
+   "sha256": "ad9136ab634c2b84fe62a844106baa76235b0b36e368be8f2221d8eab7873f7d"
+  },
+  "scripts/gt_build_screen.py": {
+   "bytes": 4199,
+   "sha256": "fb453fb5bfd01cccad67d1651dd34963802d6c7064ca71b277fb19e3f0773e14"
+  },
+  "scripts/gt_build_select.py": {
+   "bytes": 3021,
+   "sha256": "102c87c87d5cd711c7888d41a01dd3d387b549a72f17bb608c4d4071cb7ad0b4"
+  },
+  "scripts/gt_build_stage.py": {
+   "bytes": 4328,
+   "sha256": "0dfe823fff27e676d5565aa8423166dee2aa9dd705abb9f06c8e0d81824ad94b"
+  },
+  "scripts/gt_build_tests.py": {
+   "bytes": 5659,
+   "sha256": "c228610e257d7153210f965250b93dad02821abaa4d4b589c15b550b88fb828a"
+  },
+  "scripts/gt_farm_claude_cli.py": {
+   "bytes": 848,
+   "sha256": "3552243a9d76a56a7f4eed3cca05d4788f81f89b7e54f693d6cb166499af6d78"
+  },
+  "scripts/io.goldenthread.dart-line.plist": {
+   "bytes": 955,
+   "sha256": "19b67529c103e29ba3145a143ca2090ab1267d5566dce5a6571f118c7bbce3ab"
+  },
+  "scripts/job_track.py": {
+   "bytes": 3508,
+   "sha256": "cc3978daacf2f22d5fc9878297f9ab744698ca22c9202da7b16c2e7d079bbf0b"
+  },
+  "scripts/launch_item.py": {
+   "bytes": 3857,
+   "sha256": "1e79f426c3e4402f73f34e317e88227e846fe5777b553a5a7e9a05737041a2ec"
+  },
+  "scripts/lint_brief.py": {
+   "bytes": 5732,
+   "sha256": "a46abe521aeade920c0dac23c207d210be3992a69e5950a4f46c88fa4b294069"
+  },
+  "scripts/pick_model.py": {
+   "bytes": 8800,
+   "sha256": "d2675b68957a5ca6d49a285c817a3cbfbefa331a0b5c1d1baae68c6d55cc5abb"
+  },
+  "scripts/pm_accept.py": {
+   "bytes": 5625,
+   "sha256": "6a5387bb706cd2593d695decc36b2a5ef425264038f74fae07a898e031753984"
+  },
+  "scripts/pm_alert.py": {
+   "bytes": 12960,
+   "sha256": "ae7290898cc52b9c23c3800c8251db7708e13e929007310c9f5f596074d53233"
+  },
+  "scripts/pm_compare.py": {
+   "bytes": 2948,
+   "sha256": "8885570daa9a2904e86f621ae92032b26dd3e079c8d7c5b0b19c1f1a3d9c01f2"
+  },
+  "scripts/pm_labels.py": {
+   "bytes": 2059,
+   "sha256": "08c747f376c964e57e83886695874c5484cf0236b8d155cac09ac16d345f96e0"
+  },
+  "scripts/pm_landing.py": {
+   "bytes": 7014,
+   "sha256": "8fb8ec05a001382b5df96d8eecd823f4eadb009e3e7af2a0347d69c6ccd72f1e"
+  },
+  "scripts/pm_optimize_report.py": {
+   "bytes": 6772,
+   "sha256": "8c2a1a151bd35741e7969be377687d377e7e5277370d04a8f5c30178d0718eb2"
+  },
+  "scripts/pm_rules.py": {
+   "bytes": 887,
+   "sha256": "e6db4726b29574c6d8602b78d52ed50727b47ae427280f54dcc46401fe614a23"
+  },
+  "scripts/pm_window.py": {
+   "bytes": 1434,
+   "sha256": "4dd6b5640efd42458b8477880464bc8873be389a9f42a6f1c010a0b952d691fa"
+  },
+  "scripts/prior_work.py": {
+   "bytes": 7690,
+   "sha256": "b5d3cefae99139ad7efb927d0d0bb5305b713deffc3da7cd264ebbaa870007ce"
+  },
+  "scripts/rules_build.py": {
+   "bytes": 8409,
+   "sha256": "44f2fcfb9ce6fd6ab6ab6325e7f0482be2d8814c1c1e5fbb737868de1ded5dbb"
+  },
+  "scripts/run_tracked.py": {
+   "bytes": 1520,
+   "sha256": "dbd9b2886ee2c34c703bb32eb2d9f3fb48f2073a3f73329b761c2e7fc93b1c52"
+  },
+  "scripts/vm_suite.py": {
+   "bytes": 4037,
+   "sha256": "ec8ea2dc030f0c1e2eed1db85898aa484f7a04706897b843b49fcb62249f737c"
+  },
+  "skills/gt-dart/SKILL.md": {
+   "bytes": 2591,
+   "sha256": "6019d7028d6f3af3eb3d0954a0a63009bbf1341c18a1a4013ba7215123b57024"
+  },
+  "templates/dart-loops.json": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  }
+ },
+ "generated": "2026-12-29T13:36:30",
+ "version": "0.2.0"
+}

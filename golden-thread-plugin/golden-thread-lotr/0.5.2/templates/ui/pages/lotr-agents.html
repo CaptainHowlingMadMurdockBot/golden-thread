@@ -1,0 +1,83 @@
+<style nonce="{{NONCE}}">
+/* The LOTR agents page (gt-lotr): a read-only list of the agents that reach services through LOTR. Text goes in with textContent only. */
+.la { display: flex; flex-direction: column; gap: var(--s4); max-width: 60rem; margin: 0 auto; }
+.la-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s4); display: flex; flex-direction: column; gap: var(--s3); }
+.la-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.la-list { display: flex; flex-direction: column; gap: var(--s3); }
+.la-item { border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); background: var(--bg2); }
+.la-item.flag { border-color: var(--warn); }
+.la-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.la-name { font-weight: 700; }
+.la-chip { padding: var(--s1) var(--s2); border-radius: var(--r-sm); background: var(--card); border: 1px solid var(--line); font-size: var(--t-sm); }
+.la-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--t-sm); color: var(--muted); overflow-wrap: anywhere; }
+.la input[type=search] { min-width: 14rem; }
+</style>
+<main id="page">
+  <div class="la">
+    <section class="la-panel" aria-labelledby="la-h">
+      <div class="la-head">
+        <h2 id="la-h">LOTR agents</h2>
+        <input type="search" id="la-q" placeholder="Filter by name, connection or role" autocomplete="off" spellcheck="false" aria-label="Filter agents">
+        <button type="button" id="la-reload">Reload</button>
+      </div>
+      <p class="muted" id="la-words"></p>
+      <p class="muted" id="la-say" role="status"></p>
+    </section>
+    <section class="la-panel" aria-labelledby="la-made-h">
+      <h2 id="la-made-h">Made on this machine</h2>
+      <div id="la-made" class="la-list"></div>
+    </section>
+    <section class="la-panel" aria-labelledby="la-ship-h">
+      <h2 id="la-ship-h">Shipped with gt-lotr</h2>
+      <div id="la-ship" class="la-list"></div>
+    </section>
+  </div>
+</main>
+<script nonce="{{NONCE}}">
+"use strict";
+(function () {
+  var G = window.GTUI, el = G.el, clear = G.clear;
+  var data = null, query = "";
+  function item(a) {
+    var c = el("article", "la-item" + (a.tools_ok ? "" : " flag"));
+    var row = el("div", "la-row");
+    row.appendChild(el("span", "la-name", a.name));
+    row.appendChild(el("span", "la-chip", a.role + ": " + a.plain));
+    if (a.connection) { row.appendChild(el("span", "la-chip", a.connection)); }
+    if (!a.tools_ok) { row.appendChild(el("span", "la-chip", "check its tools")); }
+    c.appendChild(row);
+    if (a.description) { c.appendChild(el("p", null, a.description)); }
+    c.appendChild(el("span", "la-mono", "tools: " + a.tools + (a.model_intent ? " · model: " + a.model_intent : "")));
+    c.appendChild(el("span", "la-mono", a.shipped ? "shipped: " + a.file : a.file));
+    return c;
+  }
+  function match(a) {
+    if (!query) { return true; }
+    return (a.name + " " + a.connection + " " + a.role + " " + a.description).toLowerCase().indexOf(query.toLowerCase()) >= 0;
+  }
+  function fill(id, list, empty) {
+    var box = document.getElementById(id);
+    clear(box);
+    var shown = list.filter(match);
+    if (!shown.length) { box.appendChild(el("p", "muted", list.length ? "None match the filter." : empty)); return; }
+    shown.forEach(function (a) { box.appendChild(item(a)); });
+  }
+  function render() {
+    if (!data) { return; }
+    document.getElementById("la-words").textContent = data.words || "";
+    document.getElementById("la-say").textContent = data.flagged ? data.flagged + " agent(s) hold an unusual set of tools: look at the ones marked." : "";
+    fill("la-made", data.made || [], "None yet. Make one on the LOTR page, under Agent maker.");
+    fill("la-ship", data.shipped || [], "No shipped agents were found.");
+  }
+  function load() {
+    if (!G.hasToken) { document.getElementById("la-say").textContent = "This page needs the link gt_ui.py open printed."; return; }
+    G.api("/api/page/lotr-agents").then(function (d) { data = d; render(); }).catch(function (e) {
+      document.getElementById("la-say").textContent = "Could not read the agents: " + String(e.message || e);
+    });
+  }
+  document.getElementById("la-q").addEventListener("input", function () { query = this.value; render(); });
+  document.getElementById("la-reload").addEventListener("click", load);
+  window.addEventListener("gtui:reselect", load);
+  load();
+})();
+</script>

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "name": "refresh-sources",
+  "title": "Refresh your sources",
+  "description": "Checks whether your saved sources have changed where they came from, reports what it found, and replaces only the ones you name.",
+  "personas": [
+    "dba"
+  ],
+  "say": "Check whether any of my sources have changed.",
+  "inputs": [],
+  "steps": [
+    {
+      "id": "check",
+      "kind": "claude",
+      "title": "Check sources for changes",
+      "prompt": "Use /gt:gt-refresh to check Sources/ for upstream changes; report before superseding. Change nothing yet."
+    },
+    {
+      "id": "choose",
+      "kind": "you",
+      "title": "Say which sources to supersede",
+      "message": "Read the report of changed sources and decide which ones should be superseded by the new version.",
+      "question": "Which changed sources should be superseded (say 'none' to keep them all)?"
+    },
+    {
+      "id": "supersede",
+      "kind": "claude",
+      "title": "Supersede the named sources",
+      "prompt": "Supersede only the sources the owner named: {{steps.choose.output}}"
+    }
+  ]
+}
